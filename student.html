@@ -284,6 +284,24 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .cb-row.full .cb-d,.cb-row.full .cb-t{color:var(--faint)}
 .cb-left{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--panel-2);border-radius:99px;padding:4px 11px}
 .cb-row.full .cb-left{color:var(--rose);background:var(--rose-tint)}
+/* 상담 요청 */
+.sc-inp{display:block;width:100%;min-height:96px;box-sizing:border-box;border:1px solid var(--control);border-radius:var(--r-inner);padding:12px 14px;
+  font-size:15px;font-family:inherit;line-height:1.6;resize:vertical;outline:none;background:var(--surface);color:var(--ink);transition:border-color .2s}
+.sc-inp::placeholder{color:var(--faint)}
+.sc-inp:focus{border-color:var(--accent)}
+.sc-err{min-height:16px;font-size:13px;color:var(--rose);margin-top:6px}
+.sc-btn{width:100%;height:48px;margin-top:6px;border:none;border-radius:var(--r-inner);font-size:15px;font-weight:700;font-family:inherit;color:#fff;
+  cursor:pointer;background:var(--accent-ink);transition:transform .2s var(--spring)}
+.sc-btn:active{transform:scale(.98)}
+.sc-btn:disabled{background:var(--panel-2);color:var(--faint);cursor:not-allowed;transform:none}
+.sc-hd{font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 8px}
+.sc-item{background:var(--panel);border-radius:var(--r-inner);padding:12px 14px;margin-bottom:8px;font-size:14px;line-height:1.6}
+.sc-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint);margin-bottom:4px}
+.sc-del{background:none;border:none;color:var(--faint);font-size:12px;font-family:inherit;cursor:pointer;padding:0}
+.sc-body{white-space:pre-wrap;color:var(--ink)}
+.sc-reply{margin-top:8px;border-radius:12px;padding:10px 12px;white-space:pre-wrap;color:var(--mint-ink);background:var(--mint-tint)}
+.sc-reply-hd{font-size:12px;font-weight:700;color:var(--mint);margin-bottom:2px}
+.sc-wait{margin-top:6px;font-size:12px;color:var(--faint)}
 /* 큰 화면: 타임라인 왼쪽, 달력·클리닉 오른쪽 (#app은 JS가 display:block으로 켠다) */
 @media(min-width:1024px){
   #app{max-width:1100px;padding:0 32px 96px}
@@ -344,7 +362,8 @@ html.preauth #splash{display:flex}
 <div id="app">
   <div class="app-bar">
     <span class="app-mark">S</span><span class="app-name">성민T<span>학생</span></span>
-    <button class="logout-btn" onclick="logout()">로그아웃</button>
+    <button class="sm-acct-btn" style="margin-left:auto" onclick="smOpenPwChange('student')">비밀번호 변경</button>
+    <button class="logout-btn" style="margin-left:0" onclick="logout()">로그아웃</button>
   </div>
   <div class="hdr">
     <div class="hdr-top">
@@ -484,6 +503,15 @@ html.preauth #splash{display:flex}
     <div id="cbMine"></div>
     <div id="cbList"></div>
   </div>
+  <!-- 상담 요청 -->
+  <div class="cb-card" id="scCard">
+    <h2 class="cb-title">상담 요청</h2>
+    <p class="cb-sub">선생님께 상담하고 싶은 내용을 남겨 주세요. 확인하고 답해 드릴게요.</p>
+    <textarea class="sc-inp" id="scContent" maxlength="1000" placeholder="상담하고 싶은 내용을 적어 주세요"></textarea>
+    <div class="sc-err" id="scErr"></div>
+    <button class="sc-btn" id="scBtn" onclick="submitStuConsult()">상담 요청 보내기</button>
+    <div id="scList"></div>
+  </div>
   <!-- Planner detail modal -->
   <div class="plan-detail-ov" id="planDetailOv" onclick="if(event.target===this)closePlanDetail()">
     <div class="plan-detail-modal">
@@ -615,6 +643,8 @@ function showApp() {
     renderHomework();
     renderHeaderStats();
   });
+  // 상담 요청 (학생 본인 것만)
+  db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });
   // Load planners
   db.ref(`smPlanners/${stuId}`).on('value', s => {
     _planAll = s.val() || {};
@@ -951,6 +981,46 @@ function shiftDay(n) {
 
 function esc(t) {
   return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+// ── 상담 요청 ──
+async function submitStuConsult() {
+  var ta = document.getElementById('scContent');
+  var err = document.getElementById('scErr');
+  var btn = document.getElementById('scBtn');
+  var content = ta.value.trim();
+  if (!content) { err.textContent = '내용을 입력해 주세요'; return; }
+  if (!stuId) { err.textContent = '다시 로그인해 주세요'; return; }
+  err.textContent = '';
+  btn.disabled = true; btn.textContent = '보내는 중...';
+  try {
+    await db.ref('smStuConsults/' + stuId).push({ name: stuData.name || '', content: content.slice(0, 1000), ts: Date.now(), isRead: false });
+    ta.value = '';
+    err.style.color = 'var(--mint)'; err.textContent = '요청을 보냈어요';
+    setTimeout(function () { err.textContent = ''; err.style.color = ''; }, 4000);
+  } catch (e) { err.style.color = ''; err.textContent = '보내지 못했습니다: ' + e.message; }
+  btn.disabled = false; btn.textContent = '상담 요청 보내기';
+}
+async function delStuConsult(cid) {
+  if (!confirm('이 상담 요청을 삭제할까요?')) return;
+  try { await db.ref('smStuConsults/' + stuId + '/' + cid).remove(); }
+  catch (e) { alert('삭제하지 못했습니다: ' + e.message); }
+}
+function renderStuConsults(data) {
+  var el = document.getElementById('scList');
+  if (!el) return;
+  var arr = Object.entries(data).filter(function (x) { return x[1]; }).sort(function (a, b) { return (b[1].ts || 0) - (a[1].ts || 0); });
+  if (!arr.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="sc-hd">보낸 상담 요청</div>' + arr.map(function (x) {
+    var cid = x[0], c = x[1];
+    return '<div class="sc-item">' +
+      '<div class="sc-meta"><span>' + new Date(c.ts || 0).toLocaleString('ko-KR') + '</span>' +
+      '<button class="sc-del" onclick="delStuConsult(\'' + esc(cid) + '\')">삭제</button></div>' +
+      '<div class="sc-body">' + esc(c.content || '') + '</div>' +
+      (c.reply
+        ? '<div class="sc-reply"><div class="sc-reply-hd">선생님 답변' + (c.replyAt ? ' · ' + new Date(c.replyAt).toLocaleString('ko-KR') : '') + '</div>' + esc(c.reply) + '</div>'
+        : '<div class="sc-wait">아직 답변이 없어요</div>') +
+      '</div>';
+  }).join('');
 }
 // 어제 완료 플래너에 아직 안 읽은 코멘트가 있으면 오늘 위에 띄운다
 var _yestPid = null;

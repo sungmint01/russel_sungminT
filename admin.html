@@ -386,6 +386,14 @@ textarea.inp{resize:vertical;min-height:68px}
         <span class="sb-consult-label">상담 요청 전체</span>
         <span class="rdot" id="totalUnread" style="display:none"></span>
       </div>
+      <div class="sb-consult" id="sbPwClean" style="display:none" onclick="purgePlainPw()">
+        <span class="sb-consult-label">평문 비밀번호 지우기</span>
+        <span class="rdot" id="pwCleanCnt"></span>
+      </div>
+      <div class="sb-consult" id="sbIdleCls" style="display:none" onclick="openIdleModal()">
+        <span class="sb-consult-label">93일 입력 없는 반</span>
+        <span class="rdot" id="idleClsCnt"></span>
+      </div>
       <div class="sb-div"></div>
       <div class="sb-section">교재</div>
       <div class="sb-consult" id="sbTextbook" onclick="showTextbookMgr()">
@@ -410,7 +418,7 @@ textarea.inp{resize:vertical;min-height:68px}
                   <span class="tag tg" id="dGrade"></span>
                   <span class="tag ts" id="dSubj"></span>
                 </div>
-                <div class="pw-row">학부모 비밀번호: <span id="dPwStatus" style="font-weight:600"></span></div>
+                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span></div>
               </div>
               <div class="hbtns">
                 <button class="btn-sm bo" onclick="openSM(true)">수정</button>
@@ -673,7 +681,6 @@ textarea.inp{resize:vertical;min-height:68px}
         <div class="fg"><label class="fl">과목</label><input class="inp" id="smSubj" type="text" value="수학"></div>
       </div>
       <div class="fg"><label class="fl">반 이름</label><input class="inp" id="smClass" type="text" placeholder="예: 월수반, 화목반, 고3반"></div>
-      <div class="fg"><label class="fl">학부모 연락처 <span style="font-weight:500;color:#AAA5C8">(선택)</span></label><input class="inp" id="smPhone" type="text" placeholder="비워둬도 됩니다"></div>
       <div class="fg">
         <label class="fl">학부모 비밀번호</label>
         <input class="inp" id="smParentPw" type="text" placeholder="학부모가 사용할 비밀번호">
@@ -785,7 +792,7 @@ textarea.inp{resize:vertical;min-height:68px}
 </div>
 <div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()"><button class="lightbox-close" onclick="closeLightbox()">✕</button><img id="lbImg" style="max-width:100%;max-height:90vh;border-radius:10px"></div>
 <script>
-let db,uid_=null,mode='student',students={},sessions={},consults={},planners={};
+let db,uid_=null,mode='student',students={},sessions={},consults={},stuConsults={},planners={};
 let calYear,calMonth;
 
 window.addEventListener('DOMContentLoaded',()=>{
@@ -1068,11 +1075,11 @@ function renderFreeQAdmin(rawFQ){
     var hasSol=!!(q.youtubeUrl);
     var bc=hasSol?'#56A08A':'#C85F8A';
     var bg=hasSol?'rgba(86,160,138,.08)':'rgba(239,68,68,.06)';
-    return `<div onclick="openFreeQModal('${q.sid}','${q.pid}','${(q.stuName||q.sid).replace(/'/g,"\'")}','${(q.bookName||'').replace(/'/g,"\'")}','${q.page||''}','${q.probNum||''}','${ds}','${hasImg}')"
+    return `<div onclick="openFreeQModal(${jsArg(q.sid)},${jsArg(q.pid)},${jsArg(q.stuName||q.sid)},${jsArg(q.bookName||'')},${jsArg(q.page||'')},${jsArg(q.probNum||'')},${jsArg(ds)},${jsArg(String(hasImg))})"
       style="cursor:pointer;background:${bg};border:1.5px solid ${bc}22;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
       <div>
-        <div style="font-size:13px;font-weight:600;color:#3D3860">${q.stuName||q.sid} · ${q.bookName||(hasImg?'사진 질문':'기타 질문')}</div>
-        <div style="font-size:11px;color:#6A6688">${q.page?q.page+'p · ':''}${q.probNum?q.probNum+'번 ':''}<span style="color:#B0AACF;margin-left:6px">${ds}</span></div>
+        <div style="font-size:13px;font-weight:600;color:#3D3860">${csEsc(q.stuName||q.sid)} · ${csEsc(q.bookName||(hasImg?'사진 질문':'기타 질문'))}</div>
+        <div style="font-size:11px;color:#6A6688">${q.page?csEsc(q.page)+'p · ':''}${q.probNum?csEsc(q.probNum)+'번 ':''}<span style="color:#B0AACF;margin-left:6px">${ds}</span></div>
       </div>
       <span style="font-size:10px;font-weight:700;color:${bc};background:${bg};padding:2px 8px;border-radius:10px;white-space:nowrap">${hasSol?'완료':'대기'}</span>
     </div>`;
@@ -1087,8 +1094,8 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
   document.getElementById('ytModalProbLabel').textContent=titleTxt;
   var qHtml='<div style="background:rgba(239,68,68,.06);border:1.5px solid rgba(239,68,68,.2);border-radius:12px;padding:10px 12px;margin-bottom:10px">'+
     '<div style="font-size:12px;font-weight:600;color:#C85F8A;margin-bottom:4px">질문한 학생</div>'+
-    '<span style="background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;color:#3D3860">'+stuName+'</span>'+
-    '<div style="font-size:11px;color:#6A6688;margin-top:6px">'+subTxt+'</div>'+
+    '<span style="background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;color:#3D3860">'+csEsc(stuName)+'</span>'+
+    '<div style="font-size:11px;color:#6A6688;margin-top:6px">'+csEsc(subTxt)+'</div>'+
     '</div>';
   if(hasImg==='true'){
     qHtml+='<div id="freeQAdminImg" style="margin-bottom:10px"><div style="font-size:12px;color:#A8A4C0">이미지 로딩 중...</div></div>';
@@ -1530,7 +1537,7 @@ function logout(){smLogout().then(function(){location.reload();});}
 function showApp(){
   document.getElementById('loginPage').style.display='none';
   document.getElementById('app').style.display='block';
-  db.ref('smStudents').on('value',s=>{students=s.val()||{};renderSidebar();if(uid_&&mode==='student')renderHeader();});
+  db.ref('smStudents').on('value',s=>{students=s.val()||{};renderSidebar();if(uid_&&mode==='student')renderHeader();checkIdleClassesOnce();});
   // 반별 수업 요일 (지난 숙제 자동 입력 기준). 작은 노드라 상시 구독
   db.ref('smClassDays').on('value',s=>{
     classDays={};
@@ -1538,6 +1545,8 @@ function showApp(){
     renderSidebar();
   });
   db.ref('smConsultations').on('value',s=>{consults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView()});
+  // 학생이 보낸 상담 요청 (학부모 요청과 따로 보관)
+  db.ref('smStuConsults').on('value',s=>{stuConsults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView()});
   // smPlanners: 실시간 구독 제거 (이미지 없는 메타데이터만이라도 필요시만 로드)
   db.ref('smPlanners').get().then(s=>{planners=s.val()||{};});
   cleanOldPlanners();
@@ -1642,9 +1651,17 @@ async function cleanOldPlanners(){
 function renderSidebar(){
   document.getElementById('sCnt').textContent=`학생 ${Object.keys(students).length}명`;
   let totalU=0;
-  Object.values(consults).forEach(sc=>{Object.values(sc).forEach(c=>{if(!c.isRead)totalU++;});});
+  [consults,stuConsults].forEach(src=>Object.values(src).forEach(sc=>{Object.values(sc||{}).forEach(c=>{if(c&&!c.isRead)totalU++;});}));
   const tu=document.getElementById('totalUnread');
   if(totalU>0){tu.textContent=totalU;tu.style.display='';}else tu.style.display='none';
+  // 예전 방식으로 평문 비밀번호가 남아 있는 학생 수
+  const plainN=Object.values(students).filter(x=>x&&(x.parentPw||x.studentPw)).length;
+  const pc=document.getElementById('sbPwClean');
+  if(pc){pc.style.display=plainN?'':'none';document.getElementById('pwCleanCnt').textContent=plainN;}
+  // 93일 넘게 입력이 없는 반 (삭제는 관리자가 확인해야만 함)
+  const idleNow=idleClasses.filter(x=>Object.values(students).some(v=>v&&(v.cls||'미지정')===x.cls));
+  const ic=document.getElementById('sbIdleCls');
+  if(ic){ic.style.display=idleNow.length?'':'none';document.getElementById('idleClsCnt').textContent=idleNow.length;}
   document.getElementById('sbConsult').className='sb-consult'+(mode==='consult'?' on':'');
   document.getElementById('sbPlanner').className='sb-consult'+(mode==='planner'?' on':'');
   document.getElementById('sbOd4p').className='sb-consult'+(mode==='od4p'?' on':'');
@@ -1671,7 +1688,7 @@ function renderSidebar(){
       </div>
     </div>`;
     html+=list.map(([id,s])=>{
-      const u=Object.values(consults[id]||{}).filter(c=>!c.isRead).length;
+      const u=Object.values(consults[id]||{}).concat(Object.values(stuConsults[id]||{})).filter(c=>c&&!c.isRead).length;
       return`<div class="si ${id===uid_&&mode==='student'?'on':''}" onclick="selectStu('${id}')">
         <div><div class="si-name">${s.name||'?'}</div><div class="si-sub">${s.grade||''} · ${s.subj||''}</div></div>
         ${u?`<div class="rdot">${u}</div>`:''}
@@ -1899,7 +1916,9 @@ function loadClinicSlots(){
   _csQ.on('value',function(s){csSlots=s.val()||{};renderClinicSlots();});
   _cbQ.on('value',function(s){csBooks=s.val()||{};renderClinicSlots();});
 }
-function csEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function csEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+// onclick="fn(...)" 안에 넣을 값: 따옴표·태그가 섞여도 깨지지 않게
+function jsArg(t){return csEsc(JSON.stringify(String(t==null?'':t)));}
 function csWhen(sl){
   var d=new Date(sl.date+'T00:00:00');
   return (d.getMonth()+1)+'/'+d.getDate()+'('+CS_DOW[d.getDay()]+') '+sl.start+'–'+sl.end;
@@ -2827,35 +2846,37 @@ function renderConsultView(){
   const arr=Object.entries(students).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
   let html='';
   arr.forEach(([sid,stu])=>{
-    const sc=consults[sid]||{};
-    const ca=Object.entries(sc).sort(([,a],[,b])=>(b.ts||0)-(a.ts||0));
+    // 학부모(smConsultations)·학생(smStuConsults) 요청을 함께 보여준다
+    const ca=Object.entries(consults[sid]||{}).map(([cid,c])=>[cid,c,'smConsultations'])
+      .concat(Object.entries(stuConsults[sid]||{}).map(([cid,c])=>[cid,c,'smStuConsults']))
+      .filter(([,c])=>c).sort(([,a],[,b])=>(b.ts||0)-(a.ts||0));
     if(!ca.length)return;
     const u=ca.filter(([,c])=>!c.isRead).length;
     html+=`<div class="cv-card">
       <div class="cv-stu-head">${stu.name||'?'}<span class="cv-stu-sub">${stu.grade||''}</span>${u?`<span class="ub">${u}건 미읽음</span>`:''}</div>
-      ${ca.map(([cid,c])=>`
+      ${ca.map(([cid,c,node])=>`
         <div class="ci-item ${c.isRead?'':'unread'}" id="ci_${sid}_${cid}">
-          <div class="ci-meta"><span class="ci-name">${c.name||'학부모'}</span><span class="ci-time">${new Date(c.ts||0).toLocaleString('ko-KR')}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
-          <div class="ci-body">${c.content||''}</div>
+          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):csEsc(c.name||'학부모')}</span><span class="ci-time">${new Date(c.ts||0).toLocaleString('ko-KR')}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
+          <div class="ci-body">${csEsc(c.content||'')}</div>
           ${c.reply?`
             <div class="ci-reply">
               <div class="ci-reply-head">
                 <span>선생님 답변 · ${c.replyAt?new Date(c.replyAt).toLocaleString('ko-KR'):''}</span>
               </div>
-              ${c.reply.replace(/\n/g,'<br>')}
+              ${csEsc(c.reply).replace(/\n/g,'<br>')}
             </div>`:''
           }
           <div class="ci-reply-form" id="rf_${sid}_${cid}">
-            <textarea id="rt_${sid}_${cid}" placeholder="답변을 입력하세요">${c.reply||''}</textarea>
+            <textarea id="rt_${sid}_${cid}" placeholder="답변을 입력하세요">${csEsc(c.reply||'')}</textarea>
             <div class="ci-reply-form-row">
-              <button class="btn-reply-save" onclick="saveReply('${sid}','${cid}')">저장</button>
+              <button class="btn-reply-save" onclick="saveReply('${sid}','${cid}','${node}')">저장</button>
               <button class="btn-reply-cancel" onclick="toggleReplyForm('${sid}','${cid}')">취소</button>
             </div>
           </div>
           <div class="ci-acts">
-            ${!c.isRead?`<button class="lnk le" onclick="markRead('${sid}','${cid}')">읽음</button>`:''}
+            ${!c.isRead?`<button class="lnk le" onclick="markRead('${sid}','${cid}','${node}')">읽음</button>`:''}
             <button class="lnk le" onclick="toggleReplyForm('${sid}','${cid}')">${c.reply?'답변 수정':'답변 달기'}</button>
-            <button class="lnk ld" onclick="delConsult('${sid}','${cid}')">삭제</button>
+            <button class="lnk ld" onclick="delConsult('${sid}','${cid}','${node}')">삭제</button>
           </div>
         </div>`).join('')}
     </div>`;
@@ -2881,9 +2902,10 @@ function renderHeader(){
   document.getElementById('dGrade').textContent=s.grade||'';
   document.getElementById('dSubj').textContent=s.subj||'';
   const el=document.getElementById('dPwStatus');
+  // 비밀번호는 암호화된 값만 보관하므로 설정 여부만 보여준다
   const pwParts=[];
-  if(s.parentPw)pwParts.push(`학부모: ${s.parentPw}`);
-  if(s.studentPw)pwParts.push(`학생: ${s.studentPw}`);
+  if(s.parentPwHash)pwParts.push('학부모');
+  if(s.studentPwHash)pwParts.push('학생');
   if(pwParts.length){el.textContent=pwParts.join(' / ')+' ✓';el.style.color='#3F8A72';}
   else{el.textContent='미설정';el.style.color='#DE8FAC';}
 }
@@ -2973,13 +2995,12 @@ function openSM(edit=false){
     document.getElementById('smGrade').value=s.grade||'고3';
     document.getElementById('smSubj').value=s.subj||'수학';
     document.getElementById('smClass').value=s.cls||'';
-    document.getElementById('smPhone').value=s.phone||'';
-    document.getElementById('smParentPw').value=s.parentPw||'';
-    document.getElementById('smStudentPw').value=s.studentPw||'';
+    document.getElementById('smParentPw').value='';
+    document.getElementById('smStudentPw').value='';
   }else{
     document.getElementById('smTitle').textContent='학생 추가';
     document.getElementById('smId').value='';
-    ['smName','smClass','smPhone','smParentPw','smStudentPw'].forEach(f=>document.getElementById(f).value='');
+    ['smName','smClass','smParentPw','smStudentPw'].forEach(f=>document.getElementById(f).value='');
     document.getElementById('smGrade').value='고3';
     document.getElementById('smSubj').value='수학';
   }
@@ -2992,22 +3013,22 @@ async function saveStudent(){
   if(!name){alert('이름을 입력하세요');return;}
   const eid=document.getElementById('smId').value;
   const data={name,grade:document.getElementById('smGrade').value,subj:document.getElementById('smSubj').value,cls:document.getElementById('smClass').value.trim()};
-  // 연락처는 선택: 값이 있을 때만 저장, 수정 중 비웠으면 기존 번호 삭제
-  const phone=document.getElementById('smPhone').value.trim();
-  if(phone) data.phone=phone;
-  else if(eid) data.phone=null;
+  // 비밀번호는 암호화된 값(해시)만 저장한다. 예전 평문 사본은 저장할 때 지운다
+  if(eid){data.parentPw=null;data.studentPw=null;}
   const parentPw=document.getElementById('smParentPw').value.trim();
   if(parentPw){
-    data.parentPw=parentPw;
     const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(parentPw));
     data.parentPwHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
   const studentPw=document.getElementById('smStudentPw').value.trim();
   if(studentPw){
-    data.studentPw=studentPw;
     const buf2=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(studentPw));
     data.studentPwHash=[...new Uint8Array(buf2)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
+  // 비밀번호만으로 로그인하므로 다른 학생과 같은 비밀번호는 쓸 수 없다
+  const dup=f=>data[f]&&Object.keys(students).some(k=>k!==eid&&students[k]&&students[k][f]===data[f]);
+  if(dup('parentPwHash')){alert('다른 학생의 학부모가 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
+  if(dup('studentPwHash')){alert('다른 학생이 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
   if(eid){await db.ref(`smStudents/${eid}`).update(data);toast('수정되었습니다');}
   else{data.token=tuid();data.at=Date.now();await db.ref('smStudents').push(data);toast('학생이 추가되었습니다');}
   closeSM();
@@ -3080,7 +3101,7 @@ async function purgeTbQuestionsForStudent(uid){
 
 async function delStudent(){
   if(!confirm(`${students[uid_]?.name} 학생을 삭제하시겠습니까?\n모든 기록이 삭제됩니다.`))return;
-  await Promise.all([db.ref(`smStudents/${uid_}`).remove(),db.ref(`smSessions/${uid_}`).remove(),db.ref(`smConsultations/${uid_}`).remove()]);
+  await Promise.all([db.ref(`smStudents/${uid_}`).remove(),db.ref(`smSessions/${uid_}`).remove(),db.ref(`smConsultations/${uid_}`).remove(),db.ref(`smStuConsults/${uid_}`).remove()]);
   await purgeTbQuestionsForStudent(uid_);
   uid_=null;
   document.getElementById('empty').style.display='';
@@ -3294,8 +3315,96 @@ async function delCurrentRec(){
   await db.ref(`smSessions/${uid_}/${sid}`).remove();
   closeRM();toast('삭제되었습니다');
 }
-async function markRead(sid,cid){await db.ref(`smConsultations/${sid}/${cid}/isRead`).set(true);}
-async function delConsult(sid,cid){if(!confirm('삭제하시겠습니까?'))return;await db.ref(`smConsultations/${sid}/${cid}`).remove();}
+// 예전에 저장된 평문 비밀번호 사본을 지운다 (로그인은 해시로 하므로 영향 없음)
+async function purgePlainPw(){
+  const ids=Object.keys(students).filter(k=>students[k]&&(students[k].parentPw||students[k].studentPw));
+  if(!ids.length){toast('지울 평문 비밀번호가 없습니다');return;}
+  if(!confirm(`학생 ${ids.length}명의 평문 비밀번호 사본을 지웁니다.\n로그인은 그대로 되지만, 관리자 화면에서 비밀번호를 다시 볼 수 없게 됩니다.\n필요하면 지우기 전에 따로 적어 두세요. 계속할까요?`))return;
+  const up={};
+  ids.forEach(k=>{up[k+'/parentPw']=null;up[k+'/studentPw']=null;});
+  await db.ref('smStudents').update(up);
+  toast('평문 비밀번호를 지웠습니다');
+}
+// ── 93일 넘게 수업 기록 입력이 없는 반: 자동으로 지우지 않고, 관리자가 확인한 뒤에만 삭제 ──
+const IDLE_DAYS=93;
+var idleClasses=[], _idleChecked=false;
+const _PK='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+function pushKeyTime(k){
+  if(!k||k.length<8) return 0;
+  let t=0;
+  for(let i=0;i<8;i++){const v=_PK.indexOf(k[i]); if(v<0) return 0; t=t*64+v;}
+  return (t>1.4e12&&t<Date.now()+864e5)?t:0;
+}
+function ymdTime(d){
+  if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 0;
+  const p=d.split('-'), t=new Date(+p[0],+p[1]-1,+p[2]).getTime();
+  return isNaN(t)?0:t;
+}
+function checkIdleClassesOnce(){
+  if(_idleChecked||!Object.keys(students).length) return;
+  _idleChecked=true; checkIdleClasses();
+}
+async function checkIdleClasses(){
+  const ids=Object.keys(students), last={};
+  // 학생마다 가장 최근 기록 1개만 읽는다 (전체 기록은 내려받지 않음)
+  await Promise.all(ids.map(async id=>{
+    const st=students[id]||{};
+    let t=Math.max(st.at||0,pushKeyTime(id));
+    try{
+      const snap=await db.ref('smSessions/'+id).orderByKey().limitToLast(1).get();
+      Object.entries(snap.val()||{}).forEach(([k,r])=>{t=Math.max(t,pushKeyTime(k),(r&&r.upd)||0,ymdTime(r&&r.date));});
+    }catch(e){t=Date.now();} // 읽기에 실패한 학생은 삭제 후보로 올리지 않는다
+    last[id]=t;
+  }));
+  const byCls={};
+  ids.forEach(id=>{const c=(students[id]||{}).cls||'미지정';byCls[c]=Math.max(byCls[c]||0,last[id]||0);});
+  const limit=Date.now()-IDLE_DAYS*864e5;
+  idleClasses=Object.entries(byCls).filter(([,t])=>t<limit).map(([cls,t])=>({cls,last:t})).sort((a,b)=>a.last-b.last);
+  renderSidebar();
+  if(document.getElementById('idleModal').style.display==='flex') renderIdleModal();
+}
+function openIdleModal(){renderIdleModal();document.getElementById('idleModal').style.display='flex';}
+function closeIdleModal(){document.getElementById('idleModal').style.display='none';}
+function renderIdleModal(){
+  const el=document.getElementById('idleList');
+  const list=idleClasses.map(x=>({cls:x.cls,last:x.last,n:Object.values(students).filter(v=>v&&(v.cls||'미지정')===x.cls).length})).filter(x=>x.n);
+  if(!list.length){el.innerHTML='<div style="font-size:13px;color:#7B76A8;text-align:center;padding:12px">삭제할 반이 없습니다</div>';return;}
+  el.innerHTML=list.map(x=>{
+    const d=x.last?new Date(x.last):null;
+    const ds=d?d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate():'기록 없음';
+    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #EAE6F5;border-radius:12px;margin-bottom:8px">
+      <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:#3D3860">${csEsc(x.cls)}</div>
+      <div style="font-size:12px;color:#7B76A8">학생 ${x.n}명 · 마지막 입력 ${ds}</div></div>
+      <button onclick="delIdleClass(${jsArg(x.cls)})" style="padding:7px 12px;border:none;border-radius:9px;background:#F9E3EC;color:#C0577F;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">삭제</button>
+    </div>`;
+  }).join('');
+}
+async function delIdleClass(cls){
+  // 지우기 직전에 다시 확인 (그사이 기록이 생겼을 수 있음)
+  await checkIdleClasses();
+  if(!idleClasses.some(x=>x.cls===cls)){toast('최근 기록이 있어 삭제 대상에서 빠졌습니다');return;}
+  const targets=Object.keys(students).filter(id=>((students[id]||{}).cls||'미지정')===cls);
+  if(!targets.length){toast('해당 반에 학생이 없습니다');return;}
+  const names=targets.map(id=>students[id].name||'?').join(', ');
+  if(!confirm(`"${cls}" 반 학생 ${targets.length}명(${names})과 모든 기록을 삭제합니다.\n수업 기록, 상담, 플래너, 교재 질문, 기타 질문이 함께 지워지고 되돌릴 수 없습니다.\n삭제할까요?`)) return;
+  const up={};
+  targets.forEach(id=>{
+    ['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smFreeQuestions','smFreeQImages'].forEach(n=>{up[n+'/'+id]=null;});
+    Object.keys(planners[id]||{}).forEach(pid=>{up['smPlannerImages/'+pid]=null;});
+  });
+  up['smClassDays/'+clsKey(cls)]=null;
+  try{
+    await db.ref().update(up);
+    for(const id of targets) await purgeTbQuestionsForStudent(id);
+  }catch(e){toast('삭제 실패: '+e.message);return;}
+  if(targets.includes(uid_)){uid_=null;document.getElementById('empty').style.display='';document.getElementById('detail').style.display='none';}
+  idleClasses=idleClasses.filter(x=>x.cls!==cls);
+  renderSidebar();renderIdleModal();
+  toast(`"${cls}" 반을 삭제했습니다`);
+}
+function cNode(node){return node==='smStuConsults'?'smStuConsults':'smConsultations';}
+async function markRead(sid,cid,node){await db.ref(`${cNode(node)}/${sid}/${cid}/isRead`).set(true);}
+async function delConsult(sid,cid,node){if(!confirm('삭제하시겠습니까?'))return;await db.ref(`${cNode(node)}/${sid}/${cid}`).remove();}
 
 function toggleReplyForm(sid,cid){
   const form=document.getElementById(`rf_${sid}_${cid}`);
@@ -3306,11 +3415,11 @@ function toggleReplyForm(sid,cid){
     if(ta)setTimeout(()=>ta.focus(),50);
   }
 }
-async function saveReply(sid,cid){
+async function saveReply(sid,cid,node){
   const ta=document.getElementById(`rt_${sid}_${cid}`);
   if(!ta)return;
   const reply=ta.value.trim();
-  await db.ref(`smConsultations/${sid}/${cid}`).update({reply,replyAt:Date.now(),isRead:true});
+  await db.ref(`${cNode(node)}/${sid}/${cid}`).update({reply,replyAt:Date.now(),isRead:true});
   toast('답변이 저장되었습니다');
 }
 
@@ -3660,6 +3769,14 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 </script>
 
   <!-- 날짜 이동 모달 -->
+  <div id="idleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;align-items:center;justify-content:center">
+    <div style="background:#fff;border-radius:20px;padding:28px;width:360px;max-width:92vw;max-height:80vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)">
+      <div style="font-size:16px;font-weight:700;color:#3D3860;margin-bottom:8px">93일 넘게 입력이 없는 반</div>
+      <div style="font-size:12px;color:#7B76A8;line-height:1.6;margin-bottom:16px">자동으로 지우지 않습니다. 삭제를 누르고 한 번 더 확인해야 그 반 학생과 기록이 지워집니다.</div>
+      <div id="idleList"></div>
+      <button onclick="closeIdleModal()" style="width:100%;margin-top:6px;padding:11px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">닫기</button>
+    </div>
+  </div>
   <div id="dateMoverModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;display:none;align-items:center;justify-content:center">
     <div style="background:#fff;border-radius:20px;padding:28px;width:320px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.18)">
       <div style="font-size:16px;font-weight:700;color:#3D3860;margin-bottom:20px">날짜 일괄 이동</div>

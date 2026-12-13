@@ -39,6 +39,16 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     // 지금까지와 같이 탭을 닫으면 로그아웃된다
     await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
     await auth.signInWithCustomToken(data.token);
+    // 학생·학부모: 개인정보 수집·이용 동의(필수)를 아직 안 했으면 먼저 받는다
+    if ((data.role === 'student' || data.role === 'parent') && data.consentVer && data.consent !== true) {
+      var agreed = await consentGate(data.role);
+      if (!agreed) {
+        await window.smLogout();
+        var derr = new Error('개인정보 수집·이용에 동의해야 이용할 수 있습니다');
+        derr.code = 'consent';
+        throw derr;
+      }
+    }
     var out = { role: data.role, sid: data.sid || null, profile: data.profile || null };
     saveProfile(out);
     out.roster = data.roster || null;
@@ -68,6 +78,198 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
       }, function () { if (!done) { done = true; resolve(null); } });
     });
   };
+
+  /* ── 로그인한 학생·학부모 본인 요청 (동의 기록, 비밀번호 변경) ── */
+  async function authedPost(path, payload) {
+    var user = fbAuth().currentUser;
+    if (!user) throw new Error('다시 로그인해 주세요');
+    var idt = await user.getIdToken();
+    var res, data = null;
+    try {
+      res = await fetch(SM_AUTH_ENDPOINT + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idt },
+        body: JSON.stringify(payload || {})
+      });
+    } catch (e) {
+      throw new Error('서버에 연결하지 못했습니다');
+    }
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || !data.ok) {
+      var err = new Error((data && data.error) || '처리하지 못했습니다');
+      err.code = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  // 화면 공용 스타일 (한 번만 넣는다)
+  function ensureStyle() {
+    if (document.getElementById('smAcctStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'smAcctStyle';
+    st.textContent =
+      '.sm-ov{position:fixed;inset:0;z-index:5000;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px}' +
+      '.sm-md{width:100%;max-width:460px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--ink,#3D3860);' +
+        'border-radius:var(--r-card,20px);box-shadow:0 20px 50px rgba(61,56,96,.22);font-family:inherit;overflow:hidden}' +
+      '.sm-md-h{padding:20px 20px 6px;font-size:18px;font-weight:700;letter-spacing:-.3px}' +
+      '.sm-md-sub{padding:0 20px 12px;font-size:13px;color:var(--muted,#5C5680);line-height:1.6}' +
+      '.sm-md-b{padding:0 20px;overflow-y:auto;flex:1}' +
+      '.sm-terms{background:var(--panel,#F4F2FC);border-radius:var(--r-inner,14px);padding:14px 16px;font-size:13px;line-height:1.7;color:var(--ink,#3D3860)}' +
+      '.sm-terms dt{font-weight:700;margin-top:10px}.sm-terms dt:first-child{margin-top:0}' +
+      '.sm-terms dd{margin:2px 0 0;color:var(--muted,#5C5680)}' +
+      '.sm-chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:14px;font-weight:700;cursor:pointer;line-height:1.5}' +
+      '.sm-chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent-ink,#5B4FA8)}' +
+      '.sm-lb{display:block;font-size:13px;font-weight:700;color:var(--muted,#5C5680);margin:12px 0 6px}' +
+      '.sm-in{width:100%;box-sizing:border-box;height:48px;border:1px solid var(--control,#D9D3F0);border-radius:var(--r-inner,14px);padding:0 14px;' +
+        'font-size:15px;font-family:inherit;outline:none;background:var(--surface,#fff);color:var(--ink,#3D3860)}' +
+      '.sm-in:focus{border-color:var(--accent,#6B5FB8)}' +
+      '.sm-hint{font-size:12px;color:var(--faint,#6B6690);margin-top:6px}' +
+      '.sm-err{min-height:18px;font-size:13px;color:var(--rose,#B0497A);margin-top:10px}' +
+      '.sm-ok{font-size:14px;font-weight:700;color:var(--mint,#2E735E);background:var(--mint-tint,#EAF6F1);border-radius:12px;padding:12px;text-align:center;margin-top:10px}' +
+      '.sm-md-f{display:flex;gap:8px;padding:14px 20px 20px}' +
+      '.sm-bt{flex:1;height:48px;border-radius:var(--r-inner,14px);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--control,#D9D3F0);' +
+        'background:var(--surface,#fff);color:var(--muted,#5C5680)}' +
+      '.sm-bt.pri{border:none;background:var(--accent-ink,#5B4FA8);color:#fff}' +
+      '.sm-bt:disabled{background:var(--panel-2,#EEEBFA);color:var(--faint,#6B6690);cursor:not-allowed}' +
+      '.sm-acct-btn{background:none;border:1px solid var(--control,#D9D3F0);color:var(--muted,#5C5680);font-size:12px;font-family:inherit;border-radius:99px;' +
+        'height:32px;padding:0 14px;cursor:pointer;flex:none;transition:border-color .2s,color .2s}' +
+      '.sm-acct-btn:hover{border-color:var(--accent,#6B5FB8);color:var(--ink,#3D3860)}';
+    document.head.appendChild(st);
+  }
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  // 동의 문구 — 바꾸면 로그인 서버(worker.js)의 CONSENT_VER 도 함께 올린다
+  function consentHtml(role) {
+    var items = role === 'parent'
+      ? '학생의 이름, 학교, 학년, 반·수강 과목, 출결·수업 기록, 과제·클리닉·테스트 성적, 플래너 사진, 질문 내용과 사진, 상담 내역 / 학부모 연락처(입력한 경우), 상담 요청 시 남기는 이름과 내용, 비밀번호(암호화하여 저장)'
+      : '이름, 학교, 학년, 반·수강 과목, 출결·수업 기록, 과제·클리닉·테스트 성적, 플래너 사진, 교재·문제 질문 내용과 사진, 상담 요청 내용과 상담 내역, 비밀번호(암호화하여 저장)';
+    return '<dl class="sm-terms">' +
+      '<dt>1. 수집·이용 목적</dt><dd>수업·출결·과제 관리, 성적 분석과 학습 지도, 질문 답변, 상담 요청 처리, 학부모께 학습 현황 안내, 본인 확인(로그인)</dd>' +
+      '<dt>2. 수집 항목</dt><dd>' + items + '</dd>' +
+      '<dt>3. 보유·이용 기간</dt><dd>수강하는 동안 보관하며, 수강이 끝나면 3개월 안에 파기합니다. 학생·학부모가 삭제를 요청하면 그 전에라도 지웁니다.</dd>' +
+      '<dt>4. 저장과 처리</dt><dd>정보는 Google Firebase(미국 서버)에 저장되고, 로그인 처리는 Cloudflare를 거칩니다. 다른 곳(제3자)에 제공하지 않습니다.</dd>' +
+      '<dt>5. 동의를 거부할 권리</dt><dd>동의하지 않을 수 있습니다. 다만 위 정보는 수업 관리에 꼭 필요하므로, 동의하지 않으면 이 화면을 이용할 수 없습니다.</dd>' +
+      '<dt>6. 열람·정정·삭제 요청</dt><dd>언제든 담당 선생님(박성민)께 요청하실 수 있습니다.</dd>' +
+      '</dl>';
+  }
+
+  // 동의하면 true, 동의하지 않으면 false
+  function consentGate(role) {
+    ensureStyle();
+    return new Promise(function (resolve) {
+      var ov = el('div', 'sm-ov');
+      var md = el('div', 'sm-md');
+      md.setAttribute('role', 'dialog');
+      md.setAttribute('aria-modal', 'true');
+      md.appendChild(el('div', 'sm-md-h', '개인정보 수집·이용 동의 (필수)'));
+      md.appendChild(el('div', 'sm-md-sub', '처음 한 번만 확인합니다. 아래 내용을 읽고 동의해 주세요.'));
+      var bd = el('div', 'sm-md-b', consentHtml(role));
+      var lab = el('label', 'sm-chk');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      lab.appendChild(cb);
+      lab.appendChild(el('span', '', '위 내용을 읽었으며, 개인정보 수집·이용에 동의합니다. (필수)'));
+      bd.appendChild(lab);
+      var er = el('div', 'sm-err');
+      bd.appendChild(er);
+      md.appendChild(bd);
+      var ft = el('div', 'sm-md-f');
+      var no = el('button', 'sm-bt', '동의하지 않음');
+      var yes = el('button', 'sm-bt pri', '동의하고 시작하기');
+      no.type = 'button'; yes.type = 'button';
+      yes.disabled = true;
+      cb.onchange = function () { yes.disabled = !cb.checked; };
+      ft.appendChild(no); ft.appendChild(yes);
+      md.appendChild(ft);
+      ov.appendChild(md);
+      document.body.appendChild(ov);
+      function close(v) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve(v); }
+      no.onclick = function () { close(false); };
+      yes.onclick = async function () {
+        if (!cb.checked) return;
+        yes.disabled = true; no.disabled = true; er.textContent = '';
+        yes.textContent = '저장 중...';
+        try {
+          await authedPost('/consent', { agree: true });
+          close(true);
+        } catch (e) {
+          er.textContent = e.message;
+          yes.disabled = false; no.disabled = false;
+          yes.textContent = '동의하고 시작하기';
+        }
+      };
+    });
+  }
+
+  // 비밀번호 변경 창. role: 'student' 는 지금 비밀번호도 확인한다
+  window.smOpenPwChange = function (role) {
+    ensureStyle();
+    var needCur = role === 'student';
+    var ov = el('div', 'sm-ov');
+    var md = el('div', 'sm-md');
+    md.setAttribute('role', 'dialog');
+    md.setAttribute('aria-modal', 'true');
+    md.appendChild(el('div', 'sm-md-h', '비밀번호 변경'));
+    md.appendChild(el('div', 'sm-md-sub', role === 'parent'
+      ? '학부모 화면에 들어올 때 쓸 비밀번호를 정해 주세요. 받으신 링크로도 계속 들어오실 수 있습니다.'
+      : '다음 로그인부터 새 비밀번호를 쓰면 됩니다.'));
+    var bd = el('div', 'sm-md-b');
+    function field(label, id) {
+      bd.appendChild(el('label', 'sm-lb', label));
+      var i = document.createElement('input');
+      i.className = 'sm-in'; i.type = 'password'; i.id = id; i.maxLength = 40;
+      i.autocomplete = id === 'smPwCur' ? 'current-password' : 'new-password';
+      bd.appendChild(i);
+      return i;
+    }
+    var cur = needCur ? field('지금 비밀번호', 'smPwCur') : null;
+    var n1 = field('새 비밀번호', 'smPwNew');
+    bd.appendChild(el('div', 'sm-hint', '4자 이상 (숫자 4자리도 됩니다)'));
+    var n2 = field('새 비밀번호 확인', 'smPwNew2');
+    var er = el('div', 'sm-err');
+    bd.appendChild(er);
+    md.appendChild(bd);
+    var ft = el('div', 'sm-md-f');
+    var cancel = el('button', 'sm-bt', '닫기');
+    var save = el('button', 'sm-bt pri', '변경하기');
+    cancel.type = 'button'; save.type = 'button';
+    ft.appendChild(cancel); ft.appendChild(save);
+    md.appendChild(ft);
+    ov.appendChild(md);
+    document.body.appendChild(ov);
+    function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    cancel.onclick = close;
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    setTimeout(function () { (cur || n1).focus(); }, 50);
+    save.onclick = async function () {
+      var a = n1.value, b = n2.value;
+      er.textContent = '';
+      if (needCur && !cur.value) { er.textContent = '지금 비밀번호를 입력하세요'; return; }
+      if (a.length < 4 || a.length > 40) { er.textContent = '비밀번호는 4~40자로 정해 주세요'; return; }
+      if (/\s/.test(a)) { er.textContent = '비밀번호에 띄어쓰기는 쓸 수 없습니다'; return; }
+      if (a !== b) { er.textContent = '새 비밀번호가 서로 다릅니다'; return; }
+      save.disabled = true; save.textContent = '변경 중...';
+      try {
+        await authedPost('/change-pw', { newPw: a, curPw: cur ? cur.value : '' });
+        bd.innerHTML = '';
+        bd.appendChild(el('div', 'sm-ok', '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰세요.'));
+        save.style.display = 'none';
+        cancel.textContent = '확인';
+      } catch (e) {
+        er.textContent = e.message;
+        save.disabled = false; save.textContent = '변경하기';
+      }
+    };
+  };
+
+  // 화면의 '비밀번호 변경' 버튼 모양을 위해 미리 넣어 둔다
+  try { if (document.head) ensureStyle(); } catch (e) {}
 
   window.smLogout = function () {
     try { sessionStorage.removeItem('smProfile'); } catch (e) {}

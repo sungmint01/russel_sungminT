@@ -239,7 +239,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
 </div>
 <div id="load"><div><div class="sp"></div><p class="ld-txt">불러오는 중...</p></div></div>
 <div id="wrap">
-  <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span></div>
+  <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span><button class="sm-acct-btn" style="margin-left:auto" onclick="smOpenPwChange('parent')">비밀번호 변경</button></div>
   <div class="hdr">
     <div>
       <h1 class="hdr-name" id="hName"></h1>
@@ -398,7 +398,8 @@ async function loadPage(){
     loadStudentData(r.sid, r.profile||{});
   }catch(e){
     if(e.code===401) showErr('학생을 찾을 수 없습니다','링크가 만료되었거나 잘못된 링크입니다.');
-    else showErr('오류 발생',''+e.message);
+    else if(e.code==='consent') showErr('이용할 수 없습니다',esc(e.message)+'<br>다시 동의하시려면 링크를 새로 열어 주세요.');
+    else showErr('오류 발생',esc(''+e.message));
   }
 }
 
@@ -679,12 +680,12 @@ function renderSent(){
   el.innerHTML='<p class="sent-hd">상담 내역</p>'+arr.map(([cid,c])=>`
     <div class="sent-i">
       <div class="sent-t">
-        <span>${new Date(c.ts||0).toLocaleString('ko-KR')} · ${c.name||''}</span>
+        <span>${new Date(c.ts||0).toLocaleString('ko-KR')} · ${esc(c.name||'')}</span>
         <button class="btn-del-sent" onclick="delConsult('${cid}')">삭제</button>
       </div>
-      <div class="sent-body">${c.content||''}</div>
+      <div class="sent-body">${esc(c.content||'')}</div>
       ${c.reply
-        ?`<div class="sent-reply"><div class="sent-reply-head">선생님 답변 · ${c.replyAt?new Date(c.replyAt).toLocaleString('ko-KR'):''}</div>${c.reply.replace(/\n/g,'<br>')}</div>`
+        ?`<div class="sent-reply"><div class="sent-reply-head">선생님 답변 · ${c.replyAt?new Date(c.replyAt).toLocaleString('ko-KR'):''}</div>${escBr(c.reply)}</div>`
         :`<div class="sent-no-reply">아직 답변이 없습니다</div>`
       }
     </div>`).join('');
