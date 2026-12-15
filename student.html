@@ -116,16 +116,47 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 
 /* ── 하루 타임라인 ── */
 .pc-head{position:relative;padding:20px 20px 4px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.tl-wrap{margin:20px 0 24px}
-.tl-daybar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 14px}
+.tl-wrap{margin:20px 0 24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:16px 18px 18px}
+/* 하루 카드 (학부모 화면과 같은 구성, 2026-12) */
+.tl-daymid{flex:1;min-width:0;text-align:center}
+.tl-daycap{font-size:12px;font-weight:700;color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:8px;min-height:18px}
+.tl-wrap.off-today .tl-daycap{color:var(--rose)}
+.dc-sec{font-size:13px;font-weight:700;color:var(--muted);margin:18px 2px 8px}
+.dc-hw .hw-item-date:first-child{margin-top:0}
+.dc-yest{background:var(--mint-tint);border:1px solid var(--mint-line);border-radius:var(--r-inner);padding:12px 14px;margin-top:6px}
+.dc-yest-cap{font-size:12px;font-weight:700;color:var(--mint)}
+.dc-yest .tl-cmt{display:block;border-top:none;margin-top:6px;padding-top:0}
+.dc-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.dc-pl{border-radius:var(--r-inner);padding:12px;min-width:0;cursor:pointer;background:var(--k-tint);border:1px solid var(--k-tint);
+  transition:border-color .2s,transform .2s var(--spring)}
+.dc-pl.wide{grid-column:1 / -1}
+.dc-pl:active{transform:scale(.98)}
+.dc-pl.none{background:var(--surface);border:1px dashed var(--control)}
+.dc-pl.sel{border:1.5px solid var(--k-fill)}
+.dc-pl.none.sel{border-style:dashed}
+.dc-pl-h{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dc-pl-t{font-size:13px;font-weight:700;color:var(--k)}
+.dc-pl-s{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dc-pl:not(.none) .dc-pl-s{color:var(--k);font-weight:700}
+.dc-pl-hint{font-size:12px;color:var(--faint);margin-top:6px}
+.dc-pl-cm{font-size:12px;color:var(--faint);margin-top:6px}
+.dc-pl-cm:empty{display:none}
+.dc-pl-cm .tl-cmt-h{font-size:12px;margin-bottom:2px}
+.dc-pl-cm .tl-cmt-b{font-size:13px;line-height:1.6;color:var(--ink);overflow-wrap:anywhere}
+.dc-pl-btn{margin-top:10px;height:36px;border-radius:10px;font-size:13px;font-weight:700;background:var(--surface);color:var(--k);
+  display:flex;align-items:center;justify-content:center;text-align:center}
+.dc-pl.none .dc-pl-btn{background:var(--k-tint)}
+.dc-pl.staged .dc-pl-btn{background:var(--k);color:#fff}
+.tl-wrap.off-today .dc-pl.sel{box-shadow:0 0 0 2px var(--rose-line)}
+.tl-daybar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 4px}
 .tl-daynav{display:flex;align-items:center;gap:4px}
-.tl-dayname{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.3px;font-variant-numeric:tabular-nums;padding:0 4px}
+.tl-dayname{font-size:18px;font-weight:700;color:var(--ink);letter-spacing:-.4px;font-variant-numeric:tabular-nums;margin-top:3px}
 .tl-arrow{border:none;background:var(--panel);font-size:18px;line-height:1;color:var(--accent-ink);width:36px;height:36px;border-radius:12px;
   cursor:pointer;transition:background .2s,transform .2s var(--spring)}
 .tl-arrow:hover{background:var(--panel-2)}
 .tl-arrow:active{transform:scale(.92)}
 .tl-back{display:none;border:1px solid var(--rose-line);background:var(--surface);color:var(--rose);border-radius:99px;
-  height:32px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer}
+  height:24px;padding:0 10px;font-size:12px;font-weight:700;cursor:pointer}
 .tl{position:relative;padding-left:28px}
 .tl-spine{position:absolute;left:5px;top:22px;bottom:22px;width:2px;border-radius:2px;background:var(--control)}
 .tl-node{position:relative;margin-bottom:10px}
@@ -145,7 +176,7 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tl-state.ok{color:var(--mint)}
 .tl-state.staged{color:var(--accent-ink);font-weight:700}
 .tl-wrap.off-today .tl-state.staged{color:var(--rose)}
-.tl-act{margin-top:10px}
+.tl-act{margin-top:12px}
 .tl-act-lb{font-size:13px;font-weight:700;color:var(--accent-ink);padding:0 2px 8px}
 .tl-cmt{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);display:none}
 .tl-cmt-h{font-size:12px;font-weight:700;color:var(--mint);margin-bottom:4px}
@@ -208,7 +239,7 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 /* 다른 날짜 보는 중 = 로즈 */
 .tl-wrap.off-today .tl-dayname{color:var(--rose)}
 .tl-wrap.off-today .tl-arrow{background:var(--rose-tint);color:var(--rose)}
-.tl-wrap.off-today .tl-back{display:block}
+.tl-wrap.off-today .tl-back{display:inline-block}
 .tl-wrap.off-today .tl-spine{background:var(--rose-line)}
 .tl-wrap.off-today .tl-card.sel{box-shadow:0 0 0 2px var(--rose-line)}
 .tl-wrap.off-today .tl-act .tl-act-lb{color:var(--rose)}
@@ -434,66 +465,38 @@ html.preauth #splash{display:flex}
   <!-- Day timeline -->
   <div class="tl-wrap" id="tlWrap">
     <div class="tl-daybar" id="tlDaybar">
-      <div class="tl-daynav">
-        <button class="tl-arrow" onclick="shiftDay(-1)" aria-label="어제">‹</button>
-        <span class="tl-dayname" id="tlDayName"></span>
-        <button class="tl-arrow" onclick="shiftDay(1)" aria-label="내일">›</button>
+      <button class="tl-arrow" onclick="shiftDay(-1)" aria-label="어제">‹</button>
+      <div class="tl-daymid">
+        <div class="tl-daycap"><span id="tlDayCap">오늘</span><button class="tl-back" id="tlBack" onclick="jumpToDate(null)">오늘로</button></div>
+        <div class="tl-dayname" id="tlDayName"></div>
       </div>
-      <button class="tl-back" id="tlBack" onclick="jumpToDate(null)">오늘로</button>
+      <button class="tl-arrow" onclick="shiftDay(1)" aria-label="내일">›</button>
     </div>
 
-    <div class="tl">
-      <div class="tl-spine"></div>
+    <div class="dc-yest" id="nodeYest" style="display:none">
+      <div class="dc-yest-cap">어제 완료 플래너</div>
+      <div class="tl-cmt" id="cmtYest"></div>
+      <button class="cmt-read" onclick="markCmtRead(event)">확인했어요</button>
+    </div>
 
-      <div class="tl-node" id="nodeYest" style="display:none">
-        <span class="tl-dot filled"></span>
-        <div class="tl-card paper yest" id="cardYest">
-          <div class="tl-cap">어젯밤</div>
-          <div class="tl-title">어제 완료 플래너</div>
-          <div class="tl-cmt" id="cmtYest"></div>
-          <button class="cmt-read" onclick="markCmtRead(event)">확인했어요</button>
-        </div>
+    <div class="dc-sec">최근 숙제</div>
+    <div class="dc-hw" id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
+
+    <div class="dc-sec">플래너</div>
+    <div class="dc-plans">
+      <div class="dc-pl k-plan" id="cardPlan" onclick="tapSlot('plan')">
+        <div class="dc-pl-h"><span class="dc-pl-t">계획 플래너</span><span class="dc-pl-s" id="statePlan">확인 중</span></div>
+        <div class="dc-pl-cm" id="cmtPlan"></div>
+        <div class="dc-pl-btn" id="btnPlan">사진 올리기</div>
       </div>
-
-      <div class="tl-node">
-        <span class="tl-dot k-plan" id="dotPlan"></span>
-        <div class="tl-card paper k-plan" id="cardPlan" onclick="tapSlot('plan')">
-          <div class="tl-cap">① 아침 · 오늘 할 일</div>
-          <div class="tl-title">계획 플래너</div>
-          <div class="tl-hint">오늘 공부할 계획을 적은 플래너</div>
-          <div class="tl-state" id="statePlan">확인 중</div>
-          <div class="tl-cmt" id="cmtPlan"></div>
-        </div>
+      <div class="dc-pl k-done" id="cardDone" onclick="tapSlot('done')">
+        <div class="dc-pl-h"><span class="dc-pl-t">완료 플래너</span><span class="dc-pl-s" id="stateDone">확인 중</span></div>
+        <div class="dc-pl-cm" id="cmtDone"></div>
+        <div class="dc-pl-btn" id="btnDone">사진 올리기</div>
       </div>
-
-      <div class="tl-node">
-        <span class="tl-dot neutral"></span>
-        <div class="tl-card paper k-hw">
-          <div class="tl-cap">수업</div>
-          <div class="tl-title">최근 숙제</div>
-          <div id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
-        </div>
-      </div>
-
-      <div class="tl-node">
-        <span class="tl-dot k-done" id="dotDone"></span>
-        <div class="tl-card paper k-done" id="cardDone" onclick="tapSlot('done')">
-          <div class="tl-cap">② 밤 · 한 일 체크</div>
-          <div class="tl-title">완료 플래너</div>
-          <div class="tl-hint">계획 중 한 것을 체크한 플래너</div>
-          <div class="tl-state" id="stateDone">확인 중</div>
-          <div class="tl-cmt" id="cmtDone"></div>
-        </div>
-      </div>
-
-      <div class="tl-node" id="nodeNext">
-        <span class="tl-dot k-next" id="dotNext"></span>
-        <div class="tl-card paper k-next" id="cardNext" onclick="tapSlot('next')">
-          <div class="tl-cap">③ 자기 전 · 내일 할 일</div>
-          <div class="tl-title" id="nextTitle">내일 계획 플래너</div>
-          <div class="tl-hint">내일 공부할 계획을 미리 적은 플래너</div>
-          <div class="tl-state" id="stateNext">확인 중</div>
-        </div>
+      <div class="dc-pl k-next wide" id="cardNext" onclick="tapSlot('next')" style="display:none">
+        <div class="dc-pl-h"><span class="dc-pl-t" id="nextTitle">내일 계획 플래너</span><span class="dc-pl-s" id="stateNext">확인 중</span></div>
+        <div class="dc-pl-btn" id="btnNext">사진 올리기</div>
       </div>
     </div>
 
@@ -886,34 +889,40 @@ function renderPlanSlots() {
   var base = baseDate();
   var isToday = (base === todayForPlan());
   var wrap = document.getElementById('tlWrap');
-  document.getElementById('tlDayName').textContent = (isToday ? '오늘 · ' : '') + fmtDay(base);
+  document.getElementById('tlDayName').textContent = fmtDay(base);
+  var cap = document.getElementById('tlDayCap');
+  if (cap) cap.textContent = isToday ? '오늘' : (base < todayForPlan() ? '지난 날' : '다가올 날');
   wrap.className = 'tl-wrap' + (isToday ? '' : ' off-today');
 
-  // 내일 계획 노드는 오늘 화면에서만
-  var nn = document.getElementById('nodeNext');
-  if (nn) nn.style.display = isToday ? '' : 'none';
+  // 다음 날 계획 칸: 오늘 화면에서 밤 9시(한국 시간)부터, 또는 이미 올렸으면
+  var showNext = isToday && (kstHour() >= 21 || !!findSubmission(addDays(base, 1), 'plan'));
+  _nextShown = showNext;
+  if (!showNext && _selSlot === 'next') {
+    _selSlot = 'plan'; planType = 'plan'; _showSub = false; _redo = false;
+    var pd = document.getElementById('planDate'); if (pd) pd.value = slotDate('plan');
+    if (_stagedKey) clearStaged();
+  }
+  var nc = document.getElementById('cardNext');
+  if (nc) nc.style.display = showNext ? '' : 'none';
   var ntl = document.getElementById('nextTitle');
-  if (ntl) ntl.textContent = fmtDay(addDays(base, 1)) + ' 계획 플래너';
+  if (ntl) ntl.textContent = fmtDay(addDays(base, 1)).replace(/ \(.\)$/, '') + ' 계획 플래너';
 
-  [['plan','cardPlan','statePlan','dotPlan'],
-   ['done','cardDone','stateDone','dotDone'],
-   ['next','cardNext','stateNext','dotNext']].forEach(function (a) {
+  [['plan','cardPlan','statePlan','btnPlan'],
+   ['done','cardDone','stateDone','btnDone'],
+   ['next','cardNext','stateNext','btnNext']].forEach(function (a) {
     var slot = a[0];
     var sub = findSubmission(slotDate(slot), slotType(slot));
     var card = document.getElementById(a[1]);
     var st = document.getElementById(a[2]);
-    var dot = document.getElementById(a[3]);
-    if (!card || !st || !dot) return;
-    card.className = 'tl-card paper k-' + slot + (_selSlot === slot ? ' sel' : '');
-    dot.className = 'tl-dot k-' + slot + (sub ? ' filled' : '');
-    st.className = 'tl-state' + (sub ? ' ok' : '');
-    st.textContent = sub
-      ? ('제출 완료 · ' + fmtTime(sub.ts) + ((_selSlot === slot && _showSub && !_redo) ? ' · 접기' : ' · 눌러서 사진 보기'))
-      : '눌러서 사진 올리기';
-    if (_stagedKey && _selSlot === slot) {
-      st.className = 'tl-state staged';
-      st.textContent = '사진을 골랐어요 · 바로 아래 제출하기를 눌러 주세요';
-    }
+    var btn = document.getElementById(a[3]);
+    if (!card || !st || !btn) return;
+    var sel = (_selSlot === slot);
+    var staged = !!(_stagedKey && sel);
+    card.className = 'dc-pl k-' + slot + (slot === 'next' ? ' wide' : '') + (sub ? '' : ' none') + (sel ? ' sel' : '') + (staged ? ' staged' : '');
+    st.textContent = sub ? ('제출 ' + fmtTime(sub.ts)) : '제출 전';
+    if (staged) btn.textContent = '사진 고름 · 아래에서 제출';
+    else if (sub) btn.textContent = (sel && _showSub && !_redo) ? '사진 접기' : '사진 보기';
+    else btn.textContent = '사진 올리기';
   });
 
   // 카드 안 코멘트
@@ -922,10 +931,10 @@ function renderPlanSlots() {
     var el = document.getElementById(a[1]);
     if (!el) return;
     if (!sub) { el.innerHTML = ''; el.style.display = 'none'; return; }
-    el.style.display = 'block';
+    el.style.display = '';
     el.innerHTML = sub.comment
       ? '<div class="tl-cmt-h">선생님 코멘트</div><div class="tl-cmt-b">' + esc(sub.comment).split('\n').join('<br>') + '</div>'
-      : '<div class="tl-cmt-wait">코멘트 대기 중</div>';
+      : '코멘트 대기 중';
   });
   renderYesterdayNode();
 
@@ -966,15 +975,21 @@ function renderPlanSlots() {
   }
   placeAct();
 }
-// 제출 패널(미리보기·제출 버튼·제출된 사진)을 선택한 카드 바로 아래에 둔다
-// (타임라인 맨 아래에 있어 사진을 고르고도 안 보이던 문제)
-function placeAct() {
-  var act = document.getElementById('tlAct');
-  var card = document.getElementById({ plan: 'cardPlan', done: 'cardDone', next: 'cardNext' }[_selSlot]);
-  var node = card && card.parentNode;
-  if (!act || !node || node.style.display === 'none') return;
-  if (act.parentNode !== node) node.appendChild(act);
+// 제출 패널은 플래너 칸 바로 아래에 고정 (학부모 화면과 같은 카드 구성)
+function placeAct() {}
+// 한국 시간 기준 지금 몇 시인지 (0~23)
+function kstHour() {
+  try { return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date())) % 24; }
+  catch (e) { return new Date(Date.now() + 9 * 3600000).getUTCHours(); }
 }
+// 밤 9시가 되면 다음 날 계획 칸이 저절로 나타나도록 1분마다 확인
+var _nextShown = null;
+setInterval(function () {
+  if (_nextShown === null || document.hidden) return;
+  var base = baseDate();
+  var want = (base === todayForPlan()) && (kstHour() >= 21 || !!findSubmission(addDays(base, 1), 'plan'));
+  if (want !== _nextShown) renderPlanSlots();
+}, 60000);
 var _stagedKey = null;   // 사진을 고른 칸: '날짜|plan|done'
 function clearStaged() {
   _stagedKey = null;
