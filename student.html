@@ -27,7 +27,7 @@
 @font-face{font-family:'GmarketSans';font-weight:600 900;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff')}
 /* ── Soft Studio · 화면 규칙 (2026-10 리디자인)
    바탕 한 가지 + 종이색 패널 한 단계, 1px 테두리, 그림자·그라데이션 없음.
-   라벤더 = 계획·선택 / 민트 = 완료·코멘트 / 로즈 = 다른 날짜·경고 / 살구 = OD4P·지각 */
+   라벤더 = 계획·선택 / 민트 = 완료·코멘트 / 하늘 = 내일 계획 / 로즈 = 다른 날짜·경고 / 살구 = OD4P·지각 */
 :root{
   --ground:#FBFAFF;--surface:#FFFFFF;--panel:#F4F2FC;--panel-2:#EEEBFA;
   --border:#E9E5F6;--rule:#EFECF9;--control:#D9D3F0;
@@ -35,6 +35,8 @@
   --accent:#6B5FB8;--accent-ink:#5B4FA8;--accent-soft:#A89BEB;
   --mint:#2E735E;--mint-ink:#2A6352;--mint-fill:#7FC7AC;--mint-tint:#EAF6F1;--mint-line:#BFE3D5;
   --rose:#B0497A;--rose-fill:#DE8FAC;--rose-tint:#FCEEF4;--rose-line:#F0C6D8;
+  /* 하늘 = 내일 계획 (2026-12 플래너 구분) */
+  --sky:#2C6694;--sky-fill:#8DBDE3;--sky-tint:#EDF5FC;--sky-line:#C3DCF0;
   --r-card:20px;--r-inner:14px;
   --spring:cubic-bezier(.34,1.56,.64,1);
   /* 예전 이름 (JS·다른 블록에서 참조) */
@@ -61,6 +63,7 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
   transition:transform .25s var(--spring),background .2s}
 .btn-pri:hover{background:#4E4396}
 .btn-pri:active{transform:scale(.98)}
+.pw-forgot{font-size:12px;color:var(--faint);line-height:1.6;margin-top:6px}
 .errmsg{color:var(--rose);font-size:13px;margin-top:8px;min-height:18px}
 .back-link{display:inline-block;margin-top:14px;font-size:13px;color:var(--faint);text-decoration:none}
 .back-link:hover{color:var(--ink)}
@@ -133,7 +136,6 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tl-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 18px;
   transition:border-color .2s,background .2s,transform .25s var(--spring)}
 #cardPlan,#cardDone,#cardNext{cursor:pointer}
-#cardPlan:hover,#cardDone:hover,#cardNext:hover{border-color:#CFC7EE}
 #cardPlan:active,#cardDone:active,#cardNext:active{transform:scale(.99)}
 .tl-card.sel{background:var(--panel);border-color:var(--accent)}
 .tl-cap{font-size:12px;font-weight:700;color:var(--faint)}
@@ -152,6 +154,40 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tl-card.yest{background:var(--mint-tint);border-color:var(--mint-line)}
 .tl-card.yest .tl-cap{color:var(--mint)}
 .tl-card.yest .tl-cmt{display:block;border-top-color:var(--mint-line)}
+/* 플래너 칸 구분 (2026-12): 계획=라벤더, 완료=민트, 내일 계획=하늘.
+   왼쪽 색 띠 + 색 이름표 + 점 색을 칸마다 다르게. 선택하면 그 색 바탕. */
+.tl-card.k-plan,.tl-card.k-done,.tl-card.k-next{border-left-width:6px;padding-left:16px}
+.k-plan{--k:var(--accent-ink);--k-fill:var(--accent-soft);--k-tint:var(--panel);--k-line:#CFC7EE}
+.k-done{--k:var(--mint);--k-fill:var(--mint-fill);--k-tint:var(--mint-tint);--k-line:var(--mint-line)}
+.k-next{--k:var(--sky);--k-fill:var(--sky-fill);--k-tint:var(--sky-tint);--k-line:var(--sky-line)}
+.tl-card.k-plan,.tl-card.k-done,.tl-card.k-next{border-color:var(--k-line);border-left-color:var(--k-fill)}
+.tl-card.k-plan .tl-cap,.tl-card.k-done .tl-cap,.tl-card.k-next .tl-cap{display:inline-flex;align-items:center;gap:6px;
+  background:var(--k-tint);color:var(--k);border-radius:99px;padding:3px 10px;font-size:12px}
+.tl-card.k-plan .tl-title,.tl-card.k-done .tl-title,.tl-card.k-next .tl-title{color:var(--k);font-size:17px}
+.tl-hint{font-size:12px;color:var(--faint);margin-top:2px}
+#cardPlan:hover,#cardDone:hover,#cardNext:hover{border-color:var(--k-fill)}
+.tl-card.k-plan.sel,.tl-card.k-done.sel,.tl-card.k-next.sel{background:var(--k-tint);border-color:var(--k-fill);border-left-color:var(--k)}
+.tl-card.k-plan.sel .tl-cap,.tl-card.k-done.sel .tl-cap,.tl-card.k-next.sel .tl-cap{background:var(--surface);color:var(--k)}
+.tl-dot.k-plan{border-color:var(--accent-soft)}
+.tl-dot.k-done{border-color:var(--mint-fill)}
+.tl-dot.k-next{border-color:var(--sky-fill)}
+.tl-dot.k-plan.filled{background:var(--accent-soft);border-color:var(--accent-soft)}
+.tl-dot.k-done.filled{background:var(--mint-fill);border-color:var(--mint-fill)}
+.tl-dot.k-next.filled{background:var(--sky-fill);border-color:var(--sky-fill)}
+.tl-state.ok{font-weight:700}
+.tl-card.k-done .tl-state.ok{color:var(--mint)}
+.tl-card.k-plan .tl-state.ok{color:var(--accent-ink)}
+.tl-card.k-next .tl-state.ok{color:var(--sky)}
+/* 숙제 칸은 플래너가 아니므로 옅게 */
+.tl-card.k-hw{background:var(--ground);border-style:dashed}
+/* 제출 패널은 고른 칸 색을 따른다 */
+.tl-act.k-plan .tl-act-lb{color:var(--accent-ink)}
+.tl-act.k-done .tl-act-lb{color:var(--mint)}
+.tl-act.k-next .tl-act-lb{color:var(--sky)}
+.tl-act.k-done .upload-btn:not(:disabled){background:var(--mint)}
+.tl-act.k-done .upload-btn:hover:not(:disabled){background:var(--mint-ink)}
+.tl-act.k-next .upload-btn:not(:disabled){background:var(--sky)}
+.tl-act.k-next .upload-btn:hover:not(:disabled){background:#24577F}
 .cmt-read{width:100%;height:44px;margin-top:12px;border:1px solid var(--mint-line);background:var(--surface);color:var(--mint);
   border-radius:var(--r-inner);font-size:14px;font-weight:700;cursor:pointer;transition:background .2s,transform .2s var(--spring)}
 .cmt-read:hover{background:#F5FBF8}
@@ -174,10 +210,9 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tl-wrap.off-today .tl-arrow{background:var(--rose-tint);color:var(--rose)}
 .tl-wrap.off-today .tl-back{display:block}
 .tl-wrap.off-today .tl-spine{background:var(--rose-line)}
-.tl-wrap.off-today .tl-card.sel{background:var(--rose-tint);border-color:var(--rose-fill)}
-.tl-wrap.off-today .tl-card.sel .tl-cap{color:var(--rose)}
-.tl-wrap.off-today .tl-act-lb{color:var(--rose)}
-.tl-wrap.off-today .upload-btn{background:var(--rose)}
+.tl-wrap.off-today .tl-card.sel{box-shadow:0 0 0 2px var(--rose-line)}
+.tl-wrap.off-today .tl-act .tl-act-lb{color:var(--rose)}
+.tl-wrap.off-today .tl-act .upload-btn:not(:disabled){background:var(--rose)}
 /* 제출한 사진 */
 .done-box{margin:0 0 12px;padding:12px;border-radius:18px;text-align:center;background:var(--panel)}
 .done-thumb{font-size:13px;color:var(--faint);min-height:70px;display:flex;align-items:center;justify-content:center}
@@ -354,6 +389,7 @@ html.preauth #splash{display:flex}
     <input class="inp" type="password" id="pwIn" placeholder="학생 비밀번호 입력" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
     <button class="btn-pri" onclick="doLogin()">로그인</button>
     <div class="errmsg" id="lerr"></div>
+    <p class="pw-forgot">비밀번호를 잊었다면 선생님께 말해 주세요.<br>임시 비밀번호로 바꿔 드려요.</p>
     <a class="back-link" href="./main.html">← 홈으로</a>
   </div>
 </div>
@@ -420,10 +456,11 @@ html.preauth #splash{display:flex}
       </div>
 
       <div class="tl-node">
-        <span class="tl-dot" id="dotPlan"></span>
-        <div class="tl-card paper" id="cardPlan" onclick="tapSlot('plan')">
-          <div class="tl-cap">아침</div>
+        <span class="tl-dot k-plan" id="dotPlan"></span>
+        <div class="tl-card paper k-plan" id="cardPlan" onclick="tapSlot('plan')">
+          <div class="tl-cap">① 아침 · 오늘 할 일</div>
           <div class="tl-title">계획 플래너</div>
+          <div class="tl-hint">오늘 공부할 계획을 적은 플래너</div>
           <div class="tl-state" id="statePlan">확인 중</div>
           <div class="tl-cmt" id="cmtPlan"></div>
         </div>
@@ -431,7 +468,7 @@ html.preauth #splash{display:flex}
 
       <div class="tl-node">
         <span class="tl-dot neutral"></span>
-        <div class="tl-card paper">
+        <div class="tl-card paper k-hw">
           <div class="tl-cap">수업</div>
           <div class="tl-title">최근 숙제</div>
           <div id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
@@ -439,20 +476,22 @@ html.preauth #splash{display:flex}
       </div>
 
       <div class="tl-node">
-        <span class="tl-dot" id="dotDone"></span>
-        <div class="tl-card paper" id="cardDone" onclick="tapSlot('done')">
-          <div class="tl-cap">밤</div>
+        <span class="tl-dot k-done" id="dotDone"></span>
+        <div class="tl-card paper k-done" id="cardDone" onclick="tapSlot('done')">
+          <div class="tl-cap">② 밤 · 한 일 체크</div>
           <div class="tl-title">완료 플래너</div>
+          <div class="tl-hint">계획 중 한 것을 체크한 플래너</div>
           <div class="tl-state" id="stateDone">확인 중</div>
           <div class="tl-cmt" id="cmtDone"></div>
         </div>
       </div>
 
       <div class="tl-node" id="nodeNext">
-        <span class="tl-dot" id="dotNext"></span>
-        <div class="tl-card paper" id="cardNext" onclick="tapSlot('next')">
-          <div class="tl-cap">내일</div>
+        <span class="tl-dot k-next" id="dotNext"></span>
+        <div class="tl-card paper k-next" id="cardNext" onclick="tapSlot('next')">
+          <div class="tl-cap">③ 자기 전 · 내일 할 일</div>
           <div class="tl-title" id="nextTitle">내일 계획 플래너</div>
+          <div class="tl-hint">내일 공부할 계획을 미리 적은 플래너</div>
           <div class="tl-state" id="stateNext">확인 중</div>
         </div>
       </div>
@@ -863,8 +902,8 @@ function renderPlanSlots() {
     var st = document.getElementById(a[2]);
     var dot = document.getElementById(a[3]);
     if (!card || !st || !dot) return;
-    card.className = 'tl-card paper' + (_selSlot === slot ? ' sel' : '');
-    dot.className = 'tl-dot' + (sub ? ' filled' : '');
+    card.className = 'tl-card paper k-' + slot + (_selSlot === slot ? ' sel' : '');
+    dot.className = 'tl-dot k-' + slot + (sub ? ' filled' : '');
     st.className = 'tl-state' + (sub ? ' ok' : '');
     st.textContent = sub
       ? ('제출 완료 · ' + fmtTime(sub.ts) + ((_selSlot === slot && _showSub && !_redo) ? ' · 접기' : ' · 눌러서 사진 보기'))
@@ -901,12 +940,13 @@ function renderPlanSlots() {
   })();
 
   var lab = document.getElementById('tlActLb');
-  if (lab) lab.textContent = (_selSlot === 'done' ? '완료' : '계획') + ' 플래너 · ' + fmtDay(planTargetDate());
+  if (lab) lab.textContent = ({ plan: '계획', done: '완료', next: '내일 계획' }[_selSlot] || '계획') + ' 플래너 · ' + fmtDay(planTargetDate());
 
   var sub = findSubmission(planTargetDate(), planType);
   var doneBox = document.getElementById('doneBox');
   var upWrap = document.getElementById('uploadWrap');
   var act = document.getElementById('tlAct');
+  if (act) act.className = 'tl-act k-' + (_selSlot || 'plan');
   var staged = !!(document.getElementById('previewImg') || {}).src && document.getElementById('previewImg').style.display !== 'none';
   if (act) act.style.display = (sub && !_redo && _showSub) || staged ? 'block' : 'none';
   if (sub && !_redo) {

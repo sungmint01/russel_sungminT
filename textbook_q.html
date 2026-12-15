@@ -666,8 +666,10 @@ function openYtSheet(num){
   ytSheetNum=num;
   markVideoSeen(activeTbId, num);
   var url=p.youtubeUrl;
-  var embedUrl=url.replace('watch?v=','embed/').replace('youtu.be/','www.youtube.com/embed/');
-  if(embedUrl.includes('?')) embedUrl=embedUrl.split('?')[0];
+  // 주소 모양(youtu.be, watch?v=…&list=…, shorts)과 상관없이 영상 ID로 embed 주소를 만든다
+  var _idm=String(url).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  var embedUrl=_idm?'https://www.youtube.com/embed/'+_idm[1]:url.replace('watch?v=','embed/').replace('youtu.be/','www.youtube.com/embed/');
+  if(!_idm&&embedUrl.includes('?')) embedUrl=embedUrl.split('?')[0];
   var _dispNum=((tb.problems||{})[num]||{}).num||num;
   document.getElementById('ytSheetTitle').textContent=(tb.title||'')+' · '+_dispNum+'번 문제';
   document.getElementById('ytSheetSub').textContent=p.title||'풀이 영상';

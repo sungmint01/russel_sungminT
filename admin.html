@@ -418,7 +418,7 @@ textarea.inp{resize:vertical;min-height:68px}
                   <span class="tag tg" id="dGrade"></span>
                   <span class="tag ts" id="dSubj"></span>
                 </div>
-                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span></div>
+                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span><span style="color:#E4E1F0">|</span><button class="lnk le" onclick="resetPw('student')">학생 비밀번호 재설정</button><span style="color:#E4E1F0">|</span><button class="lnk le" onclick="resetPw('parent')">학부모 비밀번호 재설정</button></div>
               </div>
               <div class="hbtns">
                 <button class="btn-sm bo" onclick="openSM(true)">수정</button>
@@ -426,6 +426,12 @@ textarea.inp{resize:vertical;min-height:68px}
               </div>
             </div>
           </div>
+        </div>
+        <div class="card" id="dConsultCard">
+          <div class="sec-head">
+            <span style="font-size:13px;font-weight:700">상담 요청 <span id="dConsultCnt" style="font-weight:500;color:#AAA5C8;margin-left:4px"></span></span>
+          </div>
+          <div id="dConsult"></div>
         </div>
         <div class="card">
           <div class="sec-head">
@@ -550,7 +556,7 @@ textarea.inp{resize:vertical;min-height:68px}
               <button id="tbTabJson" onclick="switchTbTab('json')" style="flex:1;padding:8px;border:none;background:#FBFAFF;color:#8B7FD9;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">JSON 등록</button>
             </div>
             <div id="tbPanelManual">
-              <div style="font-size:11px;color:#A8A4C0;margin-bottom:4px">쉼표로 구분 또는 범위 (예: 1-50 또는 1,2,3,4a,4b)</div>
+              <div style="font-size:11px;color:#A8A4C0;margin-bottom:4px">쉼표로 구분 또는 범위 (예: 1-50 또는 1,2,3,4a,4b · 001-676이면 001번부터 세 자리로)</div>
               <textarea class="inp" id="tbProblemsInp" rows="3" placeholder="1-50 또는 1,2,3,4a,4b,5" style="width:100%;resize:vertical"></textarea>
             </div>
             <div id="tbPanelJson" style="display:none">
@@ -561,6 +567,22 @@ textarea.inp{resize:vertical;min-height:68px}
             <div style="display:flex;gap:8px;margin-top:14px">
               <button onclick="closeTbModal()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
               <button onclick="saveTb()" style="flex:2;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">저장</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 영상 링크 한꺼번에 넣기 -->
+        <div id="vbModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;align-items:center;justify-content:center">
+          <div style="background:#fff;border-radius:20px;padding:26px;width:460px;max-width:94vw;box-shadow:0 8px 32px rgba(0,0,0,.18);max-height:90vh;overflow-y:auto">
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px">영상 링크 한꺼번에 넣기</div>
+            <div id="vbTbName" style="font-size:12px;color:#6A6688;margin-bottom:10px"></div>
+            <input type="hidden" id="vbTbId">
+            <div style="font-size:11px;color:#A8A4C0;line-height:1.6;margin-bottom:6px">한 줄에 영상 하나. 문제 번호와 유튜브 주소가 있으면 됩니다.<br>예) 001 https://youtu.be/xxxx<br>예) 2027 [윈터][대수] 빅뱅 002번 https://www.youtube.com/watch?v=xxxx<br>이미 영상이 있는 문제는 새 주소로 바뀝니다.</div>
+            <textarea class="inp" id="vbInp" rows="9" oninput="previewVideoBulk()" placeholder="001 https://youtu.be/..." style="width:100%;resize:vertical;font-size:12px;font-family:monospace"></textarea>
+            <div id="vbPreview" style="font-size:12px;color:#6A6688;margin-top:8px;line-height:1.6"></div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button onclick="closeVideoBulk()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
+              <button id="vbSaveBtn" onclick="saveVideoBulk()" disabled style="flex:2;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#E8795A,#F5A882);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">연결하기</button>
             </div>
           </div>
         </div>
@@ -907,6 +929,7 @@ function renderTbList(){
       </div>
       <div style="display:${collapsed?'none':'block'};margin-top:12px">
         <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
+          <button onclick="event.stopPropagation();openVideoBulk('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#E8795A;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">영상 링크 한꺼번에</button>
           <button onclick="event.stopPropagation();openTbEdit('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#6A6688;font-size:11px;cursor:pointer;font-family:inherit">교재 수정</button>
           <button onclick="event.stopPropagation();deleteTb('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#C85F8A;font-size:11px;cursor:pointer;font-family:inherit">삭제</button>
         </div>
@@ -1238,6 +1261,13 @@ async function saveTb(){
         }
         if(oldKey!==key) _qKeyMap[oldKey]=key;
       });
+      // JSON에 "videos": {"001":"https://youtu.be/...", ...} 가 있으면 문제 번호에 맞춰 영상도 넣는다
+      if(jsonData.videos&&typeof jsonData.videos==='object'){
+        var _vl=Object.entries(jsonData.videos).map(([n,u])=>({n:String(n),url:normYtUrl(String(u||''))})).filter(v=>v.url);
+        var _vr=matchVideos(problems,_vl);
+        _vr.ok.forEach(v=>{problems[v.key].youtubeUrl=v.url;problems[v.key].ytAt=Date.now();});
+        if(_vr.miss.length||_vr.dup.length) toast('영상 '+_vr.ok.length+'개 연결 · 번호를 못 찾은 영상 '+(_vr.miss.length+_vr.dup.length)+'개');
+      }
     }catch(e){toast('JSON 파싱 오류');return;}
   }else{
     var probsRaw=document.getElementById('tbProblemsInp').value.trim();
@@ -1246,7 +1276,8 @@ async function saveTb(){
     probsRaw.split(',').forEach(seg=>{
       seg=seg.trim();
       var m=seg.match(/^(\d+)-(\d+)$/);
-      if(m){var s=parseInt(m[1]),e=parseInt(m[2]);for(var i=s;i<=e;i++)nums.push(String(i));}
+      // 001-676 처럼 앞에 0을 붙여 쓰면 번호도 같은 자릿수로 (교재 번호 001과 맞춤)
+      if(m){var s=parseInt(m[1]),e=parseInt(m[2]);var w=(m[1].length>1&&m[1][0]==='0')?m[1].length:0;for(var i=s;i<=e;i++)nums.push(w?String(i).padStart(w,'0'):String(i));}
       else if(seg) nums.push(seg);
     });
     nums.forEach(num=>{
@@ -1366,6 +1397,96 @@ async function saveYtLink(){
   closeYtModal();
   renderTbList();
   toast(url?'▶ 영상 링크 저장됨':'링크 삭제됨');
+}
+// ── 영상 링크 한꺼번에 넣기 ──
+// 유튜브 주소에서 영상 ID만 뽑아 https://youtu.be/ID 로 통일 (재생목록 주소의 &list= 등은 버림)
+function normYtUrl(u){
+  u=String(u||'').trim();
+  var m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  return m?'https://youtu.be/'+m[1]:'';
+}
+// 한 줄에서 문제 번호와 주소를 찾는다. 번호는 'NNN번'을 먼저, 없으면 주소 앞의 마지막 숫자
+function parseVideoLines(text){
+  var out=[], bad=[];
+  String(text||'').split(/\r?\n/).forEach(function(line){
+    var t=line.trim(); if(!t) return;
+    var um=t.match(/https?:\/\/\S+/);
+    var url=um?normYtUrl(um[0]):'';
+    var rest=um?t.replace(um[0],' '):t;
+    var nm=rest.match(/(\d+)\s*번/);
+    var n=nm?nm[1]:null;
+    if(!n){var all=rest.match(/\d+/g)||[];all=all.filter(function(x){return !/^20\d\d$/.test(x);});n=all.length?all[all.length-1]:null;}
+    if(!url||!n){bad.push(t);return;}
+    out.push({n:n,url:url,line:t});
+  });
+  return {list:out,bad:bad};
+}
+// 번호 -> 문제 키. 키가 같거나, 표시 번호(num)가 같은 문제가 하나뿐일 때만 연결
+function matchVideos(problems,list){
+  var ok=[],miss=[],dup=[];
+  var byNum={};
+  Object.keys(problems||{}).forEach(function(k){
+    var p=problems[k]||{};
+    var cand=[k]; if(p.num!=null&&p.num!=='') cand.push(String(p.num));
+    cand.forEach(function(c){
+      if(!/^\d+$/.test(c)) return;
+      var iv=String(parseInt(c,10));
+      (byNum[iv]=byNum[iv]||new Set()).add(k);
+    });
+  });
+  list.forEach(function(v){
+    var iv=String(parseInt(v.n,10));
+    var keys=byNum[iv]?Array.from(byNum[iv]):[];
+    if(keys.length===1) ok.push({n:v.n,key:keys[0],url:v.url});
+    else if(keys.length>1) dup.push(v);
+    else miss.push(v);
+  });
+  return {ok:ok,miss:miss,dup:dup};
+}
+function openVideoBulk(tid){
+  var tb=tbSets[tid]||{};
+  document.getElementById('vbTbId').value=tid;
+  document.getElementById('vbTbName').textContent=(tb.title||'')+' · '+Object.keys(tb.problems||{}).length+'문제';
+  document.getElementById('vbInp').value='';
+  previewVideoBulk();
+  document.getElementById('vbModal').style.display='flex';
+}
+function closeVideoBulk(){document.getElementById('vbModal').style.display='none';}
+var _vbPlan=null;
+function previewVideoBulk(){
+  var tid=document.getElementById('vbTbId').value;
+  var tb=tbSets[tid]||{};
+  var pr=parseVideoLines(document.getElementById('vbInp').value);
+  var r=matchVideos(tb.problems||{},pr.list);
+  // 같은 번호가 두 번 나오면 아래 줄을 쓴다
+  var last={}; r.ok.forEach(function(v){last[v.key]=v;}); var ok=Object.values(last);
+  _vbPlan=ok;
+  var replace=ok.filter(function(v){var p=(tb.problems||{})[v.key]||{};return p.youtubeUrl&&p.youtubeUrl!==v.url;}).length;
+  var h='';
+  if(ok.length) h+='<div style="color:#3F8A72;font-weight:700">연결할 영상 '+ok.length+'개'+(replace?' (그중 '+replace+'개는 기존 영상을 바꿈)':'')+'</div>'+
+    '<div style="color:#A8A4C0">'+ok.slice(0,8).map(function(v){return csEsc(v.n)+'번';}).join(', ')+(ok.length>8?' …':'')+'</div>';
+  if(r.miss.length) h+='<div style="color:#C85F8A;margin-top:4px">교재에 없는 번호 '+r.miss.length+'개: '+r.miss.slice(0,10).map(function(v){return csEsc(v.n);}).join(', ')+'</div>';
+  if(r.dup.length) h+='<div style="color:#C85F8A;margin-top:4px">같은 번호의 문제가 여러 개라 못 정한 줄 '+r.dup.length+'개: '+r.dup.slice(0,10).map(function(v){return csEsc(v.n);}).join(', ')+'</div>';
+  if(pr.bad.length) h+='<div style="color:#C85F8A;margin-top:4px">번호나 주소를 못 읽은 줄 '+pr.bad.length+'개</div>';
+  document.getElementById('vbPreview').innerHTML=h;
+  document.getElementById('vbSaveBtn').disabled=!ok.length;
+}
+async function saveVideoBulk(){
+  var tid=document.getElementById('vbTbId').value;
+  if(!tid||!_vbPlan||!_vbPlan.length) return;
+  var now=Date.now(), up={};
+  _vbPlan.forEach(function(v){
+    up['problems/'+v.key+'/youtubeUrl']=v.url;
+    up['problems/'+v.key+'/ytAt']=now;
+    up['problems/'+v.key+'/exists']=1;
+  });
+  try{ await db.ref('smTextbooks/'+tid).update(up); }
+  catch(e){ toast('저장 실패: '+e.message); return; }
+  var tb=tbSets[tid];
+  if(tb){ tb.problems=tb.problems||{}; _vbPlan.forEach(function(v){var p=tb.problems[v.key]=tb.problems[v.key]||{};p.youtubeUrl=v.url;p.ytAt=now;}); }
+  closeVideoBulk();
+  renderTbList();
+  toast('▶ 영상 '+_vbPlan.length+'개 연결됨');
 }
 // ════ END TEXTBOOK ════
 function openDateMover(){
@@ -1544,9 +1665,9 @@ function showApp(){
     Object.values(s.val()||{}).forEach(v=>{ if(v&&v.cls&&v.days) classDays[v.cls]=String(v.days); });
     renderSidebar();
   });
-  db.ref('smConsultations').on('value',s=>{consults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView()});
+  db.ref('smConsultations').on('value',s=>{consults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView();renderStuConsults()});
   // 학생이 보낸 상담 요청 (학부모 요청과 따로 보관)
-  db.ref('smStuConsults').on('value',s=>{stuConsults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView()});
+  db.ref('smStuConsults').on('value',s=>{stuConsults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView();renderStuConsults()});
   // smPlanners: 실시간 구독 제거 (이미지 없는 메타데이터만이라도 필요시만 로드)
   db.ref('smPlanners').get().then(s=>{planners=s.val()||{};});
   cleanOldPlanners();
@@ -2841,22 +2962,18 @@ function showConsultView(){
   document.getElementById('consultView').style.display='';
   renderConsultView();renderSidebar();
 }
-function renderConsultView(){
-  const el=document.getElementById('cvContent');
-  const arr=Object.entries(students).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
-  let html='';
-  arr.forEach(([sid,stu])=>{
-    // 학부모(smConsultations)·학생(smStuConsults) 요청을 함께 보여준다
-    const ca=Object.entries(consults[sid]||{}).map(([cid,c])=>[cid,c,'smConsultations'])
-      .concat(Object.entries(stuConsults[sid]||{}).map(([cid,c])=>[cid,c,'smStuConsults']))
-      .filter(([,c])=>c).sort(([,a],[,b])=>(b.ts||0)-(a.ts||0));
-    if(!ca.length)return;
-    const u=ca.filter(([,c])=>!c.isRead).length;
-    html+=`<div class="cv-card">
-      <div class="cv-stu-head">${stu.name||'?'}<span class="cv-stu-sub">${stu.grade||''}</span>${u?`<span class="ub">${u}건 미읽음</span>`:''}</div>
-      ${ca.map(([cid,c,node])=>`
-        <div class="ci-item ${c.isRead?'':'unread'}" id="ci_${sid}_${cid}">
-          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):csEsc(c.name||'학부모')}</span><span class="ci-time">${new Date(c.ts||0).toLocaleString('ko-KR')}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
+// 한 학생의 상담 요청(학부모 smConsultations + 학생 smStuConsults) 목록 HTML.
+// pfx: 같은 요청이 '상담 요청 전체'와 학생 화면에 동시에 그려지므로 id가 겹치지 않게 붙이는 앞말
+function consultRows(sid){
+  return Object.entries(consults[sid]||{}).map(([cid,c])=>[cid,c,'smConsultations'])
+    .concat(Object.entries(stuConsults[sid]||{}).map(([cid,c])=>[cid,c,'smStuConsults']))
+    .filter(([,c])=>c).sort(([,a],[,b])=>(b.ts||0)-(a.ts||0));
+}
+function consultItemsHtml(sid,stu,ca,pfx){
+  pfx=pfx||'';
+  return ca.map(([cid,c,node])=>`
+        <div class="ci-item ${c.isRead?'':'unread'}" id="ci_${pfx}${sid}_${cid}">
+          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):'학부모 · '+csEsc(c.name||'학부모')}</span><span class="ci-time">${new Date(c.ts||0).toLocaleString('ko-KR')}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
           <div class="ci-body">${csEsc(c.content||'')}</div>
           ${c.reply?`
             <div class="ci-reply">
@@ -2866,22 +2983,49 @@ function renderConsultView(){
               ${csEsc(c.reply).replace(/\n/g,'<br>')}
             </div>`:''
           }
-          <div class="ci-reply-form" id="rf_${sid}_${cid}">
-            <textarea id="rt_${sid}_${cid}" placeholder="답변을 입력하세요">${csEsc(c.reply||'')}</textarea>
+          <div class="ci-reply-form" id="rf_${pfx}${sid}_${cid}">
+            <textarea id="rt_${pfx}${sid}_${cid}" placeholder="답변을 입력하세요">${csEsc(c.reply||'')}</textarea>
             <div class="ci-reply-form-row">
-              <button class="btn-reply-save" onclick="saveReply('${sid}','${cid}','${node}')">저장</button>
-              <button class="btn-reply-cancel" onclick="toggleReplyForm('${sid}','${cid}')">취소</button>
+              <button class="btn-reply-save" onclick="saveReply('${sid}','${cid}','${node}','${pfx}')">저장</button>
+              <button class="btn-reply-cancel" onclick="toggleReplyForm('${sid}','${cid}','${pfx}')">취소</button>
             </div>
           </div>
           <div class="ci-acts">
             ${!c.isRead?`<button class="lnk le" onclick="markRead('${sid}','${cid}','${node}')">읽음</button>`:''}
-            <button class="lnk le" onclick="toggleReplyForm('${sid}','${cid}')">${c.reply?'답변 수정':'답변 달기'}</button>
+            <button class="lnk le" onclick="toggleReplyForm('${sid}','${cid}','${pfx}')">${c.reply?'답변 수정':'답변 달기'}</button>
             <button class="lnk ld" onclick="delConsult('${sid}','${cid}','${node}')">삭제</button>
           </div>
-        </div>`).join('')}
+        </div>`).join('');
+}
+function renderConsultView(){
+  const el=document.getElementById('cvContent');
+  const arr=Object.entries(students).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
+  let html='';
+  arr.forEach(([sid,stu])=>{
+    // 학부모(smConsultations)·학생(smStuConsults) 요청을 함께 보여준다
+    const ca=consultRows(sid);
+    if(!ca.length)return;
+    const u=ca.filter(([,c])=>!c.isRead).length;
+    html+=`<div class="cv-card">
+      <div class="cv-stu-head">${csEsc(stu.name||'?')}<span class="cv-stu-sub">${csEsc(stu.grade||'')}</span>${u?`<span class="ub">${u}건 미읽음</span>`:''}</div>
+      ${consultItemsHtml(sid,stu,ca,'')}
     </div>`;
   });
   el.innerHTML=html||'<p class="etbl">상담 요청이 없습니다</p>';
+}
+// 학생을 눌렀을 때: 그 학생과 학부모가 보낸 상담 요청
+function renderStuConsults(force){
+  const el=document.getElementById('dConsult');
+  if(!el||mode!=='student'||!uid_)return;
+  const stu=students[uid_]||{};
+  // 같은 학생 화면에서 답변을 쓰는 중이면 다시 그리지 않는다 (입력한 글이 날아가지 않게)
+  if(!force&&el.dataset.sid===uid_&&el.querySelector('.ci-reply-form.open'))return;
+  el.dataset.sid=uid_;
+  const ca=consultRows(uid_);
+  const u=ca.filter(([,c])=>!c.isRead).length;
+  const cnt=document.getElementById('dConsultCnt');
+  if(cnt)cnt.innerHTML=ca.length?`${ca.length}건${u?`<span class="ub">${u}건 미읽음</span>`:''}`:'';
+  el.innerHTML=ca.length?consultItemsHtml(uid_,stu,ca,'d'):'<p class="etbl" style="padding:16px">이 학생·학부모가 보낸 상담 요청이 없습니다</p>';
 }
 var _curSesListenRef=null;
 function selectStu(id){closeSidebar();
@@ -2890,7 +3034,7 @@ function selectStu(id){closeSidebar();
   uid_=id;mode='student';
   ['empty','consultView','textbookMgr','plannerStatus','hwMgr','clinicMgr','od4pStatus'].forEach(function(x){var el=document.getElementById(x);if(el)el.style.display='none';});
   document.getElementById('detail').style.display='';
-  renderHeader();renderSidebar();
+  renderHeader();renderSidebar();renderStuConsults(true);
   // 이전 학생 세션 리스너 해제 (메모리/대역폭 누수 방지)
   if(_curSesListenRef) _curSesListenRef.off();
   _curSesListenRef=db.ref(`smSessions/${id}`);
@@ -2908,6 +3052,32 @@ function renderHeader(){
   if(s.studentPwHash)pwParts.push('학생');
   if(pwParts.length){el.textContent=pwParts.join(' / ')+' ✓';el.style.color='#3F8A72';}
   else{el.textContent='미설정';el.style.color='#DE8FAC';}
+}
+// 비밀번호 찾기: 비밀번호는 암호화(해시)해서만 보관하므로 관리자도 원래 비밀번호를 볼 수 없다.
+// 잊었을 때는 임시 비밀번호(숫자 6자리)로 바꾸고, 학생·학부모가 로그인 후 '비밀번호 변경'으로 바꾸게 한다.
+async function resetPw(role){
+  const s=students[uid_];if(!uid_||!s)return;
+  const who=role==='student'?'학생':'학부모';
+  const field=role==='student'?'studentPwHash':'parentPwHash';
+  const plain=role==='student'?'studentPw':'parentPw';
+  if(!confirm(`${s.name||''} ${who} 비밀번호를 새 임시 비밀번호로 바꿉니다.\n지금 비밀번호로는 더 이상 로그인할 수 없습니다. 계속할까요?`))return;
+  const hashOf=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');};
+  // 비밀번호만으로 로그인하므로 다른 계정과 겹치지 않는 번호를 고른다
+  const used=new Set();
+  Object.values(students).forEach(x=>{if(x){if(x.studentPwHash)used.add(x.studentPwHash);if(x.parentPwHash)used.add(x.parentPwHash);}});
+  let pw='',h='';
+  for(let i=0;i<50;i++){
+    const r=new Uint32Array(1);crypto.getRandomValues(r);
+    pw=String(100000+(r[0]%900000));h=await hashOf(pw);
+    if(!used.has(h))break;
+    pw='';
+  }
+  if(!pw){alert('임시 비밀번호를 만들지 못했습니다. 다시 눌러 주세요.');return;}
+  const up={};up[field]=h;up[plain]=null;up[role==='student'?'studentPwAt':'parentPwAt']=Date.now();up[role+'PwResetAt']=Date.now();
+  try{await db.ref('smStudents/'+uid_).update(up);}
+  catch(e){alert('바꾸지 못했습니다: '+e.message);return;}
+  prompt(`${s.name||''} ${who} 임시 비밀번호입니다. ${who}에게 알려 주세요.\n로그인한 뒤 '비밀번호 변경'에서 새 비밀번호로 바꾸도록 안내해 주세요.\n이 창을 닫으면 다시 볼 수 없습니다.`,pw);
+  renderHeader();
 }
 function changeMonth(dir){
   calMonth+=dir;
@@ -3406,19 +3576,23 @@ function cNode(node){return node==='smStuConsults'?'smStuConsults':'smConsultati
 async function markRead(sid,cid,node){await db.ref(`${cNode(node)}/${sid}/${cid}/isRead`).set(true);}
 async function delConsult(sid,cid,node){if(!confirm('삭제하시겠습니까?'))return;await db.ref(`${cNode(node)}/${sid}/${cid}`).remove();}
 
-function toggleReplyForm(sid,cid){
-  const form=document.getElementById(`rf_${sid}_${cid}`);
+function toggleReplyForm(sid,cid,pfx){
+  pfx=pfx||'';
+  const form=document.getElementById(`rf_${pfx}${sid}_${cid}`);
   if(!form)return;
   form.classList.toggle('open');
   if(form.classList.contains('open')){
-    const ta=document.getElementById(`rt_${sid}_${cid}`);
+    const ta=document.getElementById(`rt_${pfx}${sid}_${cid}`);
     if(ta)setTimeout(()=>ta.focus(),50);
   }
 }
-async function saveReply(sid,cid,node){
-  const ta=document.getElementById(`rt_${sid}_${cid}`);
+async function saveReply(sid,cid,node,pfx){
+  pfx=pfx||'';
+  const ta=document.getElementById(`rt_${pfx}${sid}_${cid}`);
   if(!ta)return;
   const reply=ta.value.trim();
+  const form=document.getElementById(`rf_${pfx}${sid}_${cid}`);
+  if(form)form.classList.remove('open'); // 학생 화면이 다시 그려지도록 먼저 닫는다
   await db.ref(`${cNode(node)}/${sid}/${cid}`).update({reply,replyAt:Date.now(),isRead:true});
   toast('답변이 저장되었습니다');
 }
