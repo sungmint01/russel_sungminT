@@ -75,7 +75,7 @@ function grRenderList() {
   var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
     '<div style="font-size:16px;font-weight:700">채점 결과 입력</div>' +
     '<button class="btn-sv" onclick="grOpenForm()">+ 새로 만들기</button></div>' +
-    '<div class="gr-hint">여기서 입력한 결과는 저장하는 즉시 학생 \'채점 결과\' 탭과 학부모 화면에 보여요.</div>' +
+    '<div class="gr-hint">여기서 입력한 결과는 저장하는 즉시 학생 \'결과·답지\' 탭과 학부모 화면에 보여요.</div>' +
     '<div class="gr-chips">';
   [['all', '전체']].concat(Object.entries(T)).forEach(function (c) {
     h += '<button type="button" class="bm-class-chip' + (_grFilter === c[0] ? ' sel' : '') + '" onclick="_grFilter=\'' + c[0] + '\';grRenderList()">' + c[1] + '</button>';
