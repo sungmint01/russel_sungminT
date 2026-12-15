@@ -567,8 +567,7 @@ function renderGrid(tb){
       part.forEach(function(n){
         var sb=subOf(n)||(((problems[n]||{}).kind==='연습문제')?'연습문제':'');
         if(sb && sb!==lastSub){
-          var pg=(problems[n]||{}).page;
-          inner+='<div class="sub-h">'+escH(sb)+(pg?' · '+escH(pg)+'p':'')+'</div>';
+          inner+='<div class="sub-h">'+escH(sb)+'</div>';   // 교재 쪽수는 표시하지 않는다 (문제 번호만)
           lastSub=sb;
         }
         inner+=buildCell(n,problems[n]||{},disp(n));
@@ -613,7 +612,7 @@ function renderMyQ(tb){
   Object.keys(myQuestions).forEach(function(n){
     var p=problems[n]||{};
     var lb=(p.section?p.section+' · ':'')+(p.num||n);
-    var pg=p.page?p.page+'p':'';
+    var pg='';   // 교재 쪽수는 표시하지 않는다 (문제 번호만)
     if(ytVisible(p) && isNewVideo(effYtAt(p), mySeen[n])) fresh.push({n:n,lb:lb,pg:pg});
     else if(!ytVisible(p)) waiting.push({n:n,lb:lb,pg:pg,lockAt:ytLocked(p)?p.ytOpenAt:0});
   });
