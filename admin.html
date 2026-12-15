@@ -1597,7 +1597,7 @@ const PIC={
       const db=await this.db();if(!db)return null;
       return new Promise(res=>{
         const r=db.transaction('imgs').objectStore('imgs').get(pid);
-        r.onsuccess=()=>{const v=r.result;res(v&&(Date.now()-v.ts)<60*86400000?v.src:null);};
+        r.onsuccess=()=>{const v=r.result;res(v&&(Date.now()-v.ts)<30*86400000?v.src:null);};
         r.onerror=()=>res(null);
       });
     }catch{return null;}
@@ -1737,7 +1737,7 @@ async function cleanOldPdfData(){
 }
 
 async function cleanOldPlanners(){
-  const limit=Date.now()-60*24*60*60*1000;
+  const limit=Date.now()-30*24*60*60*1000; // 플래너(사진 포함) 보관 30일
   try{
     const snap=await db.ref('smPlanners').get();
     const all=snap.val()||{};
@@ -1765,7 +1765,7 @@ async function cleanOldPlanners(){
     });
     if(deletes.length>0){
       await Promise.all(deletes);
-      console.log('60일 초과 플래너 '+deletes.length+'개 삭제');
+      console.log('30일 초과 플래너 '+deletes.length+'개 삭제');
     }
   }catch(e){console.log('플래너 정리 오류:',e.message);}
 }

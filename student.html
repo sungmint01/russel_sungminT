@@ -1599,7 +1599,7 @@ const PIC={
       const db=await this.db();if(!db)return null;
       return new Promise(res=>{
         const r=db.transaction('imgs').objectStore('imgs').get(pid);
-        r.onsuccess=()=>{const v=r.result;res(v&&(Date.now()-v.ts)<60*86400000?v.src:null);};
+        r.onsuccess=()=>{const v=r.result;res(v&&(Date.now()-v.ts)<30*86400000?v.src:null);};
         r.onerror=()=>res(null);
       });
     }catch{return null;}
