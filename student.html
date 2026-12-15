@@ -361,6 +361,8 @@ html.preauth #splash{display:flex}
   animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
+<link rel="stylesheet" href="sm-ui.css">
+<script src="sm-ui.js"></script>
 </head>
 <body>
 <div id="splash"><i></i></div>
@@ -429,13 +431,10 @@ html.preauth #splash{display:flex}
     </div>
 
     <div class="dc-yest" id="nodeYest" style="display:none">
-      <div class="dc-yest-cap">어제 완료 플래너</div>
+      <div class="dc-yest-cap">어제 완료 플래너 · 선생님 코멘트</div>
       <div class="tl-cmt" id="cmtYest"></div>
       <button class="cmt-read" onclick="markCmtRead(event)">확인했어요</button>
     </div>
-
-    <div class="dc-sec">최근 숙제</div>
-    <div class="dc-hw" id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
 
     <div class="dc-sec">플래너</div>
     <div class="dc-plans">
@@ -470,6 +469,8 @@ html.preauth #splash{display:flex}
         <button class="upload-btn" id="uploadBtn" onclick="uploadPlanner()" disabled>플래너 제출하기</button>
       </div>
     </div>
+    <div class="dc-sec">최근 숙제</div>
+    <div class="dc-hw" id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
     <input type="date" id="planDate" style="display:none">
     <input type="file" id="fileInput" accept="image/*,.heic,.heif" onchange="onFileSelect(event)"
       style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;left:-9999px">
