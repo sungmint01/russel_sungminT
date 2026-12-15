@@ -85,7 +85,8 @@ html .sb-foot .btn-sv:hover{background:rgba(20,16,48,.05) !important;transform:n
 
 /* ── 본문 ── */
 html .main{background:var(--a-ground) !important;background-image:none !important}
-html .main>div:not(.empty){max-width:1180px;margin-left:auto;margin-right:auto}
+html .main>div:not(.empty):not(.ov):not([style*="position:fixed"]):not([style*="position: fixed"]):not(#tbModal):not(#vbModal):not(#oaModal):not(#ytModal){max-width:1180px;margin-left:auto;margin-right:auto}
+html .main>.ov{max-width:none !important;margin:0 !important}
 html .card,html .cv-card{max-width:none !important;border-radius:22px !important;box-shadow:var(--sh-card) !important}
 .empty:before{background:#fff !important;box-shadow:var(--sh-card) !important;color:var(--a-accent) !important}
 .empty h2{color:var(--a-ink) !important;font-size:18px !important}
@@ -182,3 +183,9 @@ html .planner-status-wrap{background:#fff;border-radius:22px;box-shadow:var(--sh
 @media (hover:none),(max-width:700px){
   .lnk{font-size:13.5px !important;padding:10px 6px !important;margin:-4px 2px !important;min-height:40px}
 }
+/* 4차: 숙제·클리닉 답안 입력 — 시작 번호 칸을 번호 라벨처럼, PDF 파일 버튼 다듬기 */
+html #hwStartNum,html #clStartNum{height:22px !important;padding:0 !important;margin:0 0 4px !important;border:1px dashed #C9C3EE !important;border-radius:8px !important;background:#F6F4FF !important;font-size:11px !important}
+html input[type=file]{font-size:13px;color:var(--a-muted,#6E6C78)}
+html input[type=file]::file-selector-button{font:inherit;font-weight:700;color:#4A3BD0;background:#EEEBFF;border:none;border-radius:10px;padding:8px 14px;margin-right:10px;cursor:pointer}
+html input[type=file]::file-selector-button:hover{background:#E2DDFF}
+html .cl-form-ans-num{display:block;height:22px;line-height:22px;margin-bottom:4px !important}

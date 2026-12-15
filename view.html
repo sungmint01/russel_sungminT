@@ -635,7 +635,7 @@ function plTiles(list,type,label){
     var c=(x.comment&&String(x.comment).trim())
       ?`<div class="dc-pl-c"><b>선생님 코멘트</b>${esc(String(x.comment).trim())}</div>`
       :'<div class="dc-pl-wait">코멘트 대기 중</div>';
-    return `<div class="dc-pl ${type}"><div class="dc-pl-h"><span class="dc-pl-t">${label}</span><span class="dc-pl-s">제출</span></div>${c}`
+    return `<div class="dc-pl ${type}"><div class="dc-pl-h"><span class="dc-pl-t">${label}</span><span class="dc-pl-s">제출${x.ts&&window.smTime?' '+smTime(x.ts):''}</span></div>${c}`
       +`<button class="dc-pl-btn" id="dcb_${x._pid}" onclick="showPlanImg('${x._pid}',this)">사진 보기</button></div>`;
   }).join('');
 }
@@ -698,12 +698,12 @@ function renderSent(){
   el.innerHTML='<p class="sent-hd">상담 내역</p>'+arr.map(([cid,c])=>`
     <div class="sent-i">
       <div class="sent-t">
-        <span>${new Date(c.ts||0).toLocaleString('ko-KR')} · ${esc(c.name||'')}</span>
+        <span>${(window.smWhen?smWhen(c.ts||0):new Date(c.ts||0).toLocaleString('ko-KR'))} · ${esc(c.name||'')}</span>
         <button class="btn-del-sent" onclick="delConsult('${cid}')">삭제</button>
       </div>
       <div class="sent-body">${esc(c.content||'')}</div>
       ${c.reply
-        ?`<div class="sent-reply"><div class="sent-reply-head">선생님 답변 · ${c.replyAt?new Date(c.replyAt).toLocaleString('ko-KR'):''}</div>${escBr(c.reply)}</div>`
+        ?`<div class="sent-reply"><div class="sent-reply-head">선생님 답변 · ${c.replyAt?(window.smWhen?smWhen(c.replyAt):new Date(c.replyAt).toLocaleString('ko-KR')):''}</div>${escBr(c.reply)}</div>`
         :`<div class="sent-no-reply">아직 답변이 없습니다</div>`
       }
     </div>`).join('');

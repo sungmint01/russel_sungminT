@@ -1024,11 +1024,11 @@ function renderStuConsults(data) {
   el.innerHTML = '<div class="sc-hd">보낸 상담 요청</div>' + arr.map(function (x) {
     var cid = x[0], c = x[1];
     return '<div class="sc-item">' +
-      '<div class="sc-meta"><span>' + new Date(c.ts || 0).toLocaleString('ko-KR') + '</span>' +
+      '<div class="sc-meta"><span>' + (window.smWhen ? smWhen(c.ts || 0) : new Date(c.ts || 0).toLocaleString('ko-KR')) + '</span>' +
       '<button class="sc-del" onclick="delStuConsult(\'' + esc(cid) + '\')">삭제</button></div>' +
       '<div class="sc-body">' + esc(c.content || '') + '</div>' +
       (c.reply
-        ? '<div class="sc-reply"><div class="sc-reply-hd">선생님 답변' + (c.replyAt ? ' · ' + new Date(c.replyAt).toLocaleString('ko-KR') : '') + '</div>' + esc(c.reply) + '</div>'
+        ? '<div class="sc-reply"><div class="sc-reply-hd">선생님 답변' + (c.replyAt ? ' · ' + (window.smWhen?smWhen(c.replyAt):new Date(c.replyAt).toLocaleString('ko-KR')) : '') + '</div>' + esc(c.reply) + '</div>'
         : '<div class="sc-wait">아직 답변이 없어요</div>') +
       '</div>';
   }).join('');
