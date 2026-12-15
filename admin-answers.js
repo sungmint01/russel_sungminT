@@ -16,7 +16,7 @@ function ansLocalInput(ms) {
   var d = new Date(ms);
   return d.getFullYear() + '-' + ansPad(d.getMonth() + 1) + '-' + ansPad(d.getDate()) + 'T' + ansPad(d.getHours()) + ':' + ansPad(d.getMinutes());
 }
-function ansSize(b) { b = Number(b) || 0; return b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB'; }
+function ansSize(b) { b = Number(b) || 0; return b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : (b > 0 ? Math.max(1, Math.round(b / 1024)) : 0) + 'KB'; }
 function ansClasses() {
   var set = {};
   Object.values(students || {}).forEach(function (s) { if (s && s.cls) set[s.cls] = 1; });
