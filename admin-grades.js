@@ -49,7 +49,7 @@ function grEnsureDom() {
 
 function showGradeMgr() {
   if (typeof closeSidebar === 'function') closeSidebar();
-  ['empty', 'detail', 'consultView', 'plannerStatus', 'od4pStatus', 'clinicMgr', 'textbookMgr', 'hwMgr'].forEach(function (id) {
+  ['empty', 'detail', 'consultView', 'plannerStatus', 'od4pStatus', 'clinicMgr', 'textbookMgr', 'hwMgr', 'ansMgr'].forEach(function (id) {
     var el = document.getElementById(id); if (el) el.style.display = 'none';
   });
   mode = 'grade'; uid_ = null;

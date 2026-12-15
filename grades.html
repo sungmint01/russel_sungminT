@@ -10,7 +10,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>채점 결과 — 성민T</title>
+<title>결과·답지 — 성민T</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
@@ -18,6 +18,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-auth.js"></script>
 <script src="sm-grades.js"></script>
+<script src="sm-answers.js"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
 @font-face{font-family:'GmarketSans';font-weight:100 500;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
@@ -126,12 +127,16 @@ html.preauth #splash{display:flex}
 <!-- APP -->
 <div id="app">
   <div class="app-bar">
-    <span class="app-mark">S</span><span class="app-name">성민T<span>채점 결과</span></span>
+    <span class="app-mark">S</span><span class="app-name">성민T<span>결과·답지</span></span>
     <button class="logout-btn" onclick="doLogout()">로그아웃</button>
   </div>
   <div class="hdr">
     <h1 class="hdr-name" id="hdrName"></h1>
     <div class="hdr-sub" id="hdrSub"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">빠른답안·해설지</div>
+    <div id="ansList"><div class="empty-msg">불러오는 중...</div></div>
   </div>
   <div class="card">
     <div class="card-title">시험·숙제 결과</div>
@@ -140,7 +145,7 @@ html.preauth #splash{display:flex}
 </div>
 
 <script>
-var db=null, currentStuId=null, _stopGrades=null;
+var db=null, currentStuId=null, _stopGrades=null, _stopAns=null;
 
 function getDB(){
   try{
@@ -168,6 +173,7 @@ async function doLogin(){
 function doLogout(){
   try{ sessionStorage.removeItem('stuId'); sessionStorage.removeItem('stuHash'); }catch(e){}
   if(_stopGrades){ _stopGrades(); _stopGrades=null; }
+  if(_stopAns){ _stopAns(); _stopAns=null; }
   smLogout();
   currentStuId=null;
   document.getElementById('app').style.display='none';
@@ -209,6 +215,8 @@ function loadApp(sid, p){
   document.getElementById('hdrSub').textContent=[p.grade,p.subj||'수학'].filter(Boolean).join(' · ');
   if(_stopGrades) _stopGrades();
   _stopGrades=smWatchGrades(db, sid, document.getElementById('gradeList'));
+  if(_stopAns) _stopAns();
+  _stopAns=smWatchAnswers(document.getElementById('ansList'));
 }
 </script>
 
@@ -237,7 +245,7 @@ function loadApp(sid, p){
   <nav class="tabbar" style="display:none">
     <a href="./student.html" id="tabPlan"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tb-lb">학습 현황</span></a>
     <a href="./textbook_q.html" id="tabBook"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-1.8-1.3-4.3-2-7-2v13c2.7 0 5.2.7 7 2 1.8-1.3 4.3-2 7-2v-13c-2.7 0-5.2.7-7 2z"/><path d="M12 6.5v13"/></svg></span><span class="tb-lb">교재 질문</span><span class="tb-badge" id="tbBadge"></span></a>
-    <a href="./grades.html" id="tabGrade" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">채점 결과</span></a>
+    <a href="./grades.html" id="tabGrade" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">결과·답지</span></a>
   </nav>
 </body>
 </html>

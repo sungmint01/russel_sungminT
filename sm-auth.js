@@ -103,6 +103,31 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     return data;
   }
 
+  /* ── 로그인 토큰을 붙여 로그인 서버에 보내는 요청 (빠른답안·해설지) ──
+     body: 문자열·파일(Blob) 그대로 보낸다. 응답(Response)을 그대로 돌려준다 */
+  window.smWorkerFetch = async function (path, body, headers) {
+    var user = fbAuth().currentUser;
+    if (!user) throw new Error('다시 로그인해 주세요');
+    var idt = await user.getIdToken();
+    var h = Object.assign({ 'Authorization': 'Bearer ' + idt }, headers || {});
+    try {
+      return await fetch(SM_AUTH_ENDPOINT + path, { method: 'POST', headers: h, body: body == null ? '{}' : body });
+    } catch (e) {
+      throw new Error('서버에 연결하지 못했습니다');
+    }
+  };
+  // JSON 응답을 받는 경우. 실패하면 Error(안내 문구)
+  window.smWorkerJson = async function (path, body, headers) {
+    var res = await window.smWorkerFetch(path, body, headers), data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || !data.ok) {
+      var err = new Error((data && data.error) || '처리하지 못했습니다');
+      err.code = res.status;
+      throw err;
+    }
+    return data;
+  };
+
   // 화면 공용 스타일 (한 번만 넣는다)
   function ensureStyle() {
     if (document.getElementById('smAcctStyle')) return;

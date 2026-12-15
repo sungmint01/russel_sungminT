@@ -385,6 +385,9 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="sb-consult" id="sbGrade" onclick="showGradeMgr()">
         <span class="sb-consult-label">채점 결과 입력</span>
       </div>
+      <div class="sb-consult" id="sbAns" onclick="showAnsMgr()">
+        <span class="sb-consult-label">빠른답안·해설지</span>
+      </div>
       <div class="sb-section">상담</div>
       <div class="sb-consult" id="sbConsult" onclick="showConsultView()">
         <span class="sb-consult-label">상담 요청 전체</span>
@@ -516,6 +519,7 @@ textarea.inp{resize:vertical;min-height:68px}
         <div id="clinicList"><p class="etbl">등록된 클리닉이 없습니다</p></div>
       </div>
       <div id="gradeMgr" style="display:none;padding:22px"></div>
+      <div id="ansMgr" style="display:none;padding:22px"></div>
         <!-- ── TEXTBOOK MGR ── -->
         <div id="textbookMgr" style="display:none;padding:22px">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
@@ -894,7 +898,7 @@ async function notifyDeploy(){
 var tbSets={};
 
 function showTextbookMgr(){
-  ['hwMgr','clinicMgr','empty','detail','consultView','plannerStatus','od4pStatus','gradeMgr'].forEach(id=>{
+  ['hwMgr','clinicMgr','empty','detail','consultView','plannerStatus','od4pStatus','gradeMgr','ansMgr'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.style.display='none';
   });
   mode='textbook';uid_=null;
@@ -1915,6 +1919,7 @@ function renderSidebar(){
   document.getElementById('sbClinic').className='sb-consult'+(mode==='clinic'?' on':'');
   document.getElementById('sbHwMgr').className='sb-consult'+(mode==='hw'?' on':'');
   document.getElementById('sbGrade').className='sb-consult'+(mode==='grade'?' on':'');
+  document.getElementById('sbAns').className='sb-consult'+(mode==='ans'?' on':'');
   const el=document.getElementById('sList');
   const arr=Object.entries(students).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
   if(!arr.length){el.innerHTML='<p style="color:#5C5680;font-size:11px;text-align:center;padding:16px">등록된 학생 없음</p>';return;}
@@ -1950,7 +1955,7 @@ var _psDate = null;
 // ════ HW MANAGEMENT ════
 function showHwMgr(){
   mode='hw';uid_=null;
-  ['empty','detail','consultView','plannerStatus','od4pStatus','clinicMgr','textbookMgr','gradeMgr'].forEach(id=>document.getElementById(id).style.display='none');
+  ['empty','detail','consultView','plannerStatus','od4pStatus','clinicMgr','textbookMgr','gradeMgr','ansMgr'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('hwMgr').style.display='';
   renderSidebar();
   db.ref('smHwSets').off();
@@ -2139,7 +2144,7 @@ var hwSets={}, hwResults={}, _hwTargetType='all', _hwEditId=null;
 function showClinicMgr(){
   document.getElementById('hwMgr').style.display='none';
   mode='clinic';uid_=null;
-  ['empty','detail','consultView','plannerStatus','od4pStatus','textbookMgr','gradeMgr'].forEach(id=>document.getElementById(id).style.display='none');
+  ['empty','detail','consultView','plannerStatus','od4pStatus','textbookMgr','gradeMgr','ansMgr'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('clinicMgr').style.display='';
   renderSidebar();
   // load clinic data
@@ -2738,7 +2743,7 @@ var OD4P_SUBJ_LABELS={'gongmath1':'공통수학1','gongmath2':'공통수학2','d
 function showOd4pStatus(){
   document.getElementById('hwMgr').style.display='none';
   mode='od4p';uid_=null;
-  ['empty','detail','consultView','plannerStatus','clinicMgr','textbookMgr','gradeMgr'].forEach(function(id){document.getElementById(id).style.display='none';});
+  ['empty','detail','consultView','plannerStatus','clinicMgr','textbookMgr','gradeMgr','ansMgr'].forEach(function(id){document.getElementById(id).style.display='none';});
   document.getElementById('od4pStatus').style.display='';
   renderSidebar();
   // 전체 트리 로드 제거 - 날짜 목록은 클라이언트에서 직접 생성
@@ -2884,6 +2889,7 @@ function showPlannerStatus(){
   document.getElementById('clinicMgr').style.display='none';
   document.getElementById('textbookMgr').style.display='none';
   document.getElementById('gradeMgr').style.display='none';
+  document.getElementById('ansMgr').style.display='none';
   document.getElementById('plannerStatus').style.display='';
   renderSidebar();
   if(!_psDate) _psDate = new Date().toISOString().split('T')[0];
@@ -3088,6 +3094,7 @@ function showConsultView(){
   document.getElementById('clinicMgr').style.display='none';
   document.getElementById('textbookMgr').style.display='none';
   document.getElementById('gradeMgr').style.display='none';
+  document.getElementById('ansMgr').style.display='none';
   document.getElementById('consultView').style.display='';
   renderConsultView();renderSidebar();
 }
@@ -3161,7 +3168,7 @@ function selectStu(id){closeSidebar();
   // 학생 선택 시 해당 학생 플래너 메타데이터 갱신
   db.ref('smPlanners/'+id).get().then(s=>{planners[id]=s.val()||{};});
   uid_=id;mode='student';
-  ['empty','consultView','textbookMgr','plannerStatus','hwMgr','clinicMgr','od4pStatus','gradeMgr'].forEach(function(x){var el=document.getElementById(x);if(el)el.style.display='none';});
+  ['empty','consultView','textbookMgr','plannerStatus','hwMgr','clinicMgr','od4pStatus','gradeMgr','ansMgr'].forEach(function(x){var el=document.getElementById(x);if(el)el.style.display='none';});
   document.getElementById('detail').style.display='';
   renderHeader();renderSidebar();renderStuConsults(true);
   // 이전 학생 세션 리스너 해제 (메모리/대역폭 누수 방지)
@@ -4130,5 +4137,6 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
   </div>
 </div>
 <script src="admin-grades.js"></script>
+<script src="admin-answers.js"></script>
 </body>
 </html>

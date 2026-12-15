@@ -1,0 +1,139 @@
+/* sm-answers.js — 학생: 빠른답안·해설지 목록과 열기·받기
+   목록과 파일은 로그인 서버(Cloudflare Worker)에서 받는다. 공개 시각 전 파일은 서버가 내주지 않는다.
+   sm-auth.js(smWorkerJson, smWorkerFetch) 뒤에 불러야 한다. */
+(function () {
+  var KINDS = { quick: '빠른답안', sol: '해설지' };
+  var W = ['일', '월', '화', '수', '목', '금', '토'];
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function when(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + W[d.getDay()] + ') ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function left(ms) {
+    var m = Math.max(1, Math.ceil(ms / 60000));
+    if (m < 60) return m + '분 남음';
+    var h = Math.floor(m / 60);
+    if (h < 48) return h + '시간 ' + (m % 60 ? (m % 60) + '분 ' : '') + '남음';
+    return Math.floor(h / 24) + '일 남음';
+  }
+
+  function ensureStyle() {
+    if (document.getElementById('smaStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'smaStyle';
+    st.textContent =
+      '.sma-row{border:1px solid #EFECF9;border-radius:14px;padding:12px 14px;margin-bottom:8px;background:#fff}' +
+      '.sma-row.lock{background:#FAF9FE}' +
+      '.sma-top{display:flex;align-items:center;gap:8px}' +
+      '.sma-kind{flex-shrink:0;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}' +
+      '.sma-k-quick{background:#EAF6F1;color:#2A6352}.sma-k-sol{background:#EEEBFA;color:#5B4FA8}' +
+      '.sma-title{flex:1;min-width:0;font-size:14px;font-weight:700;color:#3D3860;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.sma-sub{font-size:12px;color:#6B6690;margin-top:4px}' +
+      '.sma-wait{color:#9A5F1F;font-weight:700}' +
+      '.sma-btns{display:flex;gap:6px;margin-top:9px}' +
+      '.sma-btn{flex:1;border:1px solid #D9D3F0;background:#fff;color:#5B4FA8;border-radius:10px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}' +
+      '.sma-btn.pri{background:#5B4FA8;border-color:#5B4FA8;color:#fff}' +
+      '.sma-btn:disabled{opacity:.5;cursor:default}' +
+      '.sma-empty{text-align:center;color:#6B6690;font-size:13px;padding:18px 8px}' +
+      '.sma-more{width:100%;border:1px dashed #D9D3F0;background:#fff;color:#5B4FA8;border-radius:12px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}';
+    document.head.appendChild(st);
+  }
+
+  async function getBlob(fid) {
+    var res = await smWorkerFetch('/ans/get?fid=' + encodeURIComponent(fid));
+    if (!res.ok) {
+      var d = null; try { d = await res.json(); } catch (e) {}
+      throw new Error((d && d.error) || '파일을 받지 못했어요');
+    }
+    return res.blob();
+  }
+
+  // 반환: 멈추는 함수
+  window.smWatchAnswers = function (el) {
+    ensureStyle();
+    var files = [], offset = 0, showAll = false, stopped = false, tRefresh = null, tTick = null;
+
+    function serverNow() { return Date.now() + offset; }
+
+    function render() {
+      if (stopped) return;
+      var now = serverNow();
+      var lock = files.filter(function (f) { return !(f.openAt <= now); }).sort(function (a, b) { return a.openAt - b.openAt; });
+      var open = files.filter(function (f) { return f.openAt <= now; }).sort(function (a, b) { return b.openAt - a.openAt; });
+      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">아직 올라온 답지가 없어요</div>'; return; }
+      var h = '';
+      lock.forEach(function (f) {
+        h += '<div class="sma-row lock"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +
+          '<span class="sma-title">' + esc(f.title) + '</span></div>' +
+          '<div class="sma-sub"><span class="sma-wait">' + when(f.openAt) + ' 공개</span> · ' + left(f.openAt - now) + '</div></div>';
+      });
+      var shown = showAll ? open : open.slice(0, 10);
+      shown.forEach(function (f) {
+        h += '<div class="sma-row"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +
+          '<span class="sma-title">' + esc(f.title) + '</span></div>' +
+          '<div class="sma-sub">' + when(f.openAt) + ' 공개</div>' +
+          '<div class="sma-btns"><button type="button" class="sma-btn pri" data-act="open" data-fid="' + esc(f.fid) + '">열기</button>' +
+          '<button type="button" class="sma-btn" data-act="down" data-fid="' + esc(f.fid) + '">내려받기</button></div></div>';
+      });
+      if (open.length > shown.length) h += '<button type="button" class="sma-more">' + (open.length - shown.length) + '개 더 보기</button>';
+      el.innerHTML = h;
+    }
+
+    async function load() {
+      if (stopped) return;
+      clearTimeout(tRefresh);
+      try {
+        var d = await smWorkerJson('/ans/list');
+        if (stopped) return;
+        offset = (Number(d.now) || Date.now()) - Date.now();
+        files = (d.files || []).map(function (f) { return { fid: f.fid, title: f.title, kind: f.kind === 'sol' ? 'sol' : 'quick', openAt: Number(f.openAt) || 0, name: f.name || 'file' }; });
+        render();
+        // 가장 가까운 공개 시각이 지나면 목록을 다시 받는다
+        var now = serverNow(), next = Infinity;
+        files.forEach(function (f) { if (f.openAt > now && f.openAt < next) next = f.openAt; });
+        if (next < Infinity) tRefresh = setTimeout(load, Math.min(next - now + 1500, 6 * 3600e3));
+      } catch (e) {
+        if (!stopped) el.innerHTML = '<div class="sma-empty">답지 목록을 불러오지 못했어요</div>';
+      }
+    }
+
+    el.onclick = async function (ev) {
+      var t = ev.target;
+      if (t.classList.contains('sma-more')) { showAll = true; render(); return; }
+      var act = t.getAttribute('data-act'), fid = t.getAttribute('data-fid');
+      if (!act || !fid || t.disabled) return;
+      var f = files.filter(function (x) { return x.fid === fid; })[0] || {};
+      var win = act === 'open' ? window.open('', '_blank') : null;
+      var label = t.textContent;
+      t.disabled = true; t.textContent = '받는 중…';
+      try {
+        var url = URL.createObjectURL(await getBlob(fid));
+        if (act === 'open') {
+          if (win) win.location.href = url; else location.href = url;
+        } else {
+          var a = document.createElement('a');
+          a.href = url; a.download = f.name || 'file';
+          document.body.appendChild(a); a.click(); a.remove();
+        }
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      } catch (e) {
+        if (win) win.close();
+        alert(e && e.message || e);
+        load();
+      } finally {
+        t.disabled = false; t.textContent = label;
+      }
+    };
+
+    function onVis() { if (document.visibilityState === 'visible') load(); }
+    document.addEventListener('visibilitychange', onVis);
+    tTick = setInterval(render, 60000);
+    el.innerHTML = '<div class="sma-empty">불러오는 중...</div>';
+    load();
+
+    return function () {
+      stopped = true;
+      clearTimeout(tRefresh); clearInterval(tTick);
+      document.removeEventListener('visibilitychange', onVis);
+      el.onclick = null;
+    };
+  };
+})();
