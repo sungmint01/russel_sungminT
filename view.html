@@ -68,6 +68,9 @@ button:focus-visible,a:focus-visible,.inp:focus-visible,.linp:focus-visible{outl
 
 #wrap{display:none;max-width:560px;margin:0 auto;padding:0 16px 48px}
 .app-bar{display:flex;align-items:center;gap:8px;height:56px}
+.logout-btn{background:none;border:1px solid var(--control);color:var(--muted);font-size:12px;font-family:inherit;border-radius:99px;
+  height:32px;padding:0 14px;cursor:pointer;transition:border-color .2s,color .2s}
+.logout-btn:hover{border-color:var(--accent);color:var(--ink)}
 .app-mark{width:28px;height:28px;border-radius:9px;background:var(--accent-ink);color:#fff;font-size:14px;font-weight:700;
   display:flex;align-items:center;justify-content:center;flex:none}
 .app-name{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.2px}
@@ -243,7 +246,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
 </div>
 <div id="load"><div><div class="sp"></div><p class="ld-txt">불러오는 중...</p></div></div>
 <div id="wrap">
-  <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span><button class="sm-acct-btn" style="margin-left:auto" onclick="smOpenPwChange('parent')">비밀번호 변경</button></div>
+  <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span><button class="sm-acct-btn" style="margin-left:auto" onclick="smOpenPwChange('parent')">비밀번호 변경</button><button class="logout-btn" onclick="parentLogout()">로그아웃</button></div>
   <div class="hdr">
     <div>
       <h1 class="hdr-name" id="hName"></h1>
@@ -432,6 +435,12 @@ function loadStudentData(stuId, stu){
   const stored=localStorage.getItem('smSent_'+sid_);
   if(stored)try{sent=JSON.parse(stored);}catch(e){}
   db.ref('smConsultations/'+sid_).on('value',function(s){try{consultData=s.val()||{};renderSent();}catch(e){console.error('consult render error:',e);}});
+}
+// 로그아웃: 학부모 링크(token)로 들어왔어도 주소에서 빼고 로그인 화면으로
+function parentLogout(){
+  if(!confirm('로그아웃할까요?')) return;
+  var go=function(){ location.replace(location.pathname); };
+  try{ smLogout().then(go,go); }catch(e){ go(); }
 }
 function showErr(title,msg){document.getElementById('load').innerHTML=`<div class="err"><div class="ei"></div><h2>${title}</h2><p>${msg}</p></div>`;}
 

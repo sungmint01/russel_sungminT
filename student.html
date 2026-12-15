@@ -574,23 +574,16 @@ html.preauth #splash{display:flex}
 </div>
 
 <script>
-function today(){
-  const d=new Date();
-  if(d.getHours()<3) d.setDate(d.getDate()-1);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// 하루 기준: 한국 시간 새벽 4시에 날짜가 넘어간다 (새벽 1~2시에 올린 완료 플래너가 전날로 들어가게)
+var STU_DAY_START = 4;
+function kstDay(cutHour) {
+  var d = new Date(Date.now() + (9 - (cutHour || 0)) * 3600000);
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 }
-// 계획 플래너: 오후 10시 이후 → 다음날
-function todayForPlan(){
-  // 내일 계획은 전용 노드에서 올리므로 계획 플래너는 항상 '오늘'
-  const d=new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
-// 완료 플래너: 새벽 4시 기준
-function todayForDone(){
-  const d=new Date();
-  if(d.getHours()<4) d.setDate(d.getDate()-1);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
+function today() { return kstDay(STU_DAY_START); }
+// 계획·완료 플래너 칸의 '오늘'도 같은 기준 (예전엔 계획 0시, 완료 4시, 달력 3시로 서로 달랐다)
+function todayForPlan() { return kstDay(STU_DAY_START); }
+function todayForDone() { return kstDay(STU_DAY_START); }
 let db, stuId = null, stuData = null, selectedFile = null, sessions = {}, planType = 'plan', plannerData = {}, planYear, planMonth, od4pData = {};
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -891,11 +884,11 @@ function renderPlanSlots() {
   var wrap = document.getElementById('tlWrap');
   document.getElementById('tlDayName').textContent = fmtDay(base);
   var cap = document.getElementById('tlDayCap');
-  if (cap) cap.textContent = isToday ? '오늘' : (base < todayForPlan() ? '지난 날' : '다가올 날');
+  if (cap) cap.textContent = isToday ? (kstHour() < STU_DAY_START ? '오늘 · 새벽 4시에 넘어가요' : '오늘') : (base < todayForPlan() ? '지난 날' : '다가올 날');
   wrap.className = 'tl-wrap' + (isToday ? '' : ' off-today');
 
-  // 다음 날 계획 칸: 오늘 화면에서 밤 9시(한국 시간)부터, 또는 이미 올렸으면
-  var showNext = isToday && (kstHour() >= 21 || !!findSubmission(addDays(base, 1), 'plan'));
+  // 다음 날 계획 칸: 오늘 화면에서 밤 9시(한국 시간)부터 새벽 4시까지, 또는 이미 올렸으면
+  var showNext = isToday && (nightHours() || !!findSubmission(addDays(base, 1), 'plan'));
   _nextShown = showNext;
   if (!showNext && _selSlot === 'next') {
     _selSlot = 'plan'; planType = 'plan'; _showSub = false; _redo = false;
@@ -982,12 +975,19 @@ function kstHour() {
   try { return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date())) % 24; }
   catch (e) { return new Date(Date.now() + 9 * 3600000).getUTCHours(); }
 }
-// 밤 9시가 되면 다음 날 계획 칸이 저절로 나타나도록 1분마다 확인
-var _nextShown = null;
+function nightHours() { var h = kstHour(); return h >= 21 || h < STU_DAY_START; }
+// 밤 9시가 되면 다음 날 계획 칸이 저절로 나타나고, 새벽 4시가 되면 날짜가 넘어가도록 1분마다 확인
+var _nextShown = null, _dayKey = null;
 setInterval(function () {
   if (_nextShown === null || document.hidden) return;
+  var t = todayForPlan();
+  if (_dayKey !== t) {
+    var first = (_dayKey === null);
+    _dayKey = t;
+    if (!first) { if (_baseDate === t) _baseDate = null; renderPlanSlots(); renderHomework(); if (_planCalYear) renderPlanCal(); return; }
+  }
   var base = baseDate();
-  var want = (base === todayForPlan()) && (kstHour() >= 21 || !!findSubmission(addDays(base, 1), 'plan'));
+  var want = (base === todayForPlan()) && (nightHours() || !!findSubmission(addDays(base, 1), 'plan'));
   if (want !== _nextShown) renderPlanSlots();
 }, 60000);
 var _stagedKey = null;   // 사진을 고른 칸: '날짜|plan|done'

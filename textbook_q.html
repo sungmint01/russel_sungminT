@@ -156,6 +156,10 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
   background:rgba(45,38,80,.92);color:#fff;font-size:13px;line-height:1.45;padding:10px 16px;border-radius:12px;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .2s}
 .tq-toast.show{opacity:1}
+.tq-toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;text-align:left}
+.tq-undo{flex:none;background:none;border:1px solid rgba(255,255,255,.55);color:#fff;font:inherit;font-weight:700;font-size:13px;border-radius:99px;padding:5px 12px;cursor:pointer}
+.sub-h{grid-column:1/-1;font-size:12px;color:var(--faint);margin:8px 0 0;line-height:1.4}
+.sub-h:first-child{margin-top:0}
 .prob-x{position:absolute;top:0;right:0;width:18px;height:18px;cursor:pointer}
 .prob-x:before,.prob-x:after,.yt-close:before,.yt-close:after{content:'';position:absolute;left:50%;top:50%;width:8px;height:1.5px;border-radius:1px;background:#fff;transform:translate(-50%,-50%) rotate(45deg)}
 .prob-x:after,.yt-close:after{transform:translate(-50%,-50%) rotate(-45deg)}
@@ -350,10 +354,19 @@ function ytVisible(p){ return !!(p&&p.youtubeUrl)&&!ytLocked(p); }
 function effYtAt(p){ var a=p.ytAt||0, o=p.ytOpenAt||0; return (a||o)?Math.max(a,o):null; }  // 공개되는 순간 '새 영상'으로
 function fmtOpenAt(ts){ var d=new Date(ts); return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 var _tqToastT=null;
-function tqToast(msg){
+// opt: { label: '되돌리기', fn: 누르면 할 일, ms: 보이는 시간 }
+function tqToast(msg,opt){
   var el=document.getElementById('tqToast'); if(!el) return;
-  el.textContent=msg; el.classList.add('show');
-  clearTimeout(_tqToastT); _tqToastT=setTimeout(function(){el.classList.remove('show');},2600);
+  el.textContent=msg;
+  el.classList.toggle('act',!!(opt&&opt.label));
+  if(opt&&opt.label){
+    var b=document.createElement('button');
+    b.type='button'; b.className='tq-undo'; b.textContent=opt.label;
+    b.onclick=function(){ el.classList.remove('show','act'); if(opt.fn) opt.fn(); };
+    el.appendChild(b);
+  }
+  el.classList.add('show');
+  clearTimeout(_tqToastT); _tqToastT=setTimeout(function(){el.classList.remove('show','act');},(opt&&opt.ms)||2600);
 }
 var _openTimer=null;
 function scheduleOpenRefresh(tb){
@@ -402,6 +415,7 @@ async function doLogin(){
 }
 
 function doLogout(){
+  flushPendingQ();
   try{ sessionStorage.removeItem('stuId'); sessionStorage.removeItem('stuHash'); }catch(e){}
   smLogout();
   currentStuId=null; currentStuName=null; activeTbId=null;
@@ -502,6 +516,7 @@ function toggleProbBody(){
 }
 
 function selectTb(tbId){
+  flushPendingQ();
   activeTbId=tbId;
   var _pb=document.getElementById('probBody');
   if(_pb) _pb.style.display='';
@@ -538,10 +553,31 @@ function renderGrid(tb){
   });
   var html='';
 
-  // 단원과 무관하게 50문항 단위로 끊어서 접이식 구성
   var CHUNK=50;
   var disp=function(n){ var p=problems[n]||{}; return p.num||n; };
-  if(nums.length<=CHUNK){
+  // 단원 이름: section의 ' > ' 앞부분 (예: '01 지수와 로그 > 1 거듭제곱근' → '01 지수와 로그')
+  var unitOf=function(n){ var s=String((problems[n]||{}).section||''); var k=s.indexOf(' > '); return k<0?s:s.slice(0,k); };
+  var subOf=function(n){ var s=String((problems[n]||{}).section||''); var k=s.indexOf(' > '); return k<0?'':s.slice(k+3); };
+  var units=[], byUnit={};
+  nums.forEach(function(n){ var u=unitOf(n); if(!byUnit[u]){ byUnit[u]=[]; units.push(u); } byUnit[u].push(n); });
+  if(nums.length>CHUNK && units.length>1 && !byUnit['']){
+    // 단원 정보가 있으면 단원별로 접는다. 단원 안에서는 소단원 이름을 작은 제목으로
+    units.forEach(function(u,ui){
+      var part=byUnit[u], inner='', lastSub=null;
+      part.forEach(function(n){
+        var sb=subOf(n)||(((problems[n]||{}).kind==='연습문제')?'연습문제':'');
+        if(sb && sb!==lastSub){
+          var pg=(problems[n]||{}).page;
+          inner+='<div class="sub-h">'+escH(sb)+(pg?' · '+escH(pg)+'p':'')+'</div>';
+          lastSub=sb;
+        }
+        inner+=buildCell(n,problems[n]||{},disp(n));
+      });
+      var qn=part.filter(function(n){return !!myQuestions[n];}).length;
+      var sub=escH(disp(part[0]))+' ~ '+escH(disp(part[part.length-1]))+' · '+part.length+'문항'+(qn?' · <b>질문 '+qn+'</b>':'');
+      html+=secBox('u'+ui,escH(u),sub,inner,qn>0);
+    });
+  }else if(nums.length<=CHUNK){
     var inner='';
     nums.forEach(function(n){ inner+=buildCell(n,problems[n]||{},disp(n)); });
     html+='<div class="prob-grid">'+inner+'</div>';
@@ -561,6 +597,7 @@ function renderGrid(tb){
   scheduleOpenRefresh(tb);
 }
 
+function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 var mySeen={}, _myqExpand=false, _freeQAll={};
 function openFreeQSheet(){ document.getElementById('freeQSheet').classList.add('open'); }
 function closeFreeQSheet(e){
@@ -646,35 +683,64 @@ function buildCell(num,p,displayNum){
     '</div>';
 }
 
-function toggleProb(num){
-  if(!activeTbId||!currentStuId) return;
-  var _pp=((tbData[activeTbId]||{}).problems||{})[num]||{};
-  var _lockMsg=ytLocked(_pp)?'풀이 영상은 '+fmtOpenAt(_pp.ytOpenAt)+'에 열려요':'';
-  if(myQuestions[num]){
-    // 한 번 표시한 질문은 선생님만 해제할 수 있다
-    tqToast((_lockMsg?_lockMsg+'. ':'')+'질문 해제는 선생님께 말해 주세요');
-    return;
-  }
-  myQuestions[num]=true;
-  db.ref('smTbQuestions/'+activeTbId+'/'+currentStuId+'/'+num).set({
+// 질문 표시는 5초 뒤에 저장한다. 그 사이 '되돌리기'(또는 같은 칸 다시 누르기)로 취소할 수 있다.
+// 저장된 뒤의 해제는 선생님만 할 수 있다.
+var Q_UNDO_MS=5000, _pendQ={};   // _pendQ[번호] = { tb, timer }
+function saveQuestion(num){
+  var pq=_pendQ[num]; if(!pq) return;
+  clearTimeout(pq.timer); delete _pendQ[num];
+  if(!currentStuId) return;
+  db.ref('smTbQuestions/'+pq.tb+'/'+currentStuId+'/'+num).set({
     checkedAt:Date.now()
   }).catch(function(){
-    myQuestions[num]=false;
-    tqToast('질문을 저장하지 못했어요. 다시 눌러 주세요');
-    if(tbData[activeTbId]) renderGrid(tbData[activeTbId]);
+    if(activeTbId===pq.tb){
+      myQuestions[num]=false;
+      tqToast('질문을 저장하지 못했어요. 다시 눌러 주세요');
+      if(tbData[activeTbId]) renderGrid(tbData[activeTbId]);
+    }
   });
-  tqToast(_lockMsg?'질문으로 표시했어요. '+_lockMsg:'질문으로 표시했어요');
-  // 셀 재빌드
+}
+// 화면을 떠나거나 교재를 바꾸면 기다리던 질문을 바로 저장한다
+function flushPendingQ(){ Object.keys(_pendQ).forEach(saveQuestion); }
+window.addEventListener('pagehide',flushPendingQ);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') flushPendingQ(); });
+function redrawCell(num){
   var cell=document.querySelector('[data-num="'+num+'"]');
   if(cell&&activeTbId){
     var tb=tbData[activeTbId]||{};
     var _p=(tb.problems||{})[num]||{};
-    var newCell=buildCell(num,_p,_p.num||num);
     var tmp=document.createElement('div');
-    tmp.innerHTML=newCell;
+    tmp.innerHTML=buildCell(num,_p,_p.num||num);
     cell.parentNode.replaceChild(tmp.firstChild,cell);
   }
+}
+function undoQuestion(num){
+  var pq=_pendQ[num]; if(!pq) return;
+  clearTimeout(pq.timer); delete _pendQ[num];
+  if(activeTbId!==pq.tb) return;
+  myQuestions[num]=false;
+  redrawCell(num);
   updateQCnt();
+  if(tbData[activeTbId]) renderMyQ(tbData[activeTbId]);
+  tqToast('질문 표시를 취소했어요');
+}
+function toggleProb(num){
+  if(!activeTbId||!currentStuId) return;
+  if(_pendQ[num]){ undoQuestion(num); return; }   // 5초 안에 다시 누르면 취소
+  var _pp=((tbData[activeTbId]||{}).problems||{})[num]||{};
+  var _lockMsg=ytLocked(_pp)?'풀이 영상은 '+fmtOpenAt(_pp.ytOpenAt)+'에 열려요':'';
+  if(myQuestions[num]){
+    // 저장된 질문은 선생님만 해제할 수 있다
+    tqToast((_lockMsg?_lockMsg+'. ':'')+'질문 해제는 선생님께 말해 주세요');
+    return;
+  }
+  myQuestions[num]=true;
+  _pendQ[num]={ tb:activeTbId, timer:setTimeout(function(){ saveQuestion(num); },Q_UNDO_MS) };
+  var _lb=_pp.num||num;
+  tqToast(_lb+'번 질문으로 표시했어요'+(_lockMsg?'. '+_lockMsg:''),{ label:'되돌리기', fn:function(){ undoQuestion(num); }, ms:Q_UNDO_MS });
+  redrawCell(num);
+  updateQCnt();
+  if(tbData[activeTbId]) renderMyQ(tbData[activeTbId]);
 }
 
 
