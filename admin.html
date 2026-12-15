@@ -896,9 +896,10 @@ async function notifyDeploy(){
 var tbSets={};
 
 // 오른쪽 화면은 한 번에 하나만: 메뉴를 옮기면 먼저 열린 화면은 숨긴다
+// 오른쪽 큰 화면(패널)은 한 번에 하나만 보인다. 등록 창(모달)은 여기 넣지 않는다.
+var SM_PANELS=['empty','detail','hwMgr','clinicMgr','gradeMgr','ansMgr','textbookMgr','od4pStatus','plannerStatus','consultView'];
 function smShowPanel(id){
-  var main=document.querySelector('.main');
-  if(main) Array.prototype.forEach.call(main.children,function(el){ if(el.id) el.style.display = (el.id===id ? '' : 'none'); });
+  SM_PANELS.forEach(function(p){ var el=document.getElementById(p); if(el) el.style.display=(p===id?'':'none'); });
 }
 function showTextbookMgr(){
   ['hwMgr','clinicMgr','empty','detail','consultView','plannerStatus','od4pStatus','gradeMgr','ansMgr'].forEach(id=>{
