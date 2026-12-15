@@ -17,7 +17,7 @@ var CL_ORDER = ['consult', 'student', 'weekly', 'question', 'planner'];
 
 function clEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function clKey(id) { return 'cl_' + String(id).replace(/[^A-Za-z0-9_-]/g, '_'); }
-function clIdOf(el) { var c = el && el.closest ? el.closest('.cl-card') : null; return c ? c.getAttribute('data-id') : ''; }
+function clIdOf(el) { var c = el && el.closest ? el.closest('.cdr-card') : null; return c ? c.getAttribute('data-id') : ''; }
 function clFind(id) { return (_clItems || []).filter(function (x) { return x.id === id; })[0] || null; }
 function clWhen(ms) { if (!ms) return ''; var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
@@ -25,23 +25,23 @@ function clEnsureDom() {
   if (document.getElementById('claudeView')) return;
   var st = document.createElement('style');
   st.textContent =
-    '.cl-wrap{max-width:860px}' +
-    '.cl-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}' +
-    '.cl-top h2{font-size:17px;font-weight:800;color:#3D3860;margin:0;flex:1}' +
-    '.cl-lead{font-size:12px;color:#7B76A8;background:#F7F5FE;border-radius:12px;padding:9px 12px;line-height:1.6;margin-bottom:14px}' +
-    '.cl-sec{margin:18px 0 8px;display:flex;align-items:baseline;gap:8px}' +
-    '.cl-sec b{font-size:14px;color:#3D3860}.cl-sec span{font-size:11.5px;color:#8E89B3}' +
-    '.cl-card{background:#fff;border-radius:16px;box-shadow:var(--sh-card);padding:12px 14px;margin-bottom:10px}' +
-    '.cl-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3D3860}' +
-    '.cl-h small{font-weight:500;color:#8E89B3;font-size:11px;margin-left:auto}' +
-    '.cl-src{font-size:12.5px;color:#4A4570;background:#FBFAFF;border:1px solid #EFECF9;border-radius:10px;padding:8px 10px;margin:8px 0;white-space:pre-wrap;word-break:keep-all;line-height:1.55}' +
-    '.cl-src .cl-k{font-size:11px;font-weight:700;color:#8E89B3;display:block;margin-bottom:2px}' +
-    '.cl-ta{width:100%;min-height:96px;border:1.5px solid #E4DFF6;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical;color:#3D3860;box-sizing:border-box}' +
-    '.cl-note{font-size:11.5px;color:#9A5F1F;background:#FDF6EC;border-radius:8px;padding:6px 9px;margin-top:6px}' +
-    '.cl-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:flex-end}' +
-    '.cl-pri{background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff}' +
-    '.cl-wait{font-size:12px;color:#8E89B3;padding:2px 2px 8px}' +
-    '.cl-empty{font-size:12.5px;color:#A8A4C0;background:#fff;border-radius:14px;padding:14px;text-align:center}';
+    '.cdr-wrap{max-width:860px}' +
+    '.cdr-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}' +
+    '.cdr-top h2{font-size:17px;font-weight:800;color:#3D3860;margin:0;flex:1}' +
+    '.cdr-lead{font-size:12px;color:#7B76A8;background:#F7F5FE;border-radius:12px;padding:9px 12px;line-height:1.6;margin-bottom:14px}' +
+    '.cdr-sec{margin:18px 0 8px;display:flex;align-items:baseline;gap:8px}' +
+    '.cdr-sec b{font-size:14px;color:#3D3860}.cdr-sec span{font-size:11.5px;color:#8E89B3}' +
+    '.cdr-card{background:#fff;border-radius:16px;box-shadow:var(--sh-card);padding:12px 14px;margin-bottom:10px}' +
+    '.cdr-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#3D3860}' +
+    '.cdr-h small{font-weight:500;color:#8E89B3;font-size:11px;margin-left:auto}' +
+    '.cdr-src{font-size:12.5px;color:#4A4570;background:#FBFAFF;border:1px solid #EFECF9;border-radius:10px;padding:8px 10px;margin:8px 0;white-space:pre-wrap;word-break:keep-all;line-height:1.55}' +
+    '.cdr-src .cdr-k{font-size:11px;font-weight:700;color:#8E89B3;display:block;margin-bottom:2px}' +
+    '.cdr-ta{width:100%;min-height:96px;border:1.5px solid #E4DFF6;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical;color:#3D3860;box-sizing:border-box}' +
+    '.cdr-note{font-size:11.5px;color:#9A5F1F;background:#FDF6EC;border-radius:8px;padding:6px 9px;margin-top:6px}' +
+    '.cdr-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:flex-end}' +
+    '.cdr-pri{background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff}' +
+    '.cdr-wait{font-size:12px;color:#8E89B3;padding:2px 2px 8px}' +
+    '.cdr-empty{font-size:12.5px;color:#A8A4C0;background:#fff;border-radius:14px;padding:14px;text-align:center}';
   document.head.appendChild(st);
 
   var main = document.querySelector('.main');
@@ -108,19 +108,19 @@ function clBadge() {
 function clSource(x) {
   var i = x.input || {};
   if (x.kind === 'consult') {
-    return '<div class="cl-src"><span class="cl-k">' + clEsc(i.from || '') + ' 요청 · ' + clEsc(i.at || '') + '</span>' + clEsc(i.content || '') + '</div>';
+    return '<div class="cdr-src"><span class="cdr-k">' + clEsc(i.from || '') + ' 요청 · ' + clEsc(i.at || '') + '</span>' + clEsc(i.content || '') + '</div>';
   }
   if (x.kind === 'student') {
-    return '<div class="cl-src"><span class="cl-k">서버가 고른 신호</span>' + (i.signals || []).map(function (s) { return '· ' + clEsc(s); }).join('\n') + '</div>';
+    return '<div class="cdr-src"><span class="cdr-k">서버가 고른 신호</span>' + (i.signals || []).map(function (s) { return '· ' + clEsc(s); }).join('\n') + '</div>';
   }
   if (x.kind === 'weekly') {
-    return '<div class="cl-src"><span class="cl-k">기간</span>' + clEsc((i.start || '') + ' ~ ' + (i.end || '')) + ' · 수업 기록 ' + ((i.week && i.week.days) || []).length + '회</div>';
+    return '<div class="cdr-src"><span class="cdr-k">기간</span>' + clEsc((i.start || '') + ' ~ ' + (i.end || '')) + ' · 수업 기록 ' + ((i.week && i.week.days) || []).length + '회</div>';
   }
   if (x.kind === 'question') {
-    return '<div class="cl-src"><span class="cl-k">자유 질문 · ' + clEsc(i.at || '') + '</span>' + clEsc([i.book, i.page ? i.page + '쪽' : '', i.num ? i.num + '번' : ''].filter(Boolean).join(' ')) + '</div>';
+    return '<div class="cdr-src"><span class="cdr-k">자유 질문 · ' + clEsc(i.at || '') + '</span>' + clEsc([i.book, i.page ? i.page + '쪽' : '', i.num ? i.num + '번' : ''].filter(Boolean).join(' ')) + '</div>';
   }
   if (x.kind === 'planner') {
-    return '<div class="cl-src"><span class="cl-k">플래너</span>' + clEsc((i.date || '') + ' ' + (i.type || '')) + '</div>';
+    return '<div class="cdr-src"><span class="cdr-k">플래너</span>' + clEsc((i.date || '') + ' ' + (i.type || '')) + '</div>';
   }
   return '';
 }
@@ -128,40 +128,40 @@ function clSource(x) {
 function clCard(x) {
   var k = clKey(x.id);
   var acts = [];
-  if (x.kind === 'consult') acts.push('<button class="btn-sm cl-pri" onclick="clSave(clIdOf(this))">답변으로 저장</button>');
-  if (x.kind === 'planner') acts.push('<button class="btn-sm cl-pri" onclick="clSave(clIdOf(this))">코멘트로 저장</button>');
+  if (x.kind === 'consult') acts.push('<button class="btn-sm cdr-pri" onclick="clSave(clIdOf(this))">답변으로 저장</button>');
+  if (x.kind === 'planner') acts.push('<button class="btn-sm cdr-pri" onclick="clSave(clIdOf(this))">코멘트로 저장</button>');
   if (x.kind === 'weekly' || x.kind === 'question' || x.kind === 'student') acts.push('<button class="btn-sm bo" onclick="clCopy(clIdOf(this))">복사</button>');
   if (x.sid && students[x.sid]) acts.push('<button class="btn-sm bo" onclick="clOpenStu(clFind(clIdOf(this)).sid)">학생 보기</button>');
   acts.push('<button class="btn-sm bo" onclick="clMark(clIdOf(this),\'done\')">다 봤어요</button>');
   acts.push('<button class="btn-sm bo" onclick="clMark(clIdOf(this),\'skipped\')">안 씀</button>');
-  return '<div class="cl-card" id="' + k + '" data-id="' + clEsc(x.id) + '">' +
-    '<div class="cl-h">' + clEsc(x.who || '') + '<small>초안 ' + clEsc(clWhen(x.drafted_at)) + '</small></div>' +
+  return '<div class="cdr-card" id="' + k + '" data-id="' + clEsc(x.id) + '">' +
+    '<div class="cdr-h">' + clEsc(x.who || '') + '<small>초안 ' + clEsc(clWhen(x.drafted_at)) + '</small></div>' +
     clSource(x) +
-    '<textarea class="cl-ta" id="' + k + '_ta" spellcheck="false">' + clEsc(x.draft || '') + '</textarea>' +
-    (x.note ? '<div class="cl-note">Claude 메모: ' + clEsc(x.note) + '</div>' : '') +
-    '<div class="cl-acts">' + acts.join('') + '</div></div>';
+    '<textarea class="cdr-ta" id="' + k + '_ta" spellcheck="false">' + clEsc(x.draft || '') + '</textarea>' +
+    (x.note ? '<div class="cdr-note">Claude 메모: ' + clEsc(x.note) + '</div>' : '') +
+    '<div class="cdr-acts">' + acts.join('') + '</div></div>';
 }
 
 function clRender() {
   var el = document.getElementById('claudeView');
   if (!el) return;
-  var h = '<div class="cl-wrap"><div class="cl-top"><h2>Claude 초안</h2>' +
+  var h = '<div class="cdr-wrap"><div class="cdr-top"><h2>Claude 초안</h2>' +
     '<button class="btn-sm bo" onclick="clLoad(true)">새로고침</button>' +
     '<button class="btn-sm bo" onclick="clRunNow()" title="초안이 필요한 일을 지금 다시 모읍니다 (초안은 Claude가 정해진 시각에 써요)">지금 모으기</button></div>' +
-    '<div class="cl-lead">Claude가 정해진 시각에 초안을 써 둬요. 여기서는 아무것도 자동으로 보내지 않아요. ' +
+    '<div class="cdr-lead">Claude가 정해진 시각에 초안을 써 둬요. 여기서는 아무것도 자동으로 보내지 않아요. ' +
     '고친 뒤 저장 버튼을 누를 때만 학생·학부모 화면에 올라가요.' +
     (_clImages ? '' : ' 사진을 봐야 하는 질문 풀이·플래너 코멘트는 아직 꺼져 있어요.') + '</div>';
-  if (_clErr) { el.innerHTML = h + '<div class="cl-empty">' + clEsc(_clErr) + '</div></div>'; return; }
-  if (!_clItems) { el.innerHTML = h + '<div class="cl-empty">불러오는 중...</div></div>'; return; }
+  if (_clErr) { el.innerHTML = h + '<div class="cdr-empty">' + clEsc(_clErr) + '</div></div>'; return; }
+  if (!_clItems) { el.innerHTML = h + '<div class="cdr-empty">불러오는 중...</div></div>'; return; }
   CL_ORDER.forEach(function (kind) {
     if ((kind === 'question' || kind === 'planner') && !_clImages) return;
     var list = _clItems.filter(function (x) { return x.kind === kind; });
     var ready = list.filter(function (x) { return x.status === 'drafted'; });
     var wait = list.length - ready.length;
-    h += '<div class="cl-sec"><b>' + CL_KIND[kind].t + ' ' + ready.length + '</b><span>' + CL_KIND[kind].d + '</span></div>';
-    if (wait) h += '<div class="cl-wait">초안 기다리는 중 ' + wait + '개</div>';
+    h += '<div class="cdr-sec"><b>' + CL_KIND[kind].t + ' ' + ready.length + '</b><span>' + CL_KIND[kind].d + '</span></div>';
+    if (wait) h += '<div class="cdr-wait">초안 기다리는 중 ' + wait + '개</div>';
     if (ready.length) h += ready.map(clCard).join('');
-    else if (!wait) h += '<div class="cl-empty">없어요</div>';
+    else if (!wait) h += '<div class="cdr-empty">없어요</div>';
   });
   el.innerHTML = h + '</div>';
 }
