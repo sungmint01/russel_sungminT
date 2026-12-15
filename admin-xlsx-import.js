@@ -22,7 +22,7 @@
     '틀린번호': 'wrong', '틀린문제': 'wrong', '오답': 'wrong', '오답번호': 'wrong',
     '미응시': 'absent', '결시': 'absent'
   };
-  var ABSENT_YES = ['o', '○', '●', 'v', '✓', '✔', 'y', 'yes', '예', '미응시', '결시', 'true', '1'];
+  var ABSENT_YES = ['.', 'o', '○', '●', 'v', '✓', '✔', 'y', 'yes', '예', '미응시', '결시', 'true', '1'];
 
   function T() { return window.SM_GRADE_TYPES || { cumul: '누적테스트', print: '숙제프린트', book: '교재 숙제' }; }
   function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -210,8 +210,10 @@
       if (!it.type) errs.push('종류');
       var title = String(g('title') == null ? '' : g('title')).trim();
       it.title = title || (it.type ? T()[it.type] : '');
-      var absent = isAbsent(g('absent'));
-      var score = parseNum(g('score')), total = parseNum(g('total'));
+      // 점수 칸(또는 미응시 칸)에 "." 하나만 적으면 미응시
+      var dotScore = String(g('score') == null ? '' : g('score')).trim() === '.';
+      var absent = dotScore || isAbsent(g('absent'));
+      var score = dotScore ? null : parseNum(g('score')), total = parseNum(g('total'));
       var w = window.smParseWrong(g('wrong') === '' ? '' : String(g('wrong')));
       if (total !== null && (isNaN(total) || total <= 0)) errs.push('만점');
       if (score !== null && isNaN(score)) errs.push('점수');
@@ -376,7 +378,7 @@
     var el = document.getElementById('xlsMgr');
     if (!el) return;
     var h = '<div style="font-size:16px;font-weight:700;margin-bottom:12px">결과 엑셀 불러오기</div>' +
-      '<div class="xls-hint">양식에 날짜·반·학생 이름·종류·이름·범위·점수·만점·틀린 번호·미응시를 적어 올리면, 그 날짜 수업 기록의 <b>시험·숙제 결과</b>로 들어가요. 그날 기록이 없으면 새로 만들어요.<br>' +
+      '<div class="xls-hint">양식에 날짜·반·학생 이름·종류·이름·범위·점수·만점·틀린 번호를 적어 올리면, 그 날짜 수업 기록의 <b>시험·숙제 결과</b>로 들어가요. 그날 기록이 없으면 새로 만들어요. 미응시는 점수 칸에 <b>.</b> 만 적으면 돼요.<br>' +
       '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요.</div>' +
       '<div class="xls-bar"><a class="xls-dl" href="result_template.xlsx" download="채점결과_입력양식.xlsx">양식 받기</a>' +
       '<input class="xls-file" id="xlsFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"' + (_busy ? ' disabled' : '') + '></div>';
