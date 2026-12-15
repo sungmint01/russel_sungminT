@@ -281,9 +281,9 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
    다른 앱을 보거나 폰을 잠근 채 1분 30초가 지나면 데이터베이스 연결을 끊고, 화면으로 돌아오면 다시 붙인다.
    - 저장 중인 것이 있으면 끝날 때까지 끊지 않는다(15초마다 다시 확인).
    - 끊긴 동안 붙어 있던 화면 갱신(.on)은 돌아오면 SDK가 알아서 다시 맞춘다.
-   - 학생(student·textbook_q), 학부모(view), 관리자(admin) 화면에만 적용. */
+   - 학생(student·textbook_q·grades), 학부모(view), 관리자(admin) 화면에만 적용. */
 (function () {
-  if (!/(?:^|\/)(student|textbook_q|view|admin)\.html$/.test(location.pathname)) return;
+  if (!/(?:^|\/)(student|textbook_q|grades|view|admin)\.html$/.test(location.pathname)) return;
   if (typeof firebase === 'undefined' || !firebase.database) return;
   var IDLE_MS = window.SM_IDLE_MS || 90 * 1000;
   var timer = null, offline = false, pending = 0;
