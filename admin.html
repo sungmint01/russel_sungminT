@@ -580,9 +580,40 @@ textarea.inp{resize:vertical;min-height:68px}
             <div style="font-size:11px;color:#A8A4C0;line-height:1.6;margin-bottom:6px">한 줄에 영상 하나. 문제 번호와 유튜브 주소가 있으면 됩니다.<br>예) 001 https://youtu.be/xxxx<br>예) 2027 [윈터][대수] 빅뱅 002번 https://www.youtube.com/watch?v=xxxx<br>이미 영상이 있는 문제는 새 주소로 바뀝니다.</div>
             <textarea class="inp" id="vbInp" rows="9" oninput="previewVideoBulk()" placeholder="001 https://youtu.be/..." style="width:100%;resize:vertical;font-size:12px;font-family:monospace"></textarea>
             <div id="vbPreview" style="font-size:12px;color:#6A6688;margin-top:8px;line-height:1.6"></div>
+            <div style="margin-top:12px">
+              <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">학생에게 공개하는 시각 (선택)</label>
+              <input class="inp" type="datetime-local" id="vbOpenInp" style="width:100%">
+              <div style="font-size:11px;color:#A8A4C0;margin-top:4px">비워 두면 이미 정해 둔 공개 시각을 따르고, 없으면 바로 공개됩니다.</div>
+            </div>
             <div style="display:flex;gap:8px;margin-top:14px">
               <button onclick="closeVideoBulk()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
               <button id="vbSaveBtn" onclick="saveVideoBulk()" disabled style="flex:2;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#E8795A,#F5A882);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">연결하기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 영상 공개 시각 (번호 범위·단원) -->
+        <div id="oaModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;align-items:center;justify-content:center">
+          <div style="background:#fff;border-radius:20px;padding:26px;width:400px;max-width:94vw;box-shadow:0 8px 32px rgba(0,0,0,.18);max-height:90vh;overflow-y:auto">
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px">영상 공개 시각</div>
+            <div id="oaTbName" style="font-size:12px;color:#6A6688;margin-bottom:10px"></div>
+            <input type="hidden" id="oaTbId">
+            <div style="font-size:11px;color:#A8A4C0;line-height:1.6;margin-bottom:10px">정한 시각 전까지 학생 화면에서 영상이 잠깁니다. 영상이 아직 없는 문제도 미리 정해 둘 수 있습니다.</div>
+            <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">단원 (고르면 번호 범위가 채워집니다)</label>
+            <select class="inp" id="oaSec" onchange="oaPickSec()" style="width:100%;margin-bottom:10px"></select>
+            <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">문제 번호 범위</label>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
+              <input class="inp" id="oaFrom" placeholder="001" oninput="oaPreview()" style="flex:1">
+              <span style="color:#A8A4C0">~</span>
+              <input class="inp" id="oaTo" placeholder="048" oninput="oaPreview()" style="flex:1">
+            </div>
+            <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">공개 시각</label>
+            <input class="inp" type="datetime-local" id="oaAt" oninput="oaPreview()" style="width:100%">
+            <div id="oaPreview" style="font-size:12px;color:#6A6688;margin-top:8px;line-height:1.6"></div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button onclick="closeOpenAt()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">닫기</button>
+              <button onclick="saveOpenAt(true)" style="flex:1;padding:10px;border:none;border-radius:10px;background:#fff;border:1.5px solid #E5E0F5;color:#C85F8A;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">바로 공개로</button>
+              <button onclick="saveOpenAt(false)" style="flex:1.4;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#8B7FD9,#A99BF0);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">시각 정하기</button>
             </div>
           </div>
         </div>
@@ -600,9 +631,16 @@ textarea.inp{resize:vertical;min-height:68px}
               <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">영상 제목 (선택)</label>
               <input class="inp" id="ytTitleInp" placeholder="예: 극한 파트 풀이" style="width:100%">
             </div>
-            <div style="margin-bottom:14px">
+            <div style="margin-bottom:10px">
               <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">유튜브 URL</label>
               <input class="inp" id="ytUrlInp" placeholder="https://youtu.be/..." style="width:100%">
+            </div>
+            <div id="ytOpenWrap" style="margin-bottom:14px">
+              <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">학생에게 공개하는 시각 (비워 두면 바로 공개)</label>
+              <div style="display:flex;gap:6px">
+                <input class="inp" type="datetime-local" id="ytOpenInp" style="flex:1">
+                <button onclick="document.getElementById('ytOpenInp').value=''" style="padding:0 10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:12px;cursor:pointer;font-family:inherit">지우기</button>
+              </div>
             </div>
             <div style="display:flex;gap:8px">
               <button onclick="closeYtModal()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
@@ -897,6 +935,8 @@ function renderTbList(){
     var probNums=Object.keys(tb.problems||{});
     var pcnt=probNums.length;
     var ytcnt=Object.values(tb.problems||{}).filter(p=>p&&p.youtubeUrl).length;
+    var _nowT=Date.now();
+    var lockcnt=Object.values(tb.problems||{}).filter(p=>p&&p.youtubeUrl&&p.ytOpenAt>_nowT).length;
     // 질문 상태 집계
     var qByProb=tbQuestions[tid]||{};
     var pendingCnt=0, totalQProb=0;
@@ -920,7 +960,7 @@ function renderTbList(){
           <span style="font-size:13px;color:#6A6688;transition:.15s;display:inline-block;transform:rotate(${collapsed?'0':'90'}deg)">▶</span>
           <div>
             <div style="font-size:14px;font-weight:600">${tb.title}</div>
-            <div style="font-size:11px;color:#A8A4C0">${pcnt}문제 · 영상 ${ytcnt}개</div>
+            <div style="font-size:11px;color:#A8A4C0">${pcnt}문제 · 영상 ${ytcnt}개${lockcnt?' (공개 예정 '+lockcnt+'개)':''}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
@@ -929,11 +969,12 @@ function renderTbList(){
       </div>
       <div style="display:${collapsed?'none':'block'};margin-top:12px">
         <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
+          <button onclick="event.stopPropagation();openOpenAt('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#8B7FD9;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">영상 공개 시각</button>
           <button onclick="event.stopPropagation();openVideoBulk('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#E8795A;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">영상 링크 한꺼번에</button>
           <button onclick="event.stopPropagation();openTbEdit('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#6A6688;font-size:11px;cursor:pointer;font-family:inherit">교재 수정</button>
           <button onclick="event.stopPropagation();deleteTb('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#C85F8A;font-size:11px;cursor:pointer;font-family:inherit">삭제</button>
         </div>
-        <div style="font-size:11px;color:#6A6688;margin-bottom:8px"><span style="color:#C85F8A;font-weight:700">●</span> 미해결 질문 · <span style="color:#56A08A;font-weight:700">●</span> 영상등록 완료 · 클릭하면 상세</div>
+        <div style="font-size:11px;color:#6A6688;margin-bottom:8px"><span style="color:#C85F8A;font-weight:700">●</span> 미해결 질문 · <span style="color:#56A08A;font-weight:700">●</span> 영상등록 완료 · 점선 = 공개 예정 · 클릭하면 상세</div>
         ${tbProbGridHtml(tid,tb,qByProb)}
       </div>
     </div>`;
@@ -974,7 +1015,8 @@ function tbProbGridHtml(tid,tb,qByProb){
     else if(hasYt){ bc='#E8795A'; bg='rgba(232,121,90,.1)'; fc='#E8795A'; }
     else { bc='rgba(120,100,200,.2)'; bg='#fff'; fc='#6A6688'; }
     var label=(p.num!=null&&p.num!=='')?p.num:key;
-    html+='<button onclick="openProbDetail(\''+tid+'\',\''+key+'\')" style="position:relative;padding:5px 9px;border:1.5px solid '+bc+';border-radius:8px;background:'+bg+';color:'+fc+';font-size:11px;cursor:pointer;font-family:inherit;font-weight:600">'+label+(hasYt?'▶':'')+(qCnt?' <span style="background:'+fc+';color:#fff;border-radius:10px;padding:0 5px;font-size:9px;margin-left:1px">'+qCnt+'</span>':'')+'</button>';
+    var _lk=p.ytOpenAt&&p.ytOpenAt>Date.now();
+    html+='<button onclick="openProbDetail(\''+tid+'\',\''+key+'\')"'+(_lk?' title="'+fmtOpenAt(p.ytOpenAt)+' 공개"':'')+' style="position:relative;padding:5px 9px;border:1.5px '+(_lk?'dashed':'solid')+' '+bc+';border-radius:8px;background:'+bg+';color:'+fc+';font-size:11px;cursor:pointer;font-family:inherit;font-weight:600">'+label+(hasYt?'▶':'')+(qCnt?' <span style="background:'+fc+';color:#fff;border-radius:10px;padding:0 5px;font-size:9px;margin-left:1px">'+qCnt+'</span>':'')+'</button>';
   });
   if(open) html+='</div>';
   return html||'<div style="font-size:11px;color:#A8A4C0">문제가 없습니다</div>';
@@ -1127,6 +1169,7 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
     '<button onclick="deleteFreeQAdmin()" style="padding:7px 16px;border:none;border-radius:10px;background:rgba(239,68,68,.1);color:#C85F8A;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">질문 삭제</button>'+
     '</div>';
   document.getElementById('probQList').innerHTML=qHtml;
+  document.getElementById('ytOpenWrap').style.display='none';   // 교재 밖 질문은 공개 시각 없음
   // 유튜브 입력란 로드
   db.ref('smFreeQuestions/'+sid+'/'+pid).once('value',function(s){
     var q=s.val()||{};
@@ -1259,6 +1302,7 @@ async function saveTb(){
           if(src.ytAt) problems[key].ytAt=src.ytAt;
           if(src.title) problems[key].title=src.title;
         }
+        if(src.ytOpenAt) problems[key].ytOpenAt=src.ytOpenAt;
         if(oldKey!==key) _qKeyMap[oldKey]=key;
       });
       // JSON에 "videos": {"001":"https://youtu.be/...", ...} 가 있으면 문제 번호에 맞춰 영상도 넣는다
@@ -1334,6 +1378,8 @@ function openProbDetail(tbId,probNum){
   document.getElementById('ytModalProbLabel').textContent=`${tb.title} · ${probNum}번 문제`;
   document.getElementById('ytTitleInp').value=p.title||'';
   document.getElementById('ytUrlInp').value=p.youtubeUrl||'';
+  document.getElementById('ytOpenWrap').style.display='';
+  document.getElementById('ytOpenInp').value=tsToLocalInput(p.ytOpenAt);
   // 질문한 학생 목록
   var qList=((tbQuestions[tbId]||{})[probNum])||[];
   var qHtml;
@@ -1385,18 +1431,21 @@ async function saveYtLink(){
   var title=document.getElementById('ytTitleInp').value.trim();
   var url=document.getElementById('ytUrlInp').value.trim();
   // ytAt: 영상 등록 시각. 학생 쪽 seenAt과 비교해 '새 영상'을 판정한다.
-  var _ytAt = url ? Date.now() : null;
+  // 링크가 그대로면 등록 시각도 그대로 둔다(공개 시각만 바꿀 때 '새 영상'으로 다시 뜨지 않게)
+  var _old=((tbSets[tbId]||{}).problems||{})[probNum]||{};
+  var _ytAt = url ? ((_old.youtubeUrl===url&&_old.ytAt)?_old.ytAt:Date.now()) : null;
+  var _openAt = localInputToTs(document.getElementById('ytOpenInp').value);
   await db.ref('smTextbooks/'+tbId+'/problems/'+probNum).update({
-    title:title||'', youtubeUrl:url, ytAt:_ytAt
+    title:title||'', youtubeUrl:url, ytAt:_ytAt, ytOpenAt:_openAt
   });
   if(tbSets[tbId]&&tbSets[tbId].problems&&tbSets[tbId].problems[probNum]){
-    tbSets[tbId].problems[probNum].title=title;
-    tbSets[tbId].problems[probNum].youtubeUrl=url;
-    tbSets[tbId].problems[probNum].ytAt=_ytAt;
+    var _pp=tbSets[tbId].problems[probNum];
+    _pp.title=title; _pp.youtubeUrl=url; _pp.ytAt=_ytAt;
+    if(_openAt) _pp.ytOpenAt=_openAt; else delete _pp.ytOpenAt;
   }
   closeYtModal();
   renderTbList();
-  toast(url?'▶ 영상 링크 저장됨':'링크 삭제됨');
+  toast(url?(_openAt&&_openAt>Date.now()?'▶ 저장됨 · '+fmtOpenAt(_openAt)+' 공개':'▶ 영상 링크 저장됨'):'링크 삭제됨');
 }
 // ── 영상 링크 한꺼번에 넣기 ──
 // 유튜브 주소에서 영상 ID만 뽑아 https://youtu.be/ID 로 통일 (재생목록 주소의 &list= 등은 버림)
@@ -1448,6 +1497,7 @@ function openVideoBulk(tid){
   document.getElementById('vbTbId').value=tid;
   document.getElementById('vbTbName').textContent=(tb.title||'')+' · '+Object.keys(tb.problems||{}).length+'문제';
   document.getElementById('vbInp').value='';
+  document.getElementById('vbOpenInp').value='';
   previewVideoBulk();
   document.getElementById('vbModal').style.display='flex';
 }
@@ -1475,18 +1525,89 @@ async function saveVideoBulk(){
   var tid=document.getElementById('vbTbId').value;
   if(!tid||!_vbPlan||!_vbPlan.length) return;
   var now=Date.now(), up={};
+  var openAt=localInputToTs(document.getElementById('vbOpenInp').value);
   _vbPlan.forEach(function(v){
     up['problems/'+v.key+'/youtubeUrl']=v.url;
     up['problems/'+v.key+'/ytAt']=now;
     up['problems/'+v.key+'/exists']=1;
+    if(openAt) up['problems/'+v.key+'/ytOpenAt']=openAt;
   });
   try{ await db.ref('smTextbooks/'+tid).update(up); }
   catch(e){ toast('저장 실패: '+e.message); return; }
   var tb=tbSets[tid];
-  if(tb){ tb.problems=tb.problems||{}; _vbPlan.forEach(function(v){var p=tb.problems[v.key]=tb.problems[v.key]||{};p.youtubeUrl=v.url;p.ytAt=now;}); }
+  if(tb){ tb.problems=tb.problems||{}; _vbPlan.forEach(function(v){var p=tb.problems[v.key]=tb.problems[v.key]||{};p.youtubeUrl=v.url;p.ytAt=now;if(openAt)p.ytOpenAt=openAt;}); }
   closeVideoBulk();
   renderTbList();
-  toast('▶ 영상 '+_vbPlan.length+'개 연결됨');
+  toast('▶ 영상 '+_vbPlan.length+'개 연결됨'+(openAt&&openAt>now?' · '+fmtOpenAt(openAt)+' 공개':''));
+}
+// ── 영상 공개 시각 ──
+// problems/{key}/ytOpenAt (밀리초). 이 시각 전에는 학생 화면에서 영상이 잠긴다(textbook_q.html).
+function tsToLocalInput(ts){
+  if(!ts) return '';
+  var d=new Date(ts), z=function(n){return String(n).padStart(2,'0');};
+  return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes());
+}
+function localInputToTs(v){ if(!v) return null; var t=new Date(v).getTime(); return isNaN(t)?null:t; }
+function fmtOpenAt(ts){ var d=new Date(ts); return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function _oaNum(p,key){ var n=parseInt((p&&p.num!=null&&p.num!=='')?p.num:key,10); return isNaN(n)?null:n; }
+function openOpenAt(tid){
+  var tb=tbSets[tid]||{}, probs=tb.problems||{};
+  document.getElementById('oaTbId').value=tid;
+  document.getElementById('oaTbName').textContent=tb.title||'';
+  // 단원 목록: 등록 순서(ord)대로, 단원마다 가장 작은·큰 번호
+  var secs=[], idx={};
+  Object.keys(probs).sort(function(a,b){return ((probs[a]||{}).ord||0)-((probs[b]||{}).ord||0);}).forEach(function(k){
+    var p=probs[k]||{}, sec=p.section||'', n=_oaNum(p,k);
+    if(!sec||n===null) return;
+    if(idx[sec]===undefined){ idx[sec]=secs.length; secs.push({sec:sec,min:n,max:n,w:String(p.num||k).length}); }
+    var o=secs[idx[sec]]; if(n<o.min)o.min=n; if(n>o.max)o.max=n;
+  });
+  window._oaSecs=secs;
+  document.getElementById('oaSec').innerHTML='<option value="">직접 입력</option>'+secs.map(function(o,i){
+    return '<option value="'+i+'">'+csEsc(o.sec)+' ('+String(o.min).padStart(o.w,'0')+'~'+String(o.max).padStart(o.w,'0')+')</option>';}).join('');
+  document.getElementById('oaFrom').value=''; document.getElementById('oaTo').value=''; document.getElementById('oaAt').value='';
+  oaPreview();
+  document.getElementById('oaModal').style.display='flex';
+}
+function closeOpenAt(){ document.getElementById('oaModal').style.display='none'; }
+function oaPickSec(){
+  var i=document.getElementById('oaSec').value, o=(window._oaSecs||[])[i];
+  if(!o) return;
+  document.getElementById('oaFrom').value=String(o.min).padStart(o.w,'0');
+  document.getElementById('oaTo').value=String(o.max).padStart(o.w,'0');
+  oaPreview();
+}
+function _oaKeys(){
+  var tid=document.getElementById('oaTbId').value, probs=(tbSets[tid]||{}).problems||{};
+  var a=parseInt(document.getElementById('oaFrom').value,10), b=parseInt(document.getElementById('oaTo').value,10);
+  if(isNaN(a)) return [];
+  if(isNaN(b)) b=a;
+  if(b<a){var t=a;a=b;b=t;}
+  return Object.keys(probs).filter(function(k){var n=_oaNum(probs[k],k);return n!==null&&n>=a&&n<=b;});
+}
+function oaPreview(){
+  var tid=document.getElementById('oaTbId').value, probs=(tbSets[tid]||{}).problems||{};
+  var keys=_oaKeys(), at=localInputToTs(document.getElementById('oaAt').value);
+  var el=document.getElementById('oaPreview');
+  if(!keys.length){ el.textContent='번호 범위를 넣어 주세요.'; return; }
+  var yt=keys.filter(function(k){return (probs[k]||{}).youtubeUrl;}).length;
+  var sched=keys.filter(function(k){return (probs[k]||{}).ytOpenAt>Date.now();}).length;
+  el.innerHTML='<b style="color:#3D3860">'+keys.length+'문제</b> (영상 있는 문제 '+yt+'개'+(sched?', 이미 공개 예정 '+sched+'개':'')+')'+
+    (at?'<br>'+fmtOpenAt(at)+'부터 학생에게 보입니다'+(at<=Date.now()?' (이미 지난 시각이라 바로 보입니다)':''):'');
+}
+async function saveOpenAt(clear){
+  var tid=document.getElementById('oaTbId').value, keys=_oaKeys();
+  if(!keys.length){ toast('번호 범위를 넣어 주세요'); return; }
+  var at=clear?null:localInputToTs(document.getElementById('oaAt').value);
+  if(!clear&&!at){ toast('공개 시각을 넣어 주세요'); return; }
+  var up={};
+  keys.forEach(function(k){ up['problems/'+k+'/ytOpenAt']=at; });
+  try{ await db.ref('smTextbooks/'+tid).update(up); }
+  catch(e){ toast('저장 실패: '+e.message); return; }
+  var probs=(tbSets[tid]||{}).problems||{};
+  keys.forEach(function(k){ if(!probs[k]) return; if(at) probs[k].ytOpenAt=at; else delete probs[k].ytOpenAt; });
+  closeOpenAt(); renderTbList();
+  toast(clear?keys.length+'문제 바로 공개로 바꿈':keys.length+'문제 · '+fmtOpenAt(at)+' 공개');
 }
 // ════ END TEXTBOOK ════
 function openDateMover(){

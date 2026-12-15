@@ -148,6 +148,14 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .prob-cell.checked .prob-num,.prob-cell.has-yt .prob-num{color:#fff}
 .prob-yt-dot{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.9);margin-top:4px;display:none}
 .prob-cell.has-yt .prob-yt-dot{display:block}
+.prob-cell.yt-lock{border-style:dashed;border-color:var(--mint-fill)}
+.prob-cell.yt-lock .prob-yt-dot{display:block;background:var(--mint-fill)}
+.prob-cell.checked.yt-lock .prob-yt-dot{background:rgba(255,255,255,.9)}
+.sheet-toggle.done{border-color:var(--control);color:var(--faint);cursor:default}
+.tq-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;max-width:88vw;
+  background:rgba(45,38,80,.92);color:#fff;font-size:13px;line-height:1.45;padding:10px 16px;border-radius:12px;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.tq-toast.show{opacity:1}
 .prob-x{position:absolute;top:0;right:0;width:18px;height:18px;cursor:pointer}
 .prob-x:before,.prob-x:after,.yt-close:before,.yt-close:after{content:'';position:absolute;left:50%;top:50%;width:8px;height:1.5px;border-radius:1px;background:#fff;transform:translate(-50%,-50%) rotate(45deg)}
 .prob-x:after,.yt-close:after{transform:translate(-50%,-50%) rotate(-45deg)}
@@ -333,6 +341,29 @@ var currentStuId=null;
 var currentStuName=null;
 var assignedTbIds=[];
 var activeTbId=null;
+// ── 영상 공개 시각 (admin이 problems/{번호}/ytOpenAt 에 정함) ──
+// 기기 시계를 바꿔도 소용없도록 Firebase 서버 시각 기준으로 판단한다
+var _srvOff=0;
+function nowMs(){ return Date.now()+_srvOff; }
+function ytLocked(p){ return !!(p&&p.youtubeUrl&&p.ytOpenAt&&p.ytOpenAt>nowMs()); }
+function ytVisible(p){ return !!(p&&p.youtubeUrl)&&!ytLocked(p); }
+function effYtAt(p){ var a=p.ytAt||0, o=p.ytOpenAt||0; return (a||o)?Math.max(a,o):null; }  // 공개되는 순간 '새 영상'으로
+function fmtOpenAt(ts){ var d=new Date(ts); return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+var _tqToastT=null;
+function tqToast(msg){
+  var el=document.getElementById('tqToast'); if(!el) return;
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(_tqToastT); _tqToastT=setTimeout(function(){el.classList.remove('show');},2600);
+}
+var _openTimer=null;
+function scheduleOpenRefresh(tb){
+  clearTimeout(_openTimer);
+  var next=null, now=nowMs();
+  Object.values(tb.problems||{}).forEach(function(p){ if(p&&p.youtubeUrl&&p.ytOpenAt>now&&(next===null||p.ytOpenAt<next)) next=p.ytOpenAt; });
+  if(next===null||next-now>86400000) return;   // 하루 안에 열리는 것만 기다린다
+  var tid=activeTbId;
+  _openTimer=setTimeout(function(){ if(activeTbId===tid&&tbData[tid]) renderGrid(tbData[tid]); }, next-now+1000);
+}
 var tbData={};
 var myQuestions={};
 var _freeQDetailId=null;
@@ -409,6 +440,7 @@ function tryAutoLogin(){
 
 function loadApp(){
   endPreauth(false);
+  try{ db.ref('.info/serverTimeOffset').on('value',function(s){ _srvOff=s.val()||0; }); }catch(e){}
   var _tb=document.querySelector('.tabbar'); if(_tb) _tb.style.display='flex';
   document.getElementById('loginPage').style.display='none';
   document.getElementById('app').style.display='block';
@@ -526,6 +558,7 @@ function renderGrid(tb){
   document.getElementById('probGrid').innerHTML=html||'<div class="empty-msg">문제가 없습니다</div>';
   renderMyQ(tb);
   updateQCnt();
+  scheduleOpenRefresh(tb);
 }
 
 var mySeen={}, _myqExpand=false, _freeQAll={};
@@ -544,8 +577,8 @@ function renderMyQ(tb){
     var p=problems[n]||{};
     var lb=(p.section?p.section+' · ':'')+(p.num||n);
     var pg=p.page?p.page+'p':'';
-    if(p.youtubeUrl && isNewVideo(p.ytAt, mySeen[n])) fresh.push({n:n,lb:lb,pg:pg});
-    else if(!p.youtubeUrl) waiting.push({n:n,lb:lb,pg:pg});
+    if(ytVisible(p) && isNewVideo(effYtAt(p), mySeen[n])) fresh.push({n:n,lb:lb,pg:pg});
+    else if(!ytVisible(p)) waiting.push({n:n,lb:lb,pg:pg,lockAt:ytLocked(p)?p.ytOpenAt:0});
   });
   // 기타 질문도 같은 목록으로
   Object.keys(_freeQAll).forEach(function(id){
@@ -577,7 +610,7 @@ function renderMyQ(tb){
       h+='<div class="myq-row" onclick="'+(q.fq?'openFreeQDetail(\''+q.fq+'\')':'toggleProb(\''+q.n+'\')')+'">'+
          '<span class="myq-ico q">'+(q.img?'▣':'?')+'</span><div class="myq-body">'+
          '<div class="myq-t">'+q.lb+'</div>'+
-         '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+(q.fq?'답변 대기':'눌러서 질문 해제')+'</div></div></div>';
+         '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+(q.lockAt?'영상 '+fmtOpenAt(q.lockAt)+' 공개':'답변 대기')+'</div></div></div>';
     });
     if(waiting.length>3)
       h+='<div class="myq-empty">나머지 '+(waiting.length-3)+'개는 아래 단원에서 보라색으로 표시돼요</div>';
@@ -602,30 +635,35 @@ function toggleSec(id){
 
 function buildCell(num,p,displayNum){
   if(displayNum===undefined) displayNum=num;
-  var hasYt=!!(p&&p.youtubeUrl);
+  var hasYt=ytVisible(p), locked=ytLocked(p);
   var isChecked=!!myQuestions[num];
-  var cls='prob-cell'+(isChecked?' checked':'')+(hasYt?' has-yt':'');
-  // 영상 있으면 클릭=영상, 없으면 클릭=체크토글
+  var cls='prob-cell'+(isChecked?' checked':'')+(hasYt?' has-yt':'')+(locked?' yt-lock':'');
+  // 영상 있으면 클릭=영상, 없으면(공개 전 포함) 클릭=질문 표시. 질문 해제는 선생님만.
   var action=hasYt?'openYtSheet(\''+num+'\')':'toggleProb(\''+num+'\')';
-  return '<div class="'+cls+'" onclick="'+action+'" data-num="'+num+'">'+
+  return '<div class="'+cls+'" onclick="'+action+'" data-num="'+num+'"'+(locked?' title="영상 '+fmtOpenAt(p.ytOpenAt)+' 공개"':'')+'>'+
     '<div class="prob-num">'+displayNum+'</div>'+
     '<div class="prob-yt-dot"></div>'+
-    (isChecked&&hasYt?'<div class="prob-x" onclick="event.stopPropagation();toggleProb(\''+num+'\')" title="체크 해제" aria-label="체크 해제"></div>':'')+
     '</div>';
 }
 
 function toggleProb(num){
   if(!activeTbId||!currentStuId) return;
-  var isChecked=!!myQuestions[num];
-  if(isChecked){
-    myQuestions[num]=false;
-    db.ref('smTbQuestions/'+activeTbId+'/'+currentStuId+'/'+num).remove();
-  }else{
-    myQuestions[num]=true;
-    db.ref('smTbQuestions/'+activeTbId+'/'+currentStuId+'/'+num).set({
-      checkedAt:Date.now()
-    });
+  var _pp=((tbData[activeTbId]||{}).problems||{})[num]||{};
+  var _lockMsg=ytLocked(_pp)?'풀이 영상은 '+fmtOpenAt(_pp.ytOpenAt)+'에 열려요':'';
+  if(myQuestions[num]){
+    // 한 번 표시한 질문은 선생님만 해제할 수 있다
+    tqToast((_lockMsg?_lockMsg+'. ':'')+'질문 해제는 선생님께 말해 주세요');
+    return;
   }
+  myQuestions[num]=true;
+  db.ref('smTbQuestions/'+activeTbId+'/'+currentStuId+'/'+num).set({
+    checkedAt:Date.now()
+  }).catch(function(){
+    myQuestions[num]=false;
+    tqToast('질문을 저장하지 못했어요. 다시 눌러 주세요');
+    if(tbData[activeTbId]) renderGrid(tbData[activeTbId]);
+  });
+  tqToast(_lockMsg?'질문으로 표시했어요. '+_lockMsg:'질문으로 표시했어요');
   // 셀 재빌드
   var cell=document.querySelector('[data-num="'+num+'"]');
   if(cell&&activeTbId){
@@ -663,6 +701,7 @@ function openYtSheet(num){
   var tb=tbData[activeTbId]||{};
   var p=(tb.problems||{})[num]||{};
   if(!p.youtubeUrl) return;
+  if(ytLocked(p)){ tqToast('풀이 영상은 '+fmtOpenAt(p.ytOpenAt)+'에 열려요'); return; }
   ytSheetNum=num;
   markVideoSeen(activeTbId, num);
   var url=p.youtubeUrl;
@@ -681,8 +720,8 @@ function updateYtSheetBtn(){
   var btn=document.getElementById('ytSheetToggleBtn');
   if(!btn||ytSheetNum===null) return;
   var isChecked=!!myQuestions[ytSheetNum];
-  btn.textContent=isChecked?'질문 해제':'질문으로 표시';
-  btn.className='sheet-toggle'+(isChecked?' on':'');
+  btn.textContent=isChecked?'질문함':'질문으로 표시';
+  btn.className='sheet-toggle'+(isChecked?' done':'');
 }
 function toggleProbFromSheet(){
   if(ytSheetNum===null) return;
@@ -801,7 +840,7 @@ function updateQCnt(){
   var cnt=0;
   Object.keys(myQuestions).forEach(function(n){
     if(!myQuestions[n]) return;
-    if(!(problems[n]||{}).youtubeUrl) cnt++;
+    if(!ytVisible(problems[n]||{})) cnt++;
   });
   Object.keys(_freeQAll).forEach(function(id){
     if(!(_freeQAll[id]||{}).youtubeUrl) cnt++;
@@ -836,5 +875,6 @@ function updateQCnt(){
     <a href="./student.html" id="tabPlan"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tb-lb">학습 현황</span></a>
     <a href="./textbook_q.html" id="tabBook" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-1.8-1.3-4.3-2-7-2v13c2.7 0 5.2.7 7 2 1.8-1.3 4.3-2 7-2v-13c-2.7 0-5.2.7-7 2z"/><path d="M12 6.5v13"/></svg></span><span class="tb-lb">교재 질문</span><span class="tb-badge" id="tbBadge"></span></a>
   </nav>
+<div class="tq-toast" id="tqToast"></div>
 </body>
 </html>

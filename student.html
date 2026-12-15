@@ -643,10 +643,12 @@ async function updateTbBadge() {
       if (!keys.length) continue;
       // 문제 전체가 아니라 내가 체크한 키만 개별 조회한다 (payload 최소)
       var res = await Promise.all(keys.map(function (k) {
-        return db.ref('smTextbooks/' + tid + '/problems/' + k + '/youtubeUrl').get()
+        return db.ref('smTextbooks/' + tid + '/problems/' + k).get()
           .then(function (sn) { return sn.val(); }).catch(function () { return null; });
       }));
-      pending += res.filter(function (v) { return !v; }).length;
+      // 영상이 없거나 아직 공개 전(ytOpenAt)이면 대기로 센다
+      var _now = Date.now();
+      pending += res.filter(function (p) { return !(p && p.youtubeUrl && !(p.ytOpenAt > _now)); }).length;
     }
     // 교재 외 질문도 합산
     var fq = (await db.ref('smFreeQuestions/' + stuId).get()).val() || {};
@@ -1229,7 +1231,7 @@ async function uploadPlanner() {
   msg.textContent = '';
 
   try {
-    // 종이 배경을 하얗게 정리한 뒤 약 150KB 이하로 줄여서 저장
+    // 종이 배경을 하얗게 정리한 뒤 약 120KB 이하로 줄여서 저장
     let imageData = await compressPlannerPhoto(selectedFile);
     if (imageData.length > 3000000) {
       throw new Error('사진 용량이 너무 큽니다. 다른 사진을 사용해 주세요.');
@@ -1279,12 +1281,12 @@ async function uploadPlanner() {
 }
 
 // ── 플래너 사진 줄이기 ──
-// 1) 긴 변 1600px로 줄이고  2) 종이 배경을 하얗게 정리(그림자·누런 종이·조명 얼룩 제거, 글씨 색은 유지)
-// 3) 약 150KB(문자 200,000자) 이하가 될 때까지 화질 → 크기 순으로 낮춘다.
+// 1) 긴 변 1400px로 줄이고  2) 종이 배경을 하얗게 정리(그림자·누런 종이·조명 얼룩 제거, 글씨 색은 유지)
+// 3) 약 120KB(문자 160,000자) 이하가 될 때까지 화질 → 크기 순으로 낮춘다.
 //    글씨가 읽히도록 긴 변 1000px, 화질 0.45 아래로는 내리지 않는다.
 //    WebP를 만들 수 있는 브라우저(크롬·안드로이드)는 WebP, 아니면(아이폰 사파리) JPEG.
-const PHOTO_TARGET_CHARS = 200000;
-const PHOTO_STEPS = [[1600, .7], [1600, .6], [1400, .6], [1400, .5], [1200, .5], [1000, .45]];
+const PHOTO_TARGET_CHARS = 160000;
+const PHOTO_STEPS = [[1400, .65], [1400, .55], [1200, .55], [1200, .5], [1000, .5], [1000, .45]];
 async function compressPlannerPhoto(file) {
   const img = await loadPhoto(file);
   const fmt = canEncodeWebp() ? 'image/webp' : 'image/jpeg';
@@ -1390,12 +1392,12 @@ function paperLevel(px, w, h) {
   for (let i = 0; i < n; i++) out[i] = a[i];
   return out;
 }
-// 각 화소를 종이 밝기로 나눠 하얗게: 비율 0.9 이상은 흰색, 0.35 이하는 진한 색
+// 각 화소를 종이 밝기로 나눠 하얗게: 비율 0.92 이상은 흰색, 0.12 이하는 검정, 그 사이는 고르게(글씨 색이 원래대로 남도록)
 let _scanLut = null;
 function scanPixels(px, bg) {
   if (!_scanLut) {
     _scanLut = new Uint8ClampedArray(1024);
-    for (let k = 0; k < 1024; k++) { const r = k / 512; const t = Math.min(1, Math.max(0, (r - .35) / .55)); _scanLut[k] = Math.round(Math.pow(t, 1.2) * 255); }
+    for (let k = 0; k < 1024; k++) { const r = k / 512; const t = Math.min(1, Math.max(0, (r - .12) / .8)); _scanLut[k] = Math.round(t * 255); }
   }
   for (let i = 0; i < px.length; i += 4) {
     const b = bg[i] + 1;
