@@ -83,7 +83,7 @@ function ansRenderList() {
   var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
     '<div style="font-size:16px;font-weight:700">빠른답안·해설지</div>' +
     '<button class="btn-sv" onclick="ansOpenForm()">+ 파일 올리기</button></div>' +
-    '<div class="ans-hint">학생 \'결과·답지\' 탭에 제목과 공개 시각이 보이고, 공개 시각이 지나야 열기·받기가 돼요. 공개 전에는 서버가 파일을 내주지 않아요.<br>' +
+    '<div class="ans-hint">학생 \'답지\' 탭에 제목과 공개 시각이 보이고, 공개 시각이 지나야 열기·받기가 돼요. 공개 전에는 서버가 파일을 내주지 않아요.<br>' +
     '저장 사용량 ' + ansSize(used) + ' / 약 1,000MB · 한 파일 24MB까지</div>';
   if (!arr.length) h += '<p class="etbl">아직 올린 파일이 없습니다</p>';
   arr.forEach(function (e) {

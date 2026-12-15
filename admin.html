@@ -383,9 +383,6 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="sb-consult" id="sbClinic" onclick="showClinicMgr()">
         <span class="sb-consult-label">클리닉 관리</span>
       </div>
-      <div class="sb-consult" id="sbGrade" onclick="showGradeMgr()">
-        <span class="sb-consult-label">채점 결과 입력</span>
-      </div>
       <div class="sb-consult" id="sbAns" onclick="showAnsMgr()">
         <span class="sb-consult-label">빠른답안·해설지</span>
       </div>
@@ -1919,7 +1916,6 @@ function renderSidebar(){
   document.getElementById('sbOd4p').className='sb-consult'+(mode==='od4p'?' on':'');
   document.getElementById('sbClinic').className='sb-consult'+(mode==='clinic'?' on':'');
   document.getElementById('sbHwMgr').className='sb-consult'+(mode==='hw'?' on':'');
-  document.getElementById('sbGrade').className='sb-consult'+(mode==='grade'?' on':'');
   document.getElementById('sbAns').className='sb-consult'+(mode==='ans'?' on':'');
   const el=document.getElementById('sList');
   const arr=Object.entries(students).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
@@ -3232,7 +3228,7 @@ function starsHtml(n,absent,late){
 function renderCal(){
   const data=sessions[uid_]||{};
   const recMap={};
-  const recScore=r=>(r.eval!=null?8:0)+(r.prog?4:0)+(r.cli?4:0)+(r.hwC?2:0)+(r.comment?2:0)+(r.prevHw?2:0)+(r.special?1:0)+(r.absent||r.late?1:0);
+  const recScore=r=>(r.eval!=null?8:0)+(r.prog?4:0)+(r.cli?4:0)+(r.tests?3:0)+(r.hwC?2:0)+(r.comment?2:0)+(r.prevHw?2:0)+(r.special?1:0)+(r.absent||r.late?1:0);
   Object.entries(data).forEach(([sid,r])=>{
     if(!r.date)return;
     const prev=recMap[r.date];
@@ -3272,7 +3268,7 @@ function renderCal(){
     if(rec){
       const ev=rec.eval!=null&&rec.eval>=0?rec.eval:null;
       // 평가는 없지만 다른 기록(진도/코멘트/클리닉/숙제내용/특이사항/지난숙제)이 있으면 라벤더색 표시
-      const hasContent=!!(rec.prog||rec.comment||rec.cli||rec.hwC||rec.special||rec.prevHw);
+      const hasContent=!!(rec.prog||rec.comment||rec.cli||rec.hwC||rec.special||rec.prevHw||rec.tests);
       const bg=rec.absent?'#FDEDF4':rec.late?'#ffedd5':ev===5?'#fefce8':ev===4?'#EDF9F4':ev===3?'#F5F2FE':ev===2?'#FEF5EA':ev===1||ev===0?'#fff5f5':(ev===null&&hasContent?'#f3f0ff':'#FBFAFF');
       cell.style.background=bg;
       const pp=rec.prog?rec.prog.slice(0,8)+(rec.prog.length>8?'…':''):'';
@@ -3509,6 +3505,7 @@ function openRM(sid=null,dateStr=null){
       if(prevRec) document.getElementById('rmPrevHw').value = prevRec.hwC;
     }
   }
+  rtFill(sid?(((sessions[uid_]||{})[sid]||{}).tests||null):null);
   document.getElementById('rm').classList.add('open');
   // Load planners for this date
   const rmDate = document.getElementById('rmDate').value;
@@ -3585,8 +3582,10 @@ function closeRM(){document.getElementById('rm').classList.remove('open');}
 async function saveRecord(){
   const date=document.getElementById('rmDate').value;
   if(!date){alert('날짜를 입력하세요');return;}
+  const rt=rtCollect();
+  if(rt.err){alert(rt.err);return;}
   const[y,m]=date.split('-');calYear=parseInt(y);calMonth=parseInt(m)-1;
-  const data={date,num:parseInt(document.getElementById('rmNum').value)||1,prog:document.getElementById('rmProg').value,eval:(()=>{const v=parseInt(document.getElementById('rmEval').value);return v<0?null:v;})(),absent:document.getElementById('rmAbsent').checked,late:document.getElementById('rmLate').checked,prevHw:document.getElementById('rmPrevHw').value,comment:document.getElementById('rmComment').value,special:document.getElementById('rmSpecial').value,hwC:document.getElementById('rmHwC').value,cli:document.getElementById('rmCli').value,note:document.getElementById('rmNote').value,upd:Date.now()};
+  const data={date,num:parseInt(document.getElementById('rmNum').value)||1,prog:document.getElementById('rmProg').value,eval:(()=>{const v=parseInt(document.getElementById('rmEval').value);return v<0?null:v;})(),absent:document.getElementById('rmAbsent').checked,late:document.getElementById('rmLate').checked,prevHw:document.getElementById('rmPrevHw').value,comment:document.getElementById('rmComment').value,special:document.getElementById('rmSpecial').value,hwC:document.getElementById('rmHwC').value,cli:document.getElementById('rmCli').value,note:document.getElementById('rmNote').value,tests:rt.tests,upd:Date.now()};
   const sid=document.getElementById('rmId').value;
   // eval이 null이면 update에서 제외 (Firebase에서 null = 필드 삭제)
   const safeData=Object.fromEntries(Object.entries(data).filter(([,v])=>v!==null&&v!==undefined));
@@ -3832,6 +3831,7 @@ function openBM(cls){
   document.getElementById('bmDate').value = today();
   ['bmProg','bmHwC','bmNote'].forEach(f=>document.getElementById(f).value='');
   document.getElementById('bmNum').value='';
+  bmTestReset();
   // render class chips
   const classes=[...new Set(Object.values(students).map(s=>s.cls||'미지정'))].sort((a,b)=>a.localeCompare(b,'ko'));
   document.getElementById('bmClassChips').innerHTML=classes.map(cl=>
@@ -3850,6 +3850,7 @@ function selectBMClass(cls){
 function updateBMStudentList(cls){
   const stus=Object.values(students).filter(s=>(s.cls||'미지정')===cls);
   document.getElementById('bmStuList').innerHTML=stus.map(s=>`<span class="bm-stu-tag">${s.name||'?'}</span>`).join('');
+  bmTestRender(cls);
 }
 function closeBM(){document.getElementById('bm').classList.remove('open');}
 async function saveBulkHW(){
@@ -3859,6 +3860,9 @@ async function saveBulkHW(){
   const hwC=document.getElementById('bmHwC').value.trim();   // 선택 입력
   const targets=Object.entries(students).filter(([,s])=>(s.cls||'미지정')===bmSelectedClass);
   if(!targets.length){alert('해당 반에 학생이 없습니다');return;}
+  const bt=bmTestCollect();
+  if(bt.err){alert(bt.err);return;}
+  const btN=Object.keys(bt.map).length;
   const btn=document.querySelector('#bm .btn-sv');
   btn.disabled=true;btn.textContent='등록 중...';
   try{
@@ -3878,8 +3882,16 @@ async function saveBulkHW(){
         targetKey = dateRecs[0][0]; // 남길 세션 (이 키에만 update)
         // 나머지 세션의 유의미한 필드를 target에 병합 (field별 set, 전체 update 아님)
         for(const [sesKey,r] of dateRecs.slice(1)){
-          const fields=['prevHw','eval','prog','cli','comment','special','note','absent','late','num'];
+          const fields=['prevHw','eval','prog','cli','comment','special','note','absent','late','num','tests'];
           for(const k of fields){
+            if(k==='tests'&&r.tests&&typeof r.tests==='object'){
+              // 결과는 결과 id별로 합친다 (target에 같은 id가 없을 때만)
+              for(const tk of Object.keys(r.tests)){
+                const tsnap=await db.ref('smSessions/'+stuId+'/'+targetKey+'/tests/'+tk).get();
+                if(tsnap.val()==null) await db.ref('smSessions/'+stuId+'/'+targetKey+'/tests/'+tk).set(r.tests[tk]);
+              }
+              continue;
+            }
             if(r[k]!=null&&r[k]!==''&&r[k]!==false){
               // target에 해당 필드가 없을 때만 복사
               const snapField=await db.ref('smSessions/'+stuId+'/'+targetKey+'/'+k).get();
@@ -3902,6 +3914,7 @@ async function saveBulkHW(){
         if(num) await db.ref('smSessions/'+stuId+'/'+targetKey+'/num').set(num);
         if(bmProg) await db.ref('smSessions/'+stuId+'/'+targetKey+'/prog').set(bmProg);
         if(bmNote) await db.ref('smSessions/'+stuId+'/'+targetKey+'/note').set(bmNote);
+        if(bt.map[stuId]) await db.ref('smSessions/'+stuId+'/'+targetKey+'/tests/'+bt.key).set(bt.map[stuId]);
         await db.ref('smSessions/'+stuId+'/'+targetKey+'/upd').set(Date.now());
       }else{
         // 해당 날짜 세션 없음 → 새로 생성 (최소 필드만)
@@ -3910,10 +3923,11 @@ async function saveBulkHW(){
         if(num) newSes.num=num;
         if(bmProg) newSes.prog=bmProg;
         if(bmNote) newSes.note=bmNote;
+        if(bt.map[stuId]) newSes.tests={[bt.key]:bt.map[stuId]};
         await db.ref('smSessions/'+stuId).push(newSes);
       }
     }));
-    toast(`${bmSelectedClass} 학생 ${targets.length}명 숙제 등록 완료 (기존 기록 유지)`);
+    toast(`${bmSelectedClass} 학생 ${targets.length}명 숙제 등록 완료`+(btN?` · 결과 ${btN}명`:'')+' (기존 기록 유지)');
     closeBM();
   }catch(e){toast('오류: '+e.message);}
   btn.disabled=false;btn.textContent='반 전체 등록';
@@ -4137,7 +4151,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
     <div class="aic-res" id="aicRes"></div>
   </div>
 </div>
-<script src="admin-grades.js"></script>
+<script src="admin-rec-tests.js"></script>
 <script src="admin-answers.js"></script>
 </body>
 </html>

@@ -226,7 +226,6 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
   #dayCard{float:left;width:calc(50% - 8px)}
   #dayCard+.card{float:right;width:calc(50% - 8px)}
   .csec{float:left;clear:left;width:calc(50% - 8px)}
-  #gradeCard{float:right;clear:right;width:calc(50% - 8px)}
   footer{clear:both}
 }
 </style>
@@ -284,10 +283,6 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
         </div>
         <div class="cal-legend"><span><b class="lg-g">A~F</b>숙제</span><span><i class="pl-dot pl-p"></i>계획</span><span><i class="pl-dot pl-d"></i>완료</span><span><i class="late-dot"></i>지각</span><span><i class="memo-dot"></i>전달 메모</span><span><i class="lg-abs"></i>결석</span></div>
       </div>
-    </div>
-    <div class="card" id="gradeCard">
-      <h2 class="card-head">시험·숙제 결과</h2>
-      <div id="gradeList" style="padding:14px 16px 16px"><div class="smg-empty">불러오는 중...</div></div>
     </div>
     <div class="csec">
       <h2>상담 요청</h2>
@@ -422,7 +417,6 @@ function loadStudentData(stuId, stu){
   document.getElementById('hSubj').textContent=stu.subj||'';
   document.getElementById('load').style.display='none';
   document.getElementById('wrap').style.display='block';
-  try{ if(window.smWatchGrades) smWatchGrades(db,sid_,document.getElementById('gradeList')); }catch(e){}
   db.ref('smSessions/'+sid_).on('value',function(s){
     try{
       recData=s.val()||{};
@@ -449,7 +443,7 @@ function escBr(t){return esc(t).replace(/\n/g,'<br>');}
 var GRADE_L={5:'A',4:'B',3:'C',2:'D',1:'E',0:'F'};
 // 별 5칸: 채운 별은 등급색, 빈 별은 옅게
 function starRow(n){return '<i class="pip"></i>'.repeat(n)+'<i class="pip st-off"></i>'.repeat(5-n);}
-function hasRecData(r){return r.eval!=null||r.prog||r.hwC||r.cli||r.comment||r.special||r.absent||r.late||r.prevHw||r.note;}
+function hasRecData(r){return r.eval!=null||r.prog||r.hwC||r.cli||r.comment||r.special||r.absent||r.late||r.prevHw||r.note||(window.smHasTests&&smHasTests(r));}
 // 날짜별 대표 세션: 기록 있는 것 → cli 있는 것 우선 → 최근 수정
 function buildRecMap(){
   const recMap={};
@@ -475,7 +469,7 @@ function renderStats(){
   // 의미 있는 데이터가 있는 세션만 카운트 (recMap과 동일 기준)
   const monthRecs=Object.values(recData).filter(r=>{
     if(!r.date||!r.date.startsWith(monthStr)) return false;
-    return r.eval!=null||r.prog||r.hwC||r.cli||r.comment||r.special||r.absent||r.late||r.prevHw||r.note;
+    return hasRecData(r);
   });
   // 수업 횟수: 달력과 같은 기준(날짜별 대표 기록)으로 그 달 수업한 날을 센다.
   // 예전엔 회차(num) 최댓값을 썼는데, 회차가 달을 넘어 이어지면 그 달 수업보다 크게 나왔다
@@ -612,6 +606,10 @@ function renderDay(){
     [['진도',rec.prog],['지난 숙제',rec.prevHw],['오늘 숙제',rec.hwC],['클리닉',rec.cli],['숙제 피드백',rec.comment,'fb']].forEach(function(r){
       if(has(r[1])) h+=`<div class="dc-row"><span class="dc-k${r[2]?' '+r[2]:''}">${r[0]}</span><span class="dc-v">${escBr(String(r[1]).trim())}</span></div>`;
     });
+    // 시험·숙제 결과: 같은 날 기록이 여럿이어도 모두 모은다
+    var dayTests={};
+    Object.values(recData).forEach(function(x){ if(x&&x.date===ds&&x.tests) Object.assign(dayTests,x.tests); });
+    if(window.smTestsHtml&&Object.keys(dayTests).length) h+=`<div class="dc-row"><span class="dc-k">시험·숙제</span><span class="dc-v">${smTestsHtml(dayTests)}</span></div>`;
     if(has(rec.special)) h+=`<div class="dm-box dm-sp" style="margin-top:10px"><div class="dm-box-lb">특이사항</div>${escBr(rec.special)}</div>`;
   }else{
     h+=`<div class="dc-noclass">${ds>td?'아직 기록이 없는 날이에요':'수업 기록이 없는 날이에요'}</div>`;
