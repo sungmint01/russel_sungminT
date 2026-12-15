@@ -364,7 +364,7 @@ html .smt-ti,html .smt-sc{color:var(--ink)}
 
 /* ── 첫 화면 (main.html) ── */
 html[data-smp="main"] .logo-text,html[data-smp="main"] .mark-name{font-family:'GmarketSans','Pretendard',sans-serif !important}
-html[data-smp="main"] .logo-text{letter-spacing:-2px;background:linear-gradient(120deg,#2A2260 10%,#6A5AE8 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-smp="main"] .logo-text{letter-spacing:-2px;background:linear-gradient(120deg,#2A2260 10%,#6A5AE8 90%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .04em .2em 0;margin-bottom:-.2em;line-height:1.05}
 html[data-smp="main"] .mark{background:linear-gradient(160deg,#8A7BFF,#5443D6);box-shadow:0 4px 10px -4px rgba(84,67,214,.6)}
 html[data-smp="main"] .card-wide{background:var(--surface);box-shadow:var(--sh-card);min-height:196px;overflow:hidden}
 html[data-smp="main"] .card-wide::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:var(--accent)}
