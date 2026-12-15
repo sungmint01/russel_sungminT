@@ -535,7 +535,7 @@ html.preauth #splash{display:flex}
         <div class="plan-cal-dow">일</div><div class="plan-cal-dow">월</div><div class="plan-cal-dow">화</div>
         <div class="plan-cal-dow">수</div><div class="plan-cal-dow">목</div><div class="plan-cal-dow">금</div><div class="plan-cal-dow">토</div>
       </div>
-      <div class="plan-cal-key"><span><i class="plan-cal-dot dot-plan-type"></i>계획</span><span><i class="plan-cal-dot dot-done-type"></i>완료</span><span><i class="plan-cal-dot dot-od4p"></i>OD4P</span></div>
+      <div class="plan-cal-key"><span><i class="plan-cal-dot dot-plan-type"></i>계획</span><span><i class="plan-cal-dot dot-done-type"></i>완료</span></div>
     </div>
   </div>
   <!-- Clinic booking -->
@@ -584,6 +584,7 @@ function today() { return kstDay(STU_DAY_START); }
 // 계획·완료 플래너 칸의 '오늘'도 같은 기준 (예전엔 계획 0시, 완료 4시, 달력 3시로 서로 달랐다)
 function todayForPlan() { return kstDay(STU_DAY_START); }
 function todayForDone() { return kstDay(STU_DAY_START); }
+var SHOW_OD4P = false;   // OD4P를 다시 쓰면 true
 let db, stuId = null, stuData = null, selectedFile = null, sessions = {}, planType = 'plan', plannerData = {}, planYear, planMonth, od4pData = {};
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -690,6 +691,8 @@ function showApp() {
   });
   // 클리닉 신청: 오늘 이후 슬롯만 (키가 날짜로 시작)
   loadClinicBooking();
+  // OD4P는 쓰지 않아 숨김: 불러오지 않으면 달력 점·점수·상세 칸도 나타나지 않는다
+  if (!SHOW_OD4P) return;
   // Load od4p - 오늘 날짜만 로드 (전체 트리 다운로드 방지)
   function loadOd4pForDate(dateStr) {
     db.ref('od4p/' + dateStr).get().then(s => {

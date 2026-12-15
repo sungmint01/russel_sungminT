@@ -373,7 +373,8 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="sb-consult" id="sbPlanner" onclick="showPlannerStatus()">
         <span class="sb-consult-label">플래너 현황</span>
       </div>
-      <div class="sb-consult" id="sbOd4p" onclick="showOd4pStatus()">
+      <!-- OD4P는 쓰지 않아 메뉴만 숨김 (데이터·기능은 그대로) -->
+      <div class="sb-consult" id="sbOd4p" onclick="showOd4pStatus()" style="display:none">
         <span class="sb-consult-label">OD4P 현황/수정</span>
       </div>
       <div class="sb-consult" id="sbHwMgr" onclick="showHwMgr()">
