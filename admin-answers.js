@@ -61,7 +61,7 @@ function showAnsMgr() {
   });
   mode = 'ans'; uid_ = null;
   ansEnsureDom();
-  document.getElementById('ansMgr').style.display = '';
+  if (typeof smShowPanel === 'function') smShowPanel('ansMgr'); else document.getElementById('ansMgr').style.display = '';
   renderSidebar();
   if (!_ansListening) {
     _ansListening = true;
