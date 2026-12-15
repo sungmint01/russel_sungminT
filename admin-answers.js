@@ -56,12 +56,9 @@ function ansEnsureDom() {
 
 function showAnsMgr() {
   if (typeof closeSidebar === 'function') closeSidebar();
-  ['empty', 'detail', 'consultView', 'plannerStatus', 'od4pStatus', 'clinicMgr', 'textbookMgr', 'hwMgr', 'gradeMgr'].forEach(function (id) {
-    var el = document.getElementById(id); if (el) el.style.display = 'none';
-  });
   mode = 'ans'; uid_ = null;
   ansEnsureDom();
-  if (typeof smShowPanel === 'function') smShowPanel('ansMgr'); else document.getElementById('ansMgr').style.display = '';
+  smShowPanel('ansMgr');
   renderSidebar();
   if (!_ansListening) {
     _ansListening = true;

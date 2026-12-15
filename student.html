@@ -139,7 +139,6 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .dc-pl-t{font-size:13px;font-weight:700;color:var(--k)}
 .dc-pl-s{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
 .dc-pl:not(.none) .dc-pl-s{color:var(--k);font-weight:700}
-.dc-pl-hint{font-size:12px;color:var(--faint);margin-top:6px}
 .dc-pl-cm{font-size:12px;color:var(--faint);margin-top:6px}
 .dc-pl-cm:empty{display:none}
 .dc-pl-cm .tl-cmt-h{font-size:12px;margin-bottom:2px}
@@ -150,7 +149,6 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .dc-pl.staged .dc-pl-btn{background:var(--k);color:#fff}
 .tl-wrap.off-today .dc-pl.sel{box-shadow:0 0 0 2px var(--rose-line)}
 .tl-daybar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 4px}
-.tl-daynav{display:flex;align-items:center;gap:4px}
 .tl-dayname{font-size:18px;font-weight:700;color:var(--ink);letter-spacing:-.4px;font-variant-numeric:tabular-nums;margin-top:3px}
 .tl-arrow{border:none;background:var(--panel);font-size:18px;line-height:1;color:var(--accent-ink);width:36px;height:36px;border-radius:12px;
   cursor:pointer;transition:background .2s,transform .2s var(--spring)}
@@ -158,60 +156,18 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tl-arrow:active{transform:scale(.92)}
 .tl-back{display:none;border:1px solid var(--rose-line);background:var(--surface);color:var(--rose);border-radius:99px;
   height:24px;padding:0 10px;font-size:12px;font-weight:700;cursor:pointer}
-.tl{position:relative;padding-left:28px}
-.tl-spine{position:absolute;left:5px;top:22px;bottom:22px;width:2px;border-radius:2px;background:var(--control)}
-.tl-node{position:relative;margin-bottom:10px}
-.tl-dot{position:absolute;left:-28px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--ground);
-  border:2px solid var(--accent-soft);transition:transform .3s var(--spring)}
-.tl-dot.neutral{border-color:var(--control);background:var(--panel)}
-.tl-dot.filled{background:var(--mint-fill);border-color:var(--mint-fill);transform:scale(1.15)}
-.tl-card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 18px;
-  transition:border-color .2s,background .2s,transform .25s var(--spring)}
 #cardPlan,#cardDone,#cardNext{cursor:pointer}
 #cardPlan:active,#cardDone:active,#cardNext:active{transform:scale(.99)}
-.tl-card.sel{background:var(--panel);border-color:var(--accent)}
-.tl-cap{font-size:12px;font-weight:700;color:var(--faint)}
-.tl-card.sel .tl-cap{color:var(--accent-ink)}
-.tl-title{font-size:16px;font-weight:700;color:var(--ink);margin-top:4px;letter-spacing:-.3px}
-.tl-state{font-size:13px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
-.tl-state.ok{color:var(--mint)}
-.tl-state.staged{color:var(--accent-ink);font-weight:700}
-.tl-wrap.off-today .tl-state.staged{color:var(--rose)}
 .tl-act{margin-top:12px}
 .tl-act-lb{font-size:13px;font-weight:700;color:var(--accent-ink);padding:0 2px 8px}
 .tl-cmt{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule);display:none}
 .tl-cmt-h{font-size:12px;font-weight:700;color:var(--mint);margin-bottom:4px}
 .tl-cmt-b{font-size:14px;color:var(--mint-ink);line-height:1.65;white-space:pre-wrap}
-.tl-cmt-wait{font-size:13px;color:var(--faint)}
-.tl-card.yest{background:var(--mint-tint);border-color:var(--mint-line)}
-.tl-card.yest .tl-cap{color:var(--mint)}
-.tl-card.yest .tl-cmt{display:block;border-top-color:var(--mint-line)}
-/* 플래너 칸 구분 (2026-12): 계획=라벤더, 완료=민트, 내일 계획=하늘.
-   왼쪽 색 띠 + 색 이름표 + 점 색을 칸마다 다르게. 선택하면 그 색 바탕. */
-.tl-card.k-plan,.tl-card.k-done,.tl-card.k-next{border-left-width:6px;padding-left:16px}
+/* 플래너 칸 구분 (2026-12): 계획=라벤더, 완료=민트, 내일 계획=하늘. */
 .k-plan{--k:var(--accent-ink);--k-fill:var(--accent-soft);--k-tint:var(--panel);--k-line:#CFC7EE}
 .k-done{--k:var(--mint);--k-fill:var(--mint-fill);--k-tint:var(--mint-tint);--k-line:var(--mint-line)}
 .k-next{--k:var(--sky);--k-fill:var(--sky-fill);--k-tint:var(--sky-tint);--k-line:var(--sky-line)}
-.tl-card.k-plan,.tl-card.k-done,.tl-card.k-next{border-color:var(--k-line);border-left-color:var(--k-fill)}
-.tl-card.k-plan .tl-cap,.tl-card.k-done .tl-cap,.tl-card.k-next .tl-cap{display:inline-flex;align-items:center;gap:6px;
-  background:var(--k-tint);color:var(--k);border-radius:99px;padding:3px 10px;font-size:12px}
-.tl-card.k-plan .tl-title,.tl-card.k-done .tl-title,.tl-card.k-next .tl-title{color:var(--k);font-size:17px}
-.tl-hint{font-size:12px;color:var(--faint);margin-top:2px}
 #cardPlan:hover,#cardDone:hover,#cardNext:hover{border-color:var(--k-fill)}
-.tl-card.k-plan.sel,.tl-card.k-done.sel,.tl-card.k-next.sel{background:var(--k-tint);border-color:var(--k-fill);border-left-color:var(--k)}
-.tl-card.k-plan.sel .tl-cap,.tl-card.k-done.sel .tl-cap,.tl-card.k-next.sel .tl-cap{background:var(--surface);color:var(--k)}
-.tl-dot.k-plan{border-color:var(--accent-soft)}
-.tl-dot.k-done{border-color:var(--mint-fill)}
-.tl-dot.k-next{border-color:var(--sky-fill)}
-.tl-dot.k-plan.filled{background:var(--accent-soft);border-color:var(--accent-soft)}
-.tl-dot.k-done.filled{background:var(--mint-fill);border-color:var(--mint-fill)}
-.tl-dot.k-next.filled{background:var(--sky-fill);border-color:var(--sky-fill)}
-.tl-state.ok{font-weight:700}
-.tl-card.k-done .tl-state.ok{color:var(--mint)}
-.tl-card.k-plan .tl-state.ok{color:var(--accent-ink)}
-.tl-card.k-next .tl-state.ok{color:var(--sky)}
-/* 숙제 칸은 플래너가 아니므로 옅게 */
-.tl-card.k-hw{background:var(--ground);border-style:dashed}
 /* 제출 패널은 고른 칸 색을 따른다 */
 .tl-act.k-plan .tl-act-lb{color:var(--accent-ink)}
 .tl-act.k-done .tl-act-lb{color:var(--mint)}
@@ -241,8 +197,6 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tl-wrap.off-today .tl-dayname{color:var(--rose)}
 .tl-wrap.off-today .tl-arrow{background:var(--rose-tint);color:var(--rose)}
 .tl-wrap.off-today .tl-back{display:inline-block}
-.tl-wrap.off-today .tl-spine{background:var(--rose-line)}
-.tl-wrap.off-today .tl-card.sel{box-shadow:0 0 0 2px var(--rose-line)}
 .tl-wrap.off-today .tl-act .tl-act-lb{color:var(--rose)}
 .tl-wrap.off-today .tl-act .upload-btn:not(:disabled){background:var(--rose)}
 /* 제출한 사진 */
@@ -581,10 +535,8 @@ function kstDay(cutHour) {
   var d = new Date(Date.now() + (9 - (cutHour || 0)) * 3600000);
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 }
+// 계획·완료 플래너 칸과 달력의 '오늘'은 모두 이 기준 하나 (예전엔 계획 0시, 완료 4시, 달력 3시로 서로 달랐다)
 function today() { return kstDay(STU_DAY_START); }
-// 계획·완료 플래너 칸의 '오늘'도 같은 기준 (예전엔 계획 0시, 완료 4시, 달력 3시로 서로 달랐다)
-function todayForPlan() { return kstDay(STU_DAY_START); }
-function todayForDone() { return kstDay(STU_DAY_START); }
 var SHOW_OD4P = false;   // OD4P를 다시 쓰면 true
 let db, stuId = null, stuData = null, selectedFile = null, sessions = {}, planType = 'plan', plannerData = {}, planYear, planMonth, od4pData = {};
 
@@ -597,7 +549,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!firebase.apps.length) firebase.initializeApp(SM_CONFIG);
     db = firebase.database();
   } catch(e) { alert('Firebase 오류: ' + e.message); return; }
-  document.getElementById('planDate').value = todayForPlan();
+  document.getElementById('planDate').value = today();
   renderPlanSlots();
 });
 
@@ -722,7 +674,6 @@ function showApp() {
     });
   }
   // 오늘 + 달력에 보이는 최근 30일 로드
-  const _todayStr = today();
   const _d = new Date();
   for (let i = 0; i < 30; i++) {
     const dd = new Date(_d);
@@ -792,7 +743,7 @@ function addDays(ds, n) {
   d.setDate(d.getDate() + n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-function baseDate() { return _baseDate || todayForPlan(); }
+function baseDate() { return _baseDate || today(); }
 function slotDate(slot) { return slot === 'next' ? addDays(baseDate(), 1) : baseDate(); }
 function slotType(slot) { return slot === 'done' ? 'done' : 'plan'; }
 function planTargetDate() { return slotDate(_selSlot); }
@@ -885,11 +836,11 @@ function renderPlanSlots() {
   // 사진을 고른 뒤 다른 칸이나 날짜로 옮기면 골라둔 사진은 버린다 (엉뚱한 칸에 제출 방지)
   if (_stagedKey && _stagedKey !== planTargetDate() + '|' + planType) clearStaged();
   var base = baseDate();
-  var isToday = (base === todayForPlan());
+  var isToday = (base === today());
   var wrap = document.getElementById('tlWrap');
   document.getElementById('tlDayName').textContent = fmtDay(base);
   var cap = document.getElementById('tlDayCap');
-  if (cap) cap.textContent = isToday ? (kstHour() < STU_DAY_START ? '오늘 · 새벽 4시에 넘어가요' : '오늘') : (base < todayForPlan() ? '지난 날' : '다가올 날');
+  if (cap) cap.textContent = isToday ? (kstHour() < STU_DAY_START ? '오늘 · 새벽 4시에 넘어가요' : '오늘') : (base < today() ? '지난 날' : '다가올 날');
   wrap.className = 'tl-wrap' + (isToday ? '' : ' off-today');
 
   // 다음 날 계획 칸: 오늘 화면에서 밤 9시(한국 시간)부터 새벽 4시까지, 또는 이미 올렸으면
@@ -939,7 +890,7 @@ function renderPlanSlots() {
   renderHeaderStats();
   // 헤더 진행 표시 (오늘 기준)
   (function () {
-    var nd = todayForPlan();
+    var nd = today();
     var a = !!findSubmission(nd, 'plan'), b = !!findSubmission(nd, 'done');
     var ep = document.getElementById('hprogPlan'), ed = document.getElementById('hprogDone');
     if (ep) ep.className = 'hdr-prog-seg' + (a ? ' on' : '');
@@ -971,10 +922,7 @@ function renderPlanSlots() {
     doneBox.style.display = 'none';
     upWrap.style.display = 'block';
   }
-  placeAct();
 }
-// 제출 패널은 플래너 칸 바로 아래에 고정 (학부모 화면과 같은 카드 구성)
-function placeAct() {}
 // 한국 시간 기준 지금 몇 시인지 (0~23)
 function kstHour() {
   try { return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date())) % 24; }
@@ -985,14 +933,14 @@ function nightHours() { var h = kstHour(); return h >= 21 || h < STU_DAY_START; 
 var _nextShown = null, _dayKey = null;
 setInterval(function () {
   if (_nextShown === null || document.hidden) return;
-  var t = todayForPlan();
+  var t = today();
   if (_dayKey !== t) {
     var first = (_dayKey === null);
     _dayKey = t;
     if (!first) { if (_baseDate === t) _baseDate = null; renderPlanSlots(); renderHomework(); if (_planCalYear) renderPlanCal(); return; }
   }
   var base = baseDate();
-  var want = (base === todayForPlan()) && (nightHours() || !!findSubmission(addDays(base, 1), 'plan'));
+  var want = (base === today()) && (nightHours() || !!findSubmission(addDays(base, 1), 'plan'));
   if (want !== _nextShown) renderPlanSlots();
 }, 60000);
 var _stagedKey = null;   // 사진을 고른 칸: '날짜|plan|done'
@@ -1038,7 +986,7 @@ function openPicker() {
 // 하루 앞뒤로 이동 (오늘로 돌아오면 기준 해제)
 function shiftDay(n) {
   var ds = addDays(baseDate(), n);
-  jumpToDate(ds === todayForPlan() ? null : ds);
+  jumpToDate(ds === today() ? null : ds);
 }
 
 function esc(t) {
@@ -1089,7 +1037,7 @@ var _yestPid = null;
 function renderYesterdayNode() {
   var node = document.getElementById('nodeYest');
   if (!node) return;
-  var nat = todayForPlan();
+  var nat = today();
   var yest = addDays(nat, -1);
   var sub = findSubmission(yest, 'done');
   // 오늘 화면에서, 어제 완료 코멘트가 있고, 아직 안 읽었을 때만
@@ -1125,7 +1073,7 @@ function startRedo() { _redo = true; renderPlanSlots(); openPicker(); }   // 버
 var _cbSlots = {}, _cbBooks = {}, _cbBusy = false;
 var CB_DOW = ['일','월','화','수','목','금','토'];
 function loadClinicBooking() {
-  var from = todayForPlan();
+  var from = today();
   db.ref('smClinicSlots').orderByKey().startAt(from).on('value', function (s) { _cbSlots = s.val() || {}; renderClinicBooking(); });
   db.ref('smClinicBookings').orderByKey().startAt(from).on('value', function (s) { _cbBooks = s.val() || {}; renderClinicBooking(); });
 }
@@ -1231,8 +1179,8 @@ async function uploadPlanner() {
   const date = document.getElementById('planDate').value;
   if (!date) { alert('날짜를 선택하세요'); return; }
   const _lab = (planType === 'done' ? '완료' : '계획');
-  const _t = todayForPlan();
-  if (date !== _t && date !== addDays(_t, 1) && date !== todayForDone()) {
+  const _t = today();
+  if (date !== _t && date !== addDays(_t, 1)) {
     if (!confirm(fmtDay(date) + ' ' + _lab + ' 플래너로 제출합니다.\n계속할까요?')) return;
   }
   const _prev = findSubmission(date, planType);
@@ -1511,7 +1459,7 @@ function renderPlanCal() {
       cell.addEventListener('click', function() {
         // 기록이 있으면 상세, 없으면 바로 그날 타임라인으로 이동해 제출
         if (ps.length || hasOd) openPlanDetail(date, ps);
-        else jumpToDate(date === todayForPlan() ? null : date);
+        else jumpToDate(date === today() ? null : date);
       });
       cell.dataset.d = date;
     })(ds, plans, od4pDay2.length > 0);
@@ -1604,7 +1552,6 @@ function closeLightbox() {
   document.body.style.overflow = '';
 }
 
-// today() defined above
 
 // Auto-login if session exists
 const PIC={
