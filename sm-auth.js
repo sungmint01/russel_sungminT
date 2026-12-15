@@ -276,3 +276,63 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     try { return fbAuth().signOut().catch(function () {}); } catch (e) { return Promise.resolve(); }
   };
 })();
+
+/* ── 화면을 안 보면 서버 연결 끊기 (Firebase 무료 요금제 동시 접속 100 한도 대응) ──
+   다른 앱을 보거나 폰을 잠근 채 1분 30초가 지나면 데이터베이스 연결을 끊고, 화면으로 돌아오면 다시 붙인다.
+   - 저장 중인 것이 있으면 끝날 때까지 끊지 않는다(15초마다 다시 확인).
+   - 끊긴 동안 붙어 있던 화면 갱신(.on)은 돌아오면 SDK가 알아서 다시 맞춘다.
+   - 학생(student·textbook_q), 학부모(view), 관리자(admin) 화면에만 적용. */
+(function () {
+  if (!/(?:^|\/)(student|textbook_q|view|admin)\.html$/.test(location.pathname)) return;
+  if (typeof firebase === 'undefined' || !firebase.database) return;
+  var IDLE_MS = window.SM_IDLE_MS || 90 * 1000;
+  var timer = null, offline = false, pending = 0;
+
+  // 저장(set·update·remove·push·transaction)이 끝났는지 센다
+  var R = firebase.database.Reference && firebase.database.Reference.prototype;
+  function track(p) {
+    if (p && typeof p.then === 'function') {
+      pending++;
+      var done = function () { pending = Math.max(0, pending - 1); };
+      p.then(done, done);
+    }
+    return p;
+  }
+  if (R) {
+    ['set', 'update', 'remove', 'setWithPriority', 'setPriority', 'transaction'].forEach(function (m) {
+      var f = R[m];
+      if (typeof f !== 'function') return;
+      R[m] = function () { return track(f.apply(this, arguments)); };
+    });
+    var fp = R.push;
+    if (typeof fp === 'function') R.push = function (v) {
+      var r = fp.apply(this, arguments);
+      if (arguments.length && v !== undefined) track(r);
+      return r;
+    };
+  }
+
+  function db() { try { return firebase.apps.length ? firebase.database() : null; } catch (e) { return null; } }
+  function goOff() {
+    timer = null;
+    if (document.visibilityState !== 'hidden') return;
+    if (pending > 0) { timer = setTimeout(goOff, 15000); return; }
+    var d = db(); if (!d) return;
+    d.goOffline(); offline = true;
+  }
+  function goOn() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!offline) return;
+    offline = false;
+    var d = db(); if (d) d.goOnline();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(goOff, IDLE_MS);
+    } else goOn();
+  });
+  window.addEventListener('pageshow', goOn);
+  window.addEventListener('focus', goOn);
+  window.smConnState = function () { return { offline: offline, pending: pending, waiting: !!timer }; };
+})();
