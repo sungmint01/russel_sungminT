@@ -1306,6 +1306,7 @@ async function uploadPlanner() {
 //    글씨가 읽히도록 긴 변 1000px, 화질 0.45 아래로는 내리지 않는다.
 //    WebP를 만들 수 있는 브라우저(크롬·안드로이드)는 WebP, 아니면(아이폰 사파리) JPEG.
 const PHOTO_TARGET_CHARS = 160000;
+const PHOTO_CLEAN = false;   // true로 바꾸면 배경 하얗게 정리 다시 켜짐
 const PHOTO_STEPS = [[1400, .65], [1400, .55], [1200, .55], [1200, .5], [1000, .5], [1000, .45]];
 async function compressPlannerPhoto(file) {
   const img = await loadPhoto(file);
@@ -1357,6 +1358,7 @@ function drawScanned(img, maxDim) {
   const ctx = c.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, w, h);
+  if (!PHOTO_CLEAN) return c;                // 배경 정리 끔(성민 결정 12/16): 크기 줄이기·압축만
   try {
     // 1/16 크기에서 종이 밝기(배경)를 구해 원래 크기로 부드럽게 늘린다
     const sw = Math.max(8, Math.round(w / 16)), sh = Math.max(8, Math.round(h / 16));
