@@ -585,7 +585,8 @@ async function updateTbBadge() {
   try {
     var asg = (await db.ref('smTbAssign/' + stuId).get()).val();
     if (!asg) return;
-    var tids = Array.isArray(asg) ? asg : [asg];
+    // 배열·문자열·객체(중간이 빈 배열) 모두 처리
+    var tids = (Array.isArray(asg) ? asg : (typeof asg === 'string' ? [asg] : Object.values(asg))).filter(Boolean);
     var pending = 0;
     for (var t = 0; t < tids.length; t++) {
       var tid = tids[t];
@@ -1115,22 +1116,28 @@ function cbBook(id) {
   if (_cbBusy || !sl || !stuId) return;
   if (cbStartTs(sl) <= Date.now()) { alert('이미 시작한 클리닉이에요'); renderClinicBooking(); return; }
   if (!confirm(cbDay(sl) + ' ' + cbTime(sl) + '\n클리닉을 신청할까요?')) return;
+  // 신청 = 내 칸 + 신청 인원 수(smClinicCount)를 한 번에 저장. 정원·본인 칸은 서버 규칙이 확인한다
   _cbBusy = true;
-  // 동시에 마지막 자리를 누르는 경우를 막기 위해 트랜잭션으로 정원 확인
-  db.ref('smClinicBookings/' + id).transaction(function (cur) {
-    cur = cur || {};
-    if (cur[stuId]) return;                           // 이미 신청 → 중단
-    if (Object.keys(cur).length >= sl.cap) return;    // 정원 참 → 중단
-    cur[stuId] = Date.now();
-    return cur;
-  }, function (err, committed, snap) {
-    _cbBusy = false;
-    if (err) { alert('신청하지 못했어요. 잠시 후 다시 시도해 주세요'); return; }
-    if (!committed) {
-      var v = (snap && snap.val()) || {};
-      alert(v[stuId] ? '이미 신청했어요' : '방금 자리가 모두 찼어요');
-    }
-  });
+  cbWrite(id, sl, true, 0);
+}
+// add=true 신청, false 취소. 동시에 누른 사람과 겹치면 인원 수를 다시 읽어 최대 3번 시도
+function cbWrite(id, sl, add, tries) {
+  var done = function (msg) { _cbBusy = false; if (msg) alert(msg); };
+  // 인원 수를 못 읽으면(규칙 게시 전 등) 내 칸만 저장한다
+  var cntP = db.ref('smClinicCount/' + id).get().then(function (sn) { return sn.val(); }, function () { return null; });
+  Promise.all([cntP, db.ref('smClinicBookings/' + id).get()]).then(function (r) {
+    var cnt = (typeof r[0] === 'number') ? r[0] : null, bk = r[1].val() || {};
+    if (add && bk[stuId]) return done('이미 신청했어요');
+    if (!add && !bk[stuId]) return done();
+    if (add && (cnt !== null ? cnt : Object.keys(bk).length) >= sl.cap) { renderClinicBooking(); return done('방금 자리가 모두 찼어요'); }
+    var up = {};
+    up['smClinicBookings/' + id + '/' + stuId] = add ? firebase.database.ServerValue.TIMESTAMP : null;
+    if (cnt !== null) up['smClinicCount/' + id] = cnt + (add ? 1 : -1);
+    return db.ref().update(up).then(function () { done(); }, function () {
+      if (tries < 2) return cbWrite(id, sl, add, tries + 1);
+      done(add ? '신청하지 못했어요. 잠시 후 다시 시도해 주세요' : '취소하지 못했어요. 잠시 후 다시 시도해 주세요');
+    });
+  }).catch(function () { done(add ? '신청하지 못했어요. 잠시 후 다시 시도해 주세요' : '취소하지 못했어요. 잠시 후 다시 시도해 주세요'); });
 }
 function cbCancel(id) {
   var sl = _cbSlots[id];
@@ -1138,9 +1145,7 @@ function cbCancel(id) {
   if (cbStartTs(sl) <= Date.now()) { alert('이미 시작한 클리닉은 취소할 수 없어요'); renderClinicBooking(); return; }
   if (!confirm(cbDay(sl) + ' ' + cbTime(sl) + '\n신청을 취소할까요?')) return;
   _cbBusy = true;
-  db.ref('smClinicBookings/' + id + '/' + stuId).remove()
-    .catch(function () { alert('취소하지 못했어요. 잠시 후 다시 시도해 주세요'); })
-    .then(function () { _cbBusy = false; });
+  cbWrite(id, sl, false, 0);
 }
 
 function onFileSelect(e) {

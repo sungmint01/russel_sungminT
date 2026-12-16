@@ -314,7 +314,7 @@ html.preauth #splash{display:flex}
       </div>
       <div id="fqImgPreview" style="display:none"><img id="fqImgThumb" class="fq-thumb" alt="첨부한 사진"></div>
     </div>
-    <button class="btn-pri" onclick="submitFreeQ()">등록</button>
+    <button class="btn-pri" id="fqSubmitBtn" onclick="submitFreeQ()">등록</button>
   </div>
 </div>
 
@@ -643,9 +643,9 @@ function renderMyQ(tb){
   // 기타 질문도 같은 목록으로
   Object.keys(_freeQAll).forEach(function(id){
     var q=_freeQAll[id]||{};
-    var lb=q.bookName||'사진 질문';
-    if(q.probNum) lb+=' · '+q.probNum+'번';
-    var pg=q.page?q.page+'p':'';
+    var lb=escH(q.bookName||'사진 질문');
+    if(q.probNum) lb+=' · '+escH(q.probNum)+'번';
+    var pg=q.page?escH(q.page)+'p':'';
     if(q.youtubeUrl && isNewVideo(q.ytAt, q.seenAt)) fresh.push({fq:id,lb:lb,pg:pg});
     else if(!q.youtubeUrl) waiting.push({fq:id,lb:lb,pg:pg,img:!!q.hasImage});
   });
@@ -791,9 +791,23 @@ function openYtSheet(num){
   var p=(tb.problems||{})[num]||{};
   if(!p.youtubeUrl) return;
   if(ytLocked(p)){ tqToast('풀이 영상은 '+fmtOpenAt(p.ytOpenAt)+'에 열려요'); return; }
+  // 공개 시각이 있던 영상은 주소가 smTbYt에 따로 있다 (서버가 공개 시각 전에는 막음)
+  if(p.youtubeUrl==='locked'){
+    var _tid=activeTbId;
+    db.ref('smTbYt/'+_tid+'/'+num).get().then(function(sn){
+      var e=sn.val()||{};
+      if(!e.u){ tqToast('영상을 아직 불러올 수 없어요. 잠시 후 다시 눌러 주세요'); return; }
+      if(activeTbId!==_tid) return;
+      showYtSheet(num,p,e.u);
+    }).catch(function(){ tqToast('풀이 영상이 곧 열려요. 잠시 후 다시 눌러 주세요'); });
+    return;
+  }
+  showYtSheet(num,p,p.youtubeUrl);
+}
+function showYtSheet(num,p,url){
+  var tb=tbData[activeTbId]||{};
   ytSheetNum=num;
   markVideoSeen(activeTbId, num);
-  var url=p.youtubeUrl;
   // 주소 모양(youtu.be, watch?v=…&list=…, shorts)과 상관없이 영상 ID로 embed 주소를 만든다
   var _idm=String(url).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
   var embedUrl=_idm?'https://www.youtube.com/embed/'+_idm[1]:url.replace('watch?v=','embed/').replace('youtu.be/','www.youtube.com/embed/');
@@ -861,22 +875,33 @@ function clearFqImg(){
   document.getElementById('fqImgPreview').style.display='none';
   document.getElementById('fqImgClear').style.display='none';
 }
+var _fqBusy=false;
 function submitFreeQ(){
-  if(!currentStuId) return;
+  if(!currentStuId||_fqBusy) return;
   var book=(document.getElementById('fqBook').value||'').trim();
   var page=(document.getElementById('fqPage').value||'').trim();
   var prob=(document.getElementById('fqProb').value||'').trim();
   if(!book&&!page&&!prob&&!_fqImgData){alert('내용을 입력하거나 사진을 첨부해 주세요');return;}
   var ref=db.ref('smFreeQuestions/'+currentStuId).push();
   var data={bookName:book,page:page,probNum:prob,stuName:currentStuName,createdAt:Date.now(),hasImage:!!_fqImgData};
-  ref.set(data).then(function(){
-    if(_fqImgData) db.ref('smFreeQImages/'+currentStuId+'/'+ref.key).set(_fqImgData);
+  var btn=document.getElementById('fqSubmitBtn');
+  _fqBusy=true; if(btn){ btn.disabled=true; btn._t=btn.textContent; btn.textContent='보내는 중...'; }
+  // 사진을 먼저 저장하고, 그다음 질문을 올린다 (사진 없는 '사진 질문'이 생기지 않게)
+  var img=_fqImgData;
+  (img?db.ref('smFreeQImages/'+currentStuId+'/'+ref.key).set(img):Promise.resolve()).then(function(){
+    return ref.set(data);
+  }).then(function(){
+    _fqBusy=false; if(btn){ btn.disabled=false; btn.textContent=btn._t; }
     document.getElementById('fqBook').value='';
     document.getElementById('fqPage').value='';
     document.getElementById('fqProb').value='';
     clearFqImg();
     closeFreeQSheet();
     loadFreeQList();
+  }).catch(function(){
+    _fqBusy=false; if(btn){ btn.disabled=false; btn.textContent=btn._t; }
+    if(img) db.ref('smFreeQImages/'+currentStuId+'/'+ref.key).remove().catch(function(){});
+    alert('질문을 보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요');
   });
 }
 function loadFreeQList(){
@@ -917,7 +942,8 @@ function closeFreeQDetailSheet(e){
 }
 function deleteFreeQFromSheet(){
   if(!_freeQDetailId) return;
-  db.ref('smFreeQuestions/'+currentStuId+'/'+_freeQDetailId).remove().then(function(){
+  var _up={}; _up['smFreeQuestions/'+currentStuId+'/'+_freeQDetailId]=null; _up['smFreeQImages/'+currentStuId+'/'+_freeQDetailId]=null;
+  db.ref().update(_up).then(function(){
     document.getElementById('freeQDetailSheet').classList.remove('open');
     loadFreeQList();
   });

@@ -204,7 +204,8 @@ async function clSave(id) {
       var p = (await db.ref(x.ref.replace(/\/comment$/, '')).get()).val();
       if (!p) { toast('이 플래너는 지워졌어요'); await clMark(id, 'skipped'); return; }
       if (p.comment && String(p.comment).trim() && !confirm('이미 코멘트가 있어요. 이 초안으로 바꿀까요?')) return;
-      await db.ref(x.ref).set(text);
+      // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다
+      await db.ref(x.ref.replace(/\/comment$/, '')).update(String(p.comment || '') !== text ? { comment: text, cRead: null } : { comment: text });
       toast('코멘트를 저장했어요');
     } else return;
     await clMark(id, 'done');

@@ -911,15 +911,52 @@ function showTextbookMgr(){
 
 var tbQuestions={};
 var _tbCollapsed={};
+// ── 공개 전 영상 주소 숨기기 ──
+// 공개 시각(ytOpenAt)이 아직 안 된 영상은 실제 주소를 smTbYt/{교재}/{문제}={u:주소,at:공개시각}에 두고
+// 교재 데이터의 youtubeUrl에는 'locked'만 남긴다. smTbYt는 서버 규칙이 공개 시각 전에는 학생에게 보여 주지 않는다.
+// admin 화면(메모리)에서는 늘 실제 주소를 쓰고, 저장할 때만 ytPut으로 나눠 쓴다.
+var YT_LOCK='locked';
+var tbYt={};
+function ytHidden(p){ return !!(p&&p.youtubeUrl&&p.youtubeUrl!==YT_LOCK&&p.ytOpenAt&&p.ytOpenAt>Date.now()); }
+// 문제 하나의 youtubeUrl·smTbYt 값을 db.ref().update용 객체에 넣는다
+function ytPut(up,tid,key,p){
+  p=p||{};
+  if(p.youtubeUrl===YT_LOCK) return;   // 실제 주소를 모르면 건드리지 않음
+  var base='smTextbooks/'+tid+'/problems/'+key+'/youtubeUrl';
+  if(ytHidden(p)){ up[base]=YT_LOCK; up['smTbYt/'+tid+'/'+key]={u:p.youtubeUrl,at:p.ytOpenAt}; }
+  else{ up[base]=p.youtubeUrl||null; up['smTbYt/'+tid+'/'+key]=null; }
+}
+// 불러온 교재에 실제 주소를 채우고, 공개 시각이 지난 것은 원래 자리로 되돌린다
+function ytMergeAndRelease(){
+  var up={};
+  Object.keys(tbYt).forEach(function(tid){
+    var pr=((tbSets[tid]||{}).problems)||{};
+    Object.keys(tbYt[tid]||{}).forEach(function(k){
+      var e=tbYt[tid][k]||{}, p=pr[k];
+      if(!p){ up['smTbYt/'+tid+'/'+k]=null; return; }        // 문제가 없어진 경우
+      if(p.youtubeUrl===YT_LOCK&&e.u) p.youtubeUrl=e.u;
+      if(!ytHidden(p)) ytPut(up,tid,k,p);
+    });
+  });
+  // 예전 방식(주소가 교재 데이터에 그대로 있는 공개 전 영상)은 숨김으로 옮긴다
+  Object.keys(tbSets).forEach(function(tid){
+    var pr=((tbSets[tid]||{}).problems)||{};
+    Object.keys(pr).forEach(function(k){ if(ytHidden(pr[k])&&!((tbYt[tid]||{})[k])) ytPut(up,tid,k,pr[k]); });
+  });
+  if(Object.keys(up).length) db.ref().update(up).catch(function(){});
+}
 function toggleTbCollapse(tid){_tbCollapsed[tid]=_tbCollapsed[tid]===false;renderTbList();}
 function loadTextbookData(){
   Promise.all([
     db.ref('smTextbooks').once('value'),
     db.ref('smTbQuestions').once('value'),
     db.ref('smStudents').once('value'),
-    db.ref('smFreeQuestions').once('value')
-  ]).then(([ts,qs,ss,fqs])=>{
+    db.ref('smFreeQuestions').once('value'),
+    db.ref('smTbYt').once('value')
+  ]).then(([ts,qs,ss,fqs,yts])=>{
     tbSets=ts.val()||{};
+    tbYt=yts.val()||{};
+    ytMergeAndRelease();
     var rawQ=qs.val()||{};
     var stuMap=ss.val()||{};
     tbQuestions={};
@@ -1221,6 +1258,7 @@ function renderTbAssignList(){
           // 현재 배정된 교재들 (단일 or 배열)
           var cur=assigns[sid]||[];
           if(typeof cur==='string') cur=[cur];
+          else if(!Array.isArray(cur)) cur=Object.values(cur);   // 객체 모양도 처리
           var curSet=new Set(cur);
           return `<div style="background:#FBFAFF;border-radius:12px;padding:10px 12px;margin-bottom:8px">
             <div style="font-size:13px;font-weight:600;margin-bottom:8px">${s.name}</div>
@@ -1246,6 +1284,8 @@ async function toggleTbAssign(stuId,tbId,checked){
   var snap=await db.ref('smTbAssign/'+stuId).get();
   var cur=snap.val()||[];
   if(typeof cur==='string') cur=[cur];
+  else if(!Array.isArray(cur)) cur=Object.values(cur);   // 중간이 빈 배열은 객체로 올 수 있음
+  cur=cur.filter(Boolean);
   if(checked){ if(!cur.includes(tbId)) cur.push(tbId); }
   else { cur=cur.filter(t=>t!==tbId); }
   if(cur.length) await db.ref('smTbAssign/'+stuId).set(cur);
@@ -1340,7 +1380,17 @@ async function saveTb(){
       problems[num]=Object.keys(ep).length?ep:{exists:1};
     });
   }
-  await db.ref('smTextbooks/'+tid).set({title,problems,createdAt:Date.now()});
+  // 공개 전 영상은 주소를 smTbYt로 나눠 저장 (메모리의 problems는 그대로 둔다)
+  var _stored={}, _ytMap={};
+  Object.keys(problems).forEach(function(k){
+    var p=Object.assign({},problems[k]);
+    if(ytHidden(p)){ _ytMap[k]={u:p.youtubeUrl,at:p.ytOpenAt}; p.youtubeUrl=YT_LOCK; }
+    else if(p.youtubeUrl===YT_LOCK&&((tbYt[tid]||{})[k])) _ytMap[k]=tbYt[tid][k];
+    _stored[k]=p;
+  });
+  var _up={}; _up['smTextbooks/'+tid]={title,problems:_stored,createdAt:Date.now()}; _up['smTbYt/'+tid]=Object.keys(_ytMap).length?_ytMap:null;
+  await db.ref().update(_up);
+  tbYt[tid]=_ytMap;
   var movedQ=await migrateTbQuestionKeys(tid,_qKeyMap);
   tbSets[tid]={title,problems,createdAt:Date.now()};
   toast('✅ 교재 저장됨 ('+Object.keys(problems).length+'문제'+(movedQ?', 질문 '+movedQ+'건 이전':'')+')');
@@ -1374,8 +1424,10 @@ async function deleteTb(tid){
   if(!confirm('교재를 삭제할까요? 학생 체크 기록도 모두 삭제됩니다.')) return;
   await Promise.all([
     db.ref('smTextbooks/'+tid).remove(),
-    db.ref('smTbQuestions/'+tid).remove()
+    db.ref('smTbQuestions/'+tid).remove(),
+    db.ref('smTbYt/'+tid).remove()
   ]);
+  delete tbYt[tid];
   delete tbSets[tid];
   renderTbList();
   toast('삭제됨');
@@ -1446,9 +1498,10 @@ async function saveYtLink(){
   var _old=((tbSets[tbId]||{}).problems||{})[probNum]||{};
   var _ytAt = url ? ((_old.youtubeUrl===url&&_old.ytAt)?_old.ytAt:Date.now()) : null;
   var _openAt = localInputToTs(document.getElementById('ytOpenInp').value);
-  await db.ref('smTextbooks/'+tbId+'/problems/'+probNum).update({
-    title:title||'', youtubeUrl:url, ytAt:_ytAt, ytOpenAt:_openAt
-  });
+  var _pb='smTextbooks/'+tbId+'/problems/'+probNum+'/', _up={};
+  _up[_pb+'title']=title||''; _up[_pb+'ytAt']=_ytAt; _up[_pb+'ytOpenAt']=_openAt;
+  ytPut(_up,tbId,probNum,{youtubeUrl:url,ytOpenAt:_openAt});
+  try{ await db.ref().update(_up); }catch(e){ toast('저장 실패: '+e.message); return; }
   if(tbSets[tbId]&&tbSets[tbId].problems&&tbSets[tbId].problems[probNum]){
     var _pp=tbSets[tbId].problems[probNum];
     _pp.title=title; _pp.youtubeUrl=url; _pp.ytAt=_ytAt;
@@ -1537,13 +1590,15 @@ async function saveVideoBulk(){
   if(!tid||!_vbPlan||!_vbPlan.length) return;
   var now=Date.now(), up={};
   var openAt=localInputToTs(document.getElementById('vbOpenInp').value);
+  var _probs=((tbSets[tid]||{}).problems)||{};
   _vbPlan.forEach(function(v){
-    up['problems/'+v.key+'/youtubeUrl']=v.url;
-    up['problems/'+v.key+'/ytAt']=now;
-    up['problems/'+v.key+'/exists']=1;
-    if(openAt) up['problems/'+v.key+'/ytOpenAt']=openAt;
+    var pb='smTextbooks/'+tid+'/problems/'+v.key+'/';
+    up[pb+'ytAt']=now;
+    up[pb+'exists']=1;
+    if(openAt) up[pb+'ytOpenAt']=openAt;
+    ytPut(up,tid,v.key,{youtubeUrl:v.url,ytOpenAt:openAt||(_probs[v.key]||{}).ytOpenAt});
   });
-  try{ await db.ref('smTextbooks/'+tid).update(up); }
+  try{ await db.ref().update(up); }
   catch(e){ toast('저장 실패: '+e.message); return; }
   var tb=tbSets[tid];
   if(tb){ tb.problems=tb.problems||{}; _vbPlan.forEach(function(v){var p=tb.problems[v.key]=tb.problems[v.key]||{};p.youtubeUrl=v.url;p.ytAt=now;if(openAt)p.ytOpenAt=openAt;}); }
@@ -1611,11 +1666,14 @@ async function saveOpenAt(clear){
   if(!keys.length){ toast('번호 범위를 넣어 주세요'); return; }
   var at=clear?null:localInputToTs(document.getElementById('oaAt').value);
   if(!clear&&!at){ toast('공개 시각을 넣어 주세요'); return; }
-  var up={};
-  keys.forEach(function(k){ up['problems/'+k+'/ytOpenAt']=at; });
-  try{ await db.ref('smTextbooks/'+tid).update(up); }
+  var up={}, probs=(tbSets[tid]||{}).problems||{};
+  keys.forEach(function(k){
+    up['smTextbooks/'+tid+'/problems/'+k+'/ytOpenAt']=at;
+    var p=probs[k]||{};
+    if(p.youtubeUrl) ytPut(up,tid,k,{youtubeUrl:p.youtubeUrl,ytOpenAt:at});
+  });
+  try{ await db.ref().update(up); }
   catch(e){ toast('저장 실패: '+e.message); return; }
-  var probs=(tbSets[tid]||{}).problems||{};
   keys.forEach(function(k){ if(!probs[k]) return; if(at) probs[k].ytOpenAt=at; else delete probs[k].ytOpenAt; });
   closeOpenAt(); renderTbList();
   toast(clear?keys.length+'문제 바로 공개로 바꿈':keys.length+'문제 · '+fmtOpenAt(at)+' 공개');
@@ -1803,8 +1861,10 @@ function showApp(){
   // smPlanners: 실시간 구독 제거 (이미지 없는 메타데이터만이라도 필요시만 로드)
   db.ref('smPlanners').get().then(s=>{planners=s.val()||{};});
   cleanOldPlanners();
+  cleanOldFreeQImages();
   cleanOldPdfData();
   cleanOldResults();
+  syncClinicCounts();
 }
 
 
@@ -1868,6 +1928,31 @@ async function cleanOldPdfData(){
   }catch(e){}
 }
 
+// 기타 질문 사진: 30일 지난 사진(사진 보관 30일)과, 질문이 지워진 채 남은 사진을 정리
+async function cleanOldFreeQImages(){
+  try{
+    const limit=Date.now()-30*24*60*60*1000;
+    const fq=(await db.ref('smFreeQuestions').get()).val()||{};
+    const up={};
+    Object.entries(fq).forEach(([sid,qs])=>Object.entries(qs||{}).forEach(([qid,q])=>{
+      if(q&&q.hasImage&&(q.createdAt||0)<limit){ up['smFreeQImages/'+sid+'/'+qid]=null; up['smFreeQuestions/'+sid+'/'+qid+'/hasImage']=false; }
+    }));
+    // 질문 없이 남은 사진: 사진 내용은 받지 않고 키만 받는다(shallow 읽기)
+    const u=firebase.auth().currentUser;
+    if(u){
+      const t=encodeURIComponent(await u.getIdToken());
+      const base=SM_CONFIG.databaseURL+'/smFreeQImages';
+      const top=(await (await fetch(base+'.json?shallow=true&auth='+t)).json())||{};
+      if(top.error) throw new Error(top.error);
+      for(const sid of Object.keys(top)){
+        const ks=(await (await fetch(base+'/'+encodeURIComponent(sid)+'.json?shallow=true&auth='+t)).json())||{};
+        if(ks.error) continue;
+        Object.keys(ks).forEach(qid=>{ if(!(fq[sid]||{})[qid]) up['smFreeQImages/'+sid+'/'+qid]=null; });
+      }
+    }
+    if(Object.keys(up).length) await db.ref().update(up);
+  }catch(e){console.log('기타 질문 사진 정리 오류:',e.message);}
+}
 async function cleanOldPlanners(){
   const limit=Date.now()-30*24*60*60*1000; // 플래너(사진 포함) 보관 30일
   try{
@@ -2166,6 +2251,7 @@ function loadClinicSlots(){
   _cbQ=db.ref('smClinicBookings').orderByKey().startAt(from);
   _csQ.on('value',function(s){csSlots=s.val()||{};renderClinicSlots();});
   _cbQ.on('value',function(s){csBooks=s.val()||{};renderClinicSlots();});
+  syncClinicCounts();
 }
 function csEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // onclick="fn(...)" 안에 넣을 값: 따옴표·태그가 섞여도 깨지지 않게
@@ -2217,7 +2303,8 @@ async function addClinicSlot(){
     var ex=await db.ref('smClinicSlots/'+id).get();
     if(ex.exists()){toast('같은 날짜·시작 시각 슬롯이 이미 있습니다');return;}
     sl.at=Date.now();
-    await db.ref('smClinicSlots/'+id).set(sl);
+    var _up={}; _up['smClinicSlots/'+id]=sl; _up['smClinicCount/'+id]=0;   // 신청 인원 수(학생 신청 때 규칙이 정원 확인에 씀)
+    await db.ref().update(_up);
     document.getElementById('csStart').value='';
     document.getElementById('csEnd').value='';
     toast(csWhen(sl)+' 슬롯을 열었습니다');
@@ -2237,16 +2324,27 @@ function csRemoveBooking(id,sid){
   var sl=csSlots[id]; if(!sl) return;
   var nm=(students[sid]&&students[sid].name)||'이 학생';
   if(!confirm(csWhen(sl)+'\n'+nm+' 신청을 취소합니다.'))return;
-  db.ref('smClinicBookings/'+id+'/'+sid).remove().then(function(){toast(nm+' 신청 취소');}).catch(function(e){toast('실패: '+e.message);});
+  db.ref('smClinicBookings/'+id+'/'+sid).remove().then(function(){toast(nm+' 신청 취소');return syncClinicCounts();}).catch(function(e){toast('실패: '+e.message);});
 }
 function csDeleteSlot(id){
   var sl=csSlots[id]; if(!sl) return;
   var n=Object.keys((csBooks||{})[id]||{}).length;
   if(!confirm(csWhen(sl)+' 슬롯을 삭제합니다.'+(n?'\n신청한 '+n+'명의 신청도 함께 사라집니다.':'')))return;
-  var up={}; up['smClinicSlots/'+id]=null; up['smClinicBookings/'+id]=null;
+  var up={}; up['smClinicSlots/'+id]=null; up['smClinicBookings/'+id]=null; up['smClinicCount/'+id]=null;
   db.ref().update(up).then(function(){toast('슬롯 삭제');}).catch(function(e){toast('실패: '+e.message);});
 }
 
+// 슬롯별 신청 인원 수(smClinicCount)를 실제 신청 목록에 맞춘다.
+// 학생은 신청·취소 때 이 값을 함께 바꾸고, 서버 규칙이 이 값으로 정원을 확인한다. 관리자가 신청을 지운 뒤나 화면을 열 때 맞춘다
+async function syncClinicCounts(){
+  try{
+    const [sl,bk,ct]=await Promise.all([db.ref('smClinicSlots').get(),db.ref('smClinicBookings').get(),db.ref('smClinicCount').get()]);
+    const S=sl.val()||{}, B=bk.val()||{}, C=ct.val()||{}, up={};
+    Object.keys(S).forEach(id=>{ const n=Object.keys(B[id]||{}).length; if(C[id]!==n) up[id]=n; });
+    Object.keys(C).forEach(id=>{ if(!S[id]) up[id]=null; });
+    if(Object.keys(up).length) await db.ref('smClinicCount').update(up);
+  }catch(e){}
+}
 function renderClinicList(){
   var el=document.getElementById('clinicList');
   var arr=Object.entries(clinicSets).sort(function([,a],[,b]){return(b.createdAt||0)-(a.createdAt||0);});
@@ -3010,11 +3108,15 @@ async function openPlannerPreview(stuName, type, items, stuId){
     const btn=document.createElement('button');
     btn.style.cssText='margin-top:8px;background:linear-gradient(135deg,#5a8ae0,#6B5FB8);color:#fff;border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;float:right;font-family:inherit';
     btn.textContent='저장';
-    btn.onclick=(function(taEl,id,nm){return async function(){
+    btn.onclick=(function(taEl,id,nm,pp){return async function(){
       var val=taEl.value.trim();
-      await db.ref('smPlanners/'+stuId+'/'+id+'/comment').set(val);
+      // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다
+      var upd={comment:val};
+      if(val!==(pp.comment||'')) upd.cRead=null;
+      await db.ref('smPlanners/'+stuId+'/'+id).update(upd);
+      pp.comment=val;
       toast(nm+' 코멘트 저장됨');
-    };})(ta,p._pid,stuName);
+    };})(ta,p._pid,stuName,p);
     // 날짜 변경
     const dateRow=document.createElement('div');dateRow.style.cssText='margin-top:10px;display:flex;align-items:center;gap:8px;';
     const dateLbl=document.createElement('span');dateLbl.style.cssText='font-size:11px;font-weight:700;color:#AAA5C8;white-space:nowrap';dateLbl.textContent='날짜';
@@ -3087,12 +3189,12 @@ function consultItemsHtml(sid,stu,ca,pfx){
   pfx=pfx||'';
   return ca.map(([cid,c,node])=>`
         <div class="ci-item ${c.isRead?'':'unread'}" id="ci_${pfx}${sid}_${cid}">
-          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):'학부모 · '+csEsc(c.name||'학부모')}</span><span class="ci-time">${new Date(c.ts||0).toLocaleString('ko-KR')}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
+          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):'학부모 · '+csEsc(c.name||'학부모')}</span><span class="ci-time">${fmtKDT(c.ts)}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
           <div class="ci-body">${csEsc(c.content||'')}</div>
           ${c.reply?`
             <div class="ci-reply">
               <div class="ci-reply-head">
-                <span>선생님 답변 · ${c.replyAt?new Date(c.replyAt).toLocaleString('ko-KR'):''}</span>
+                <span>선생님 답변 · ${c.replyAt?fmtKDT(c.replyAt):''}</span>
               </div>
               ${csEsc(c.reply).replace(/\n/g,'<br>')}
             </div>`:''
@@ -3299,11 +3401,15 @@ async function saveStudent(){
   // 비밀번호는 암호화된 값(해시)만 저장한다. 예전 평문 사본은 저장할 때 지운다
   if(eid){data.parentPw=null;data.studentPw=null;}
   const parentPw=document.getElementById('smParentPw').value.trim();
+  const studentPw=document.getElementById('smStudentPw').value.trim();
+  // 비밀번호 규칙은 비밀번호 바꾸기(Worker)와 같게: 4~40자, 띄어쓰기 없음 (숫자만 써도 됨)
+  const pwBad=pw=>pw&&(pw.length<4||pw.length>40||/\s/.test(pw));
+  if(pwBad(parentPw)){alert('학부모 비밀번호는 띄어쓰기 없이 4~40자로 정해 주세요.');return;}
+  if(pwBad(studentPw)){alert('학생 비밀번호는 띄어쓰기 없이 4~40자로 정해 주세요.');return;}
   if(parentPw){
     const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(parentPw));
     data.parentPwHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
-  const studentPw=document.getElementById('smStudentPw').value.trim();
   if(studentPw){
     const buf2=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(studentPw));
     data.studentPwHash=[...new Uint8Array(buf2)].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -3382,10 +3488,31 @@ async function purgeTbQuestionsForStudent(uid){
   }catch(e){ return 0; }
 }
 
+// 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제 공용).
+// 영상이 등록된 문제의 교재 질문 체크만 기존 방침대로 남긴다(purgeTbQuestionsForStudent).
+const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smGrades'];
+async function purgeStudents(ids){
+  ids=(ids||[]).filter(Boolean);
+  if(!ids.length) return;
+  const up={};
+  const [bk,hw,cl]=await Promise.all([db.ref('smClinicBookings').get(),db.ref('smHwResults').get(),db.ref('smClinicResults').get()]);
+  for(const id of ids){
+    STU_NODES.forEach(n=>{up[n+'/'+id]=null;});
+    // 플래너 사진은 플래너 목록을 새로 읽어서 지운다 (화면에 불러 둔 목록이 비어 있어도 빠지지 않게)
+    const pl=(await db.ref('smPlanners/'+id).get()).val()||{};
+    Object.keys(pl).forEach(pid=>{up['smPlannerImages/'+pid]=null;});
+  }
+  [[bk,'smClinicBookings'],[hw,'smHwResults'],[cl,'smClinicResults']].forEach(([sn,n])=>{
+    const v=sn.val()||{};
+    Object.keys(v).forEach(k=>ids.forEach(id=>{ if(v[k]&&v[k][id]!==undefined) up[n+'/'+k+'/'+id]=null; }));
+  });
+  await db.ref().update(up);
+  await syncClinicCounts();
+  for(const id of ids) await purgeTbQuestionsForStudent(id);
+}
 async function delStudent(){
-  if(!confirm(`${students[uid_]?.name} 학생을 삭제하시겠습니까?\n모든 기록이 삭제됩니다.`))return;
-  await Promise.all([db.ref(`smStudents/${uid_}`).remove(),db.ref(`smSessions/${uid_}`).remove(),db.ref(`smConsultations/${uid_}`).remove(),db.ref(`smStuConsults/${uid_}`).remove(),db.ref(`smGrades/${uid_}`).remove()]);
-  await purgeTbQuestionsForStudent(uid_);
+  if(!confirm(`${students[uid_]?.name} 학생을 삭제하시겠습니까?\n수업 기록, 상담, 플래너·사진, 교재 질문, 기타 질문·사진, 클리닉 신청, 성적이 함께 지워지고 되돌릴 수 없습니다.`))return;
+  try{ await purgeStudents([uid_]); }catch(e){ toast('삭제 실패: '+e.message); return; }
   uid_=null;
   document.getElementById('empty').style.display='';
   document.getElementById('detail').style.display='none';
@@ -3506,7 +3633,7 @@ function loadRmPlanners(date) {
     var badge = p.type==='done'
       ? '<span class="rm-ptype rm-ptype-done">✅ 완료</span>'
       : '<span class="rm-ptype rm-ptype-plan">계획</span>';
-    var t = new Date(p.ts||0).toLocaleTimeString('ko-KR');
+    var t = new Date(p.ts||0).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
     var imgSrc = p.imageData || p.thumbData || p.imageUrl || '';
     var hasFull = !p.imageData && !p.thumbData && !p.imageUrl && !!pid;
     var commentBody = p.comment
@@ -3554,7 +3681,10 @@ function toggleRpcForm(pid) {
 async function saveRmComment(btn, pid) {
   const ta = document.getElementById(`rpct_${pid}`);
   if (!ta) return;
-  await db.ref(`smPlanners/${uid_}/${pid}/comment`).set(ta.value.trim());
+  const val=ta.value.trim(), ref=db.ref(`smPlanners/${uid_}/${pid}`);
+  const old=(await ref.child('comment').get()).val()||'';
+  // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다
+  await ref.update(val!==old?{comment:val,cRead:null}:{comment:val});
   toast('코멘트가 저장되었습니다');
   loadRmPlanners(document.getElementById('rmDate').value);
 }
@@ -3672,22 +3802,18 @@ async function delIdleClass(cls){
   const targets=Object.keys(students).filter(id=>((students[id]||{}).cls||'미지정')===cls);
   if(!targets.length){toast('해당 반에 학생이 없습니다');return;}
   const names=targets.map(id=>students[id].name||'?').join(', ');
-  if(!confirm(`"${cls}" 반 학생 ${targets.length}명(${names})과 모든 기록을 삭제합니다.\n수업 기록, 상담, 플래너, 교재 질문, 기타 질문이 함께 지워지고 되돌릴 수 없습니다.\n삭제할까요?`)) return;
-  const up={};
-  targets.forEach(id=>{
-    ['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smFreeQuestions','smFreeQImages','smGrades'].forEach(n=>{up[n+'/'+id]=null;});
-    Object.keys(planners[id]||{}).forEach(pid=>{up['smPlannerImages/'+pid]=null;});
-  });
-  up['smClassDays/'+clsKey(cls)]=null;
+  if(!confirm(`"${cls}" 반 학생 ${targets.length}명(${names})과 모든 기록을 삭제합니다.\n수업 기록, 상담, 플래너·사진, 교재 질문, 기타 질문·사진, 클리닉 신청, 성적이 함께 지워지고 되돌릴 수 없습니다.\n삭제할까요?`)) return;
   try{
-    await db.ref().update(up);
-    for(const id of targets) await purgeTbQuestionsForStudent(id);
+    await purgeStudents(targets);
+    await db.ref('smClassDays/'+clsKey(cls)).remove();
   }catch(e){toast('삭제 실패: '+e.message);return;}
   if(targets.includes(uid_)){uid_=null;document.getElementById('empty').style.display='';document.getElementById('detail').style.display='none';}
   idleClasses=idleClasses.filter(x=>x.cls!==cls);
   renderSidebar();renderIdleModal();
   toast(`"${cls}" 반을 삭제했습니다`);
 }
+// 상담 시각: 초 없이 '12. 16. 오후 2:05'
+function fmtKDT(ts){ return new Date(ts||0).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}); }
 function cNode(node){return node==='smStuConsults'?'smStuConsults':'smConsultations';}
 async function markRead(sid,cid,node){await db.ref(`${cNode(node)}/${sid}/${cid}/isRead`).set(true);}
 async function delConsult(sid,cid,node){if(!confirm('삭제하시겠습니까?'))return;await db.ref(`${cNode(node)}/${sid}/${cid}`).remove();}
