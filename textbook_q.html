@@ -86,13 +86,19 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .tb-item:active{transform:scale(.99)}
 .tb-name{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.2px}
 .tb-cnt{flex:none;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
+.tb-cnt{display:inline-flex;align-items:center;gap:10px}
+.tb-chev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s}
+.tb-item.on .tb-chev{transform:translateY(2px) rotate(-135deg)}
+.tb-item.on{border-color:var(--accent)}
+.tb-freeq{margin-top:4px}
+.tb-fold-bottom{display:block;width:100%;height:46px;margin-top:14px;border:none;border-radius:12px;background:var(--panel-2);color:var(--accent-ink);font-size:14px;font-weight:700;cursor:pointer}
 
 /* 문제 목록 머리 */
 .prob-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
 .prob-head .card-title{margin-bottom:4px}
 .tb-current{display:inline-flex;align-items:center;gap:8px;border:none;background:none;padding:0;cursor:pointer;
   font-size:14px;font-weight:500;color:var(--muted);text-align:left}
-.tb-toggle{font-size:10px;color:var(--accent-ink);background:var(--panel-2);border-radius:99px;width:22px;height:22px;
+.tb-toggle{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--panel-2);border-radius:99px;min-width:22px;height:26px;padding:0 10px;
   display:inline-flex;align-items:center;justify-content:center;flex:none}
 .q-badge{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--panel-2);
   padding:5px 12px;border-radius:99px;font-variant-numeric:tabular-nums}
@@ -133,8 +139,8 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .sec-t{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.2px}
 .sec-s{font-size:12px;color:var(--faint);margin-top:2px}
 .sec-s b{color:var(--accent-ink);font-weight:700}
-.sec-chev{font-size:12px;color:var(--faint);transition:transform .25s;flex:none}
-.sec-box.open .sec-chev{transform:rotate(180deg);color:var(--accent-ink)}
+.sec-chev{flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:translateY(-2px) rotate(45deg);transition:transform .25s}
+.sec-box.open .sec-chev{transform:translateY(2px) rotate(-135deg);border-color:var(--accent-ink)}
 .sec-body{display:none}
 .sec-box.open .sec-body{display:block}
 .prob-cell{position:relative;min-height:40px;border-radius:10px;background:var(--surface);border:1px solid var(--control);
@@ -262,6 +268,7 @@ html.preauth #splash{display:flex}
     <div class="card">
       <h2 class="card-title">교재 선택</h2>
       <div id="tbSelectList"></div>
+      <button class="myq-add tb-freeq" onclick="openFreeQSheet()">＋ 교재에 없는 문제 질문하기</button>
     </div>
   </div>
 
@@ -271,7 +278,7 @@ html.preauth #splash{display:flex}
       <div class="prob-head">
         <div>
           <h2 class="card-title">문제 목록</h2>
-          <button class="tb-current" onclick="toggleProbBody()"><span id="tbNameDisplay"></span><span id="probCollapseBtn" class="tb-toggle">▲</span></button>
+          <button class="tb-current" onclick="collapseTb()"><span id="tbNameDisplay"></span><span id="probCollapseBtn" class="tb-toggle">접기</span></button>
         </div>
         <div id="qCntBadge" class="q-badge">대기 없음</div>
       </div>
@@ -282,6 +289,7 @@ html.preauth #splash{display:flex}
         </div>
         <div class="myq-card" id="myQCard"></div>
         <div id="probGrid"></div>
+        <button class="tb-fold-bottom" onclick="collapseTb()">교재 목록 접기</button>
       </div>
     </div>
   </div>
@@ -499,9 +507,9 @@ function onTbLoaded(){
   ids.forEach(function(tbId){
     var tb=tbData[tbId];
     var cnt=Object.keys(tb.problems||{}).length;
-    html+='<div class="tb-item" onclick="selectTb(\''+tbId+'\')">'+
+    html+='<div class="tb-item" id="tbi_'+tbId+'" onclick="selectTb(\''+tbId+'\')">'+
       '<div><div class="tb-name">'+tb.title+'</div></div>'+
-      '<div class="tb-cnt">'+cnt+'문제</div></div>';
+      '<div class="tb-cnt">'+cnt+'문제<span class="tb-chev" aria-hidden="true"></span></div></div>';
   });
   document.getElementById('tbSelectList').innerHTML=html;
 }
@@ -516,13 +524,28 @@ function toggleProbBody(){
   if(icon) icon.textContent=hidden?'▲':'▼';
 }
 
-function selectTb(tbId){
+// 교재 접기: 문제 목록을 닫고 교재 선택으로 돌아간다 (펼친 교재를 다시 눌러도 접힘)
+function markTbOn(tbId){
+  document.querySelectorAll('.tb-item').forEach(function(el){ el.classList.toggle('on', !!tbId && el.id==='tbi_'+tbId); });
+}
+function collapseTb(){
   flushPendingQ();
+  var ps=document.getElementById('probSection');
+  if(ps) ps.style.display='none';
+  markTbOn(null);
+  var w=document.getElementById('tbSelectWrap');
+  if(w && w.getBoundingClientRect().top<0) w.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function selectTb(tbId){
+  var _ps=document.getElementById('probSection');
+  if(activeTbId===tbId && _ps && _ps.style.display!=='none'){ collapseTb(); return; }
+  flushPendingQ();
+  markTbOn(tbId);
   activeTbId=tbId;
   var _pb=document.getElementById('probBody');
   if(_pb) _pb.style.display='';
   var _pi=document.getElementById('probCollapseBtn');
-  if(_pi) _pi.textContent='▲';
+  if(_pi) _pi.textContent='접기';
   document.getElementById('noTbMsg').style.display='none';
   document.getElementById('probSection').style.display='block';
   loadFreeQList();
@@ -626,7 +649,7 @@ function renderMyQ(tb){
     if(q.youtubeUrl && isNewVideo(q.ytAt, q.seenAt)) fresh.push({fq:id,lb:lb,pg:pg});
     else if(!q.youtubeUrl) waiting.push({fq:id,lb:lb,pg:pg,img:!!q.hasImage});
   });
-  var addBtn='<button class="myq-add" onclick="openFreeQSheet()">＋ 교재에 없는 문제 질문하기</button>';
+  var addBtn='';   // '교재에 없는 문제 질문하기'는 교재 선택 칸으로 옮김
   if(!fresh.length && !waiting.length){
     host.innerHTML='<div class="myq-cap">내 질문</div><div class="myq-empty">아직 표시한 문제가 없어요. 아래에서 모르는 문제를 눌러 보세요.</div>'+addBtn;
     return;
@@ -660,7 +683,7 @@ function secBox(id,title,sub,inner,open){
   return '<div class="sec-box'+(open?' open':'')+'" id="sec_'+id+'">'+
     '<div class="sec-bar" onclick="toggleSec(\''+id+'\')">'+
       '<div><div class="sec-t">'+title+'</div><div class="sec-s">'+sub+'</div></div>'+
-      '<span class="sec-chev">▼</span>'+
+      '<span class="sec-chev" aria-hidden="true"></span>'+
     '</div>'+
     '<div class="sec-body"><div class="prob-grid">'+inner+'</div></div>'+
   '</div>';

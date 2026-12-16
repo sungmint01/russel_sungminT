@@ -415,3 +415,7 @@ html .tq-toast.act{justify-content:space-between}
 html .tq-toast.act button,html .tq-toast.act a{flex:none;white-space:nowrap}
 html .tq-toast{background:#2D2650 !important;color:#fff !important}
 @media (prefers-color-scheme:dark){html .tq-toast{background:#3A3550 !important;box-shadow:0 10px 30px rgba(0,0,0,.5) !important}}
+/* 교재 선택: 펼친 교재 표시·접기 */
+html .tb-item.on{background:#EFECFF !important;box-shadow:inset 0 0 0 1.5px var(--accent,#5B4BE0)}
+html .tb-item.on .tb-name,html .tb-item.on .tb-cnt{color:var(--accent-ink,#4A3BD0) !important}
+@media (prefers-color-scheme:dark){html .tb-item.on{background:#2E2A4A !important}html .tb-item.on .tb-name,html .tb-item.on .tb-cnt{color:#C9C1FF !important}}
