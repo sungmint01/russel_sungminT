@@ -233,6 +233,10 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .whole:active{transform:scale(.99)}
 .whole-st{font-size:12.5px;font-weight:700;color:var(--muted);margin:-4px 2px 10px}
 .whole-st.ok{color:var(--mint)}.whole-st.fail{color:var(--rose)}.whole-st.run{color:var(--sky)}
+.fold{width:100%;height:40px;border-radius:12px;background:var(--panel);font-size:14px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+.fold:after{content:'▾';font-size:12px;transition:transform .2s}
+.fold.open:after{transform:rotate(180deg)}
+.fold+.stus{margin-top:10px}
 .empty{padding:18px;text-align:center;color:var(--faint);font-size:14px;background:var(--panel);border-radius:14px;line-height:1.6}
 details.more{margin-top:4px}
 details.more summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);padding:12px 4px;list-style:none}
@@ -372,6 +376,7 @@ const LIB={
   jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
 };
 const WD='일월화수목금토';
+const unfold=new Set();   // 학생 이름을 펼친 반 (다시 그려도 유지)
 let students=[], classDays={}, jobs=[], keepDays=7, selDay=0, cur=null, pickFiles=[], pollT=null, _libs=null, busy=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -476,7 +481,12 @@ function clsCard(cls,list){
   return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 결과 '+done:''}</div></div>`+
     `<button class="whole" onclick="openCls(this.dataset.c)" data-c="${esc(cls)}">반 전체 PDF 올리기</button>`+
     (ws?`<div class="whole-st ${ws[0]}">오늘 반 전체: ${esc(ws[1])}</div>`:'')+
-    `<div class="stus">${list.map(s=>stuBtn(s)).join('')}</div></div>`;
+    `<button class="fold${unfold.has(cls)?' open':''}" onclick="toggleCls(this.dataset.c)" data-c="${esc(cls)}">학생 이름 ${unfold.has(cls)?'접기':'보기'} (${list.length}명)</button>`+
+    (unfold.has(cls)?`<div class="stus">${list.map(s=>stuBtn(s)).join('')}</div>`:'')+`</div>`;
+}
+function toggleCls(cls){
+  unfold.has(cls)?unfold.delete(cls):unfold.add(cls);
+  render();
 }
 function render(){
   const q=$('q').value.trim(), m=byCls(), el=$('list');
