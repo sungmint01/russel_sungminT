@@ -776,7 +776,7 @@ function answersEqual(val,correct){
    조교가 스캔을 올리면 → 노트북이 몇 분마다 가져가 채점 → 채점된 PDF를 다시 올린다.
    파일은 로그인 서버(Worker)를 거쳐 KV에 저장된다. 스캔은 노트북이 가져가면 바로 지우고, 채점 PDF는 며칠 뒤 자동 삭제. */
 const SCAN_API=(typeof SM_AUTH_ENDPOINT!=='undefined'?SM_AUTH_ENDPOINT:'')+'/scan';
-const MAX_MB=95;   // Cloudflare 무료 요청 크기 100MB 안쪽
+const MAX_MB=50;   // 서버 한 파일 한도와 같게
 let pickFiles=[], jobTimer=null;
 
 function fillClassSelect(){
@@ -839,7 +839,7 @@ function ago(ts){
 async function loadJobs(){
   try{
     const tok=await idToken();
-    const res=await fetch(SCAN_API+'/list',{headers:{'Authorization':'Bearer '+tok}});
+    const res=await fetch(SCAN_API+'/list',{method:'POST',headers:{'Authorization':'Bearer '+tok}});
     if(res.status===404){$('jobList').innerHTML='<div class="empty">스캔 채점은 준비 중이에요</div>';stopJobPoll();return;}
     const j=await res.json();
     if(j.keepDays) $('keepDays').textContent=j.keepDays;
@@ -860,7 +860,7 @@ async function getFile(id,which,btn){
   const old=btn.textContent;btn.disabled=true;btn.textContent='받는 중…';
   try{
     const tok=await idToken();
-    const res=await fetch(SCAN_API+'/file/'+encodeURIComponent(id)+'/'+which,{headers:{'Authorization':'Bearer '+tok}});
+    const res=await fetch(SCAN_API+'/file/'+encodeURIComponent(id)+'/'+which,{method:'POST',headers:{'Authorization':'Bearer '+tok}});
     if(!res.ok) throw new Error();
     const blob=await res.blob();
     const name=decodeURIComponent(res.headers.get('X-File-Name')||'채점.pdf');
