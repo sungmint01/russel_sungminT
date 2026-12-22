@@ -4,7 +4,10 @@
    - 학생 이름(+반)이 딱 한 명과 맞는 줄만 바로 저장 대상. 아니면 '확인 필요'로 두고 직접 고르게 한다.
    - 같은 날짜·같은 종류·같은 이름의 결과가 이미 있으면 덮어쓰기를 체크한 줄만 바꾼다.
    admin.html의 db, students, mode, uid_, SM_PANELS, smShowPanel, renderSidebar, closeSidebar, toast와
-   sm-grades.js(SM_GRADE_TYPES, smParseWrong)를 쓴다. 양식 파일: result_template.xlsx */
+   sm-grades.js(SM_GRADE_TYPES, smParseWrong)를 쓴다. 양식 파일: result_template.xlsx
+   진단지: '문항 수' 칸이 있는 줄은 원인·잘한 점·약한 점과 함께 smDiag/{학생 id}/{결과 id}에 진단지로도 저장한다.
+     6요소·반 평균은 sm-diag.js(SM_DIAG.computeGroup)로 같은 날·종류·시험·반끼리 묶어 계산한다.
+     시험 결과에는 code(시험 코드)·n(문항 수)·dk(진단지 id)가 더 붙는다. */
 (function () {
   var TYPE_ALIAS = {
     '교재숙제': 'book', '교재': 'book', 'book': 'book',
@@ -20,7 +23,14 @@
     '점수': 'score',
     '만점': 'total', '총점': 'total',
     '틀린번호': 'wrong', '틀린문제': 'wrong', '오답': 'wrong', '오답번호': 'wrong',
-    '미응시': 'absent', '결시': 'absent'
+    '미응시': 'absent', '결시': 'absent',
+    // 진단지용 (있으면 학생별 진단지를 만든다. sm-diag.js)
+    '시험코드': 'code', '코드': 'code',
+    '문항수': 'n', '문항': 'n', '문제수': 'n',
+    '원인': 'causes', '틀린원인': 'causes', '오답원인': 'causes', '원인분류': 'causes',
+    '잘한점': 'good', '강점': 'good',
+    '약한점': 'weak', '보완할점': 'weak', '보완점': 'weak', '약점': 'weak',
+    '난이도': 'diff'
   };
   var ABSENT_YES = ['.', 'o', '○', '●', 'v', '✓', '✔', 'y', 'yes', '예', '미응시', '결시', 'true', '1'];
 
@@ -198,7 +208,7 @@
     for (var r = hi + 1; r < rows.length; r++) {
       var row = rows[r] || [];
       var g = function (k) { return map[k] == null ? '' : row[map[k]]; };
-      var cells = ['date', 'cls', 'name', 'type', 'title', 'score', 'total', 'wrong', 'absent'].map(g);
+      var cells = ['date', 'cls', 'name', 'type', 'title', 'score', 'total', 'wrong', 'absent', 'code', 'n', 'causes', 'good', 'weak'].map(g);
       if (!cells.some(function (c) { return c !== '' && c != null && String(c).trim() !== ''; })) continue;
       var it = { line: r + 1, rawDate: g('date'), cls: String(g('cls') || '').trim(), name: String(g('name') || '').trim(), sid: null };
       var errs = [];
@@ -224,10 +234,44 @@
       var e = { type: it.type, title: it.title };
       if (total !== null) e.total = total;
       if (absent) e.absent = true; else { e.score = score; if (w.text) e.wrong = w.text; }
+      var code = String(g('code') == null ? '' : g('code')).trim().slice(0, 60);
+      if (code) e.code = code;
+      // 진단지: 문항 수가 있으면 만든다
+      var nRaw = parseNum(g('n'));
+      if (nRaw !== null) {
+        if (isNaN(nRaw) || nRaw < 1 || nRaw > 200 || Math.round(nRaw) !== nRaw) { it.err = '문항 수 칸을 확인해 주세요 (1~200)'; out.push(it); continue; }
+        e.n = nRaw;
+        var wl = window.SM_DIAG ? SM_DIAG.expandNums(w.text) : [];
+        var over = wl.filter(function (q) { return q > nRaw; });
+        if (!absent && over.length) { it.err = '틀린 번호 ' + over.join(', ') + '이(가) 문항 수(' + nRaw + ')보다 커요'; out.push(it); continue; }
+        if (!absent && window.SM_DIAG) {
+          it.dg = {
+            n: nRaw, wrongList: wl,
+            causesRaw: String(g('causes') == null ? '' : g('causes')).trim(),
+            good: String(g('good') == null ? '' : g('good')).trim().slice(0, 300),
+            weak: String(g('weak') == null ? '' : g('weak')).trim().slice(0, 300),
+            diff: SM_DIAG.parseDiff(g('diff'))
+          };
+          dgParse(it);
+        }
+      }
       it.entry = e;
       out.push(it);
     }
     return out;
+  }
+
+  // 원인 칸 해석 + 확인할 점 (원인 없는 틀린 문항, 틀린 번호에 없는 원인, 못 읽은 글)
+  function dgParse(it) {
+    var d = it.dg, pc = SM_DIAG.parseCauses(d.causesRaw), map = {};
+    var extra = [];
+    Object.keys(pc.map).forEach(function (q) { if (d.wrongList.indexOf(+q) >= 0) map[q] = pc.map[q]; else extra.push(q); });
+    d.causes = map;
+    d.missing = d.wrongList.filter(function (q) { return !map[q]; });
+    d.warn = [];
+    if (d.missing.length) d.warn.push('원인 없는 틀린 문항: ' + d.missing.join(', '));
+    if (extra.length) d.warn.push('틀린 번호에 없는 원인(무시): ' + extra.join(', '));
+    if (pc.bad.length) d.warn.push('못 읽은 원인: ' + pc.bad.join(', ') + ' (개념·읽기·전략·연산·완주 중 하나로)');
   }
 
   /* ── 학생 맞추기 ── */
@@ -274,6 +318,72 @@
   }
   function dupKey(it) { return it.sid + '|' + it.date + '|' + it.type + '|' + nospace(it.title); }
 
+  /* ── 진단지: 6요소·반 평균 ── */
+  var _diagAll = null; // 이미 저장된 진단지 전체 (불러올 때 한 번 읽음)
+  async function loadDiagAll() {
+    if (_diagAll) return _diagAll;
+    try { var snap = await db.ref('smDiag').get(); _diagAll = snap.val() || {}; }
+    catch (e) { console.error('smDiag read', e); _diagAll = {}; }
+    return _diagAll;
+  }
+  function stuCls(sid) { var s = ((typeof students !== 'undefined' && students) || {})[sid] || {}; return s.cls || '미지정'; }
+  function groupKey(date, type, code, title, cls) { return [date, type, nospace(code || title), nospace(cls)].join('|'); }
+  function itemGk(it) { return groupKey(it.date, it.type, it.entry && it.entry.code, it.title, stuCls(it.sid)); }
+  var _groups = {};
+  function computeDiag() {
+    if (!window.SM_DIAG) return;
+    _groups = {};
+    var inFile = {};
+    _items.forEach(function (it) {
+      it.dgr = null;
+      if (!it.dg || it.err || !it.sid || it.state === 'dupfile') return;
+      var gk = itemGk(it), G = _groups[gk] = _groups[gk] || { members: [], items: [], old: [] };
+      it.dg.hw = SM_DIAG.hwScore(_ses[it.sid], it.date);
+      G.items.push(it);
+      G.members.push({ id: 'f' + _items.indexOf(it), n: it.dg.n, wrong: it.dg.wrongList, causes: it.dg.causes, diff: it.dg.diff, score: it.entry.score, hw: it.dg.hw });
+      inFile[gk + '#' + it.sid] = 1;
+    });
+    // 같은 시험의 이미 저장된 진단지(다른 날 따로 올린 학생 등)도 반 평균에 넣는다
+    Object.keys(_diagAll || {}).forEach(function (sid) {
+      var recs = _diagAll[sid] || {};
+      Object.keys(recs).forEach(function (dk) {
+        var r = recs[dk];
+        if (!r || !r.n) return;
+        var gk = groupKey(r.date, r.type, r.code, r.title, r.cls || stuCls(sid));
+        var G = _groups[gk];
+        if (!G) return;
+        if (inFile[gk + '#' + sid]) { G.old.push({ sid: sid, dk: dk, replaced: true }); return; }
+        G.old.push({ sid: sid, dk: dk, rec: r });
+        G.members.push({ id: 'o' + sid + '/' + dk, n: +r.n, wrong: SM_DIAG.expandNums(r.wrong), causes: r.causes || {}, diff: r.diff || {}, score: r.score, hw: r.six ? r.six.hw : null });
+      });
+    });
+    Object.keys(_groups).forEach(function (gk) {
+      var G = _groups[gk], res = SM_DIAG.computeGroup(G.members);
+      G.res = res;
+      G.stat = { k: res.k, avg: res.avg, six: res.six, rate: res.rate.slice(1).map(function (p) { return Math.round(p * 100); }).join(',') };
+      G.items.forEach(function (it) { it.dgr = { six: res.per['f' + _items.indexOf(it)], stat: G.stat, gk: gk }; });
+    });
+  }
+  function diagRecord(it, dk) {
+    var e = it.entry || {}, d = it.dg || {}, r = it.dgr || {};
+    var rec = {
+      date: it.date, type: it.type, title: it.title, cls: stuCls(it.sid), name: (((typeof students !== 'undefined' && students) || {})[it.sid] || {}).name || it.name,
+      n: d.n, score: e.score, causes: d.causes || {}, six: r.six || {}, stat: r.stat || {}, at: Date.now()
+    };
+    if (e.code) rec.code = e.code;
+    if (e.total != null) rec.total = e.total;
+    if (e.wrong) rec.wrong = e.wrong;
+    if (d.good) rec.good = d.good;
+    if (d.weak) rec.weak = d.weak;
+    if (d.diff && Object.keys(d.diff).length) rec.diff = d.diff;
+    if (dk) rec.dk = dk;
+    return rec;
+  }
+  function sixLine(six) {
+    if (!six) return '';
+    return SM_DIAG.EL.map(function (e) { return e.s + ' ' + (six[e.k] == null ? '–' : six[e.k]); }).join(' · ');
+  }
+
   /* ── 상태 계산 ── */
   var _items = [];
   async function resolveAll() {
@@ -287,6 +397,7 @@
       if (it.sid) need[it.sid] = 1;
     });
     await Promise.all(Object.keys(need).map(function (sid) { return loadSessions(sid); }));
+    if (_items.some(function (it) { return it.dg; })) await loadDiagAll();
     var seen = {};
     _items.forEach(function (it) {
       if (it.err) return;
@@ -298,6 +409,7 @@
       if (it.ex) { it.state = 'exists'; if (it.on == null) it.on = false; }
       else { it.state = 'new'; if (it.on == null) it.on = true; }
     });
+    computeDiag();
   }
 
   /* ── 화면 ── */
@@ -325,7 +437,14 @@
       '.xls-why{font-size:11px;color:#B0497A;margin-top:2px}' +
       '.xls-old{font-size:11px;color:#9A5F1F;margin-top:2px}' +
       '.xls-ow{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#9A5F1F;font-weight:700;cursor:pointer}' +
-      '.xls-done{font-size:13px;color:#2A6352;font-weight:700;margin:10px 0}';
+      '.xls-done{font-size:13px;color:#2A6352;font-weight:700;margin:10px 0}' +
+      '.xls-tbl tr.xs-dg td{background:#FBFAFF;border-bottom:1px solid #EFECF9;padding:6px 6px 9px}' +
+      '.xls-dg{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:6px;align-items:start}' +
+      '.xls-dg label{font-size:10.5px;color:#7B76A8;font-weight:700;display:block;margin-bottom:2px}' +
+      '.xls-dg input{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;padding:5px 7px;border:1.5px solid #E5E0F7;border-radius:8px;background:#fff}' +
+      '.xls-six{font-size:11.5px;color:#5B4FA8;margin-top:5px}' +
+      '.xls-warn{font-size:11px;color:#B0497A;margin-top:3px}' +
+      '.xls-pv{border:1.5px solid #D9D3F0;background:#fff;color:#5B4FA8;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-top:15px;font-family:inherit}';
     document.head.appendChild(st);
     var ans = document.getElementById('ansMgr');
     var panel = document.createElement('div');
@@ -379,6 +498,7 @@
     if (!el) return;
     var h = '<div style="font-size:16px;font-weight:700;margin-bottom:12px">결과 엑셀 불러오기</div>' +
       '<div class="xls-hint">양식에 날짜·반·학생 이름·종류·이름·범위·점수·만점·틀린 번호를 적어 올리면, 그 날짜 수업 기록의 <b>시험·숙제 결과</b>로 들어가요. 그날 기록이 없으면 새로 만들어요. 미응시는 점수 칸에 <b>.</b> 만 적으면 돼요.<br>' +
+      '<b>문항 수</b>까지 적힌 줄은 <b>진단지</b>도 만들어요. 원인(예: 7:연산, 12:읽기)·잘한 점·약한 점을 아래에서 고친 뒤 저장하면 학생·학부모 화면에 진단지가 보여요.<br>' +
       '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요.</div>' +
       '<div class="xls-bar"><a class="xls-dl" href="result_template.xlsx" download="채점결과_입력양식.xlsx">양식 받기</a>' +
       '<input class="xls-file" id="xlsFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"' + (_busy ? ' disabled' : '') + '></div>';
@@ -408,6 +528,7 @@
           '<td>' + it.line + '</td><td>' + esc(it.date || it.rawDate || '') + '</td><td>' + who + '</td>' +
           '<td>' + esc(it.type ? T()[it.type] : '') + '</td><td>' + esc(it.title || '') + '</td>' +
           '<td>' + scoreText(it.entry) + '</td><td>' + esc(it.entry && it.entry.wrong ? it.entry.wrong : '') + '</td></tr>';
+        if (it.dg && !it.err) h += dgRow(it, i);
       });
       h += '</tbody></table></div>';
     }
@@ -415,6 +536,33 @@
     var f = document.getElementById('xlsFile');
     if (f) f.onchange = function () { if (f.files && f.files[0]) xlsLoad(f.files[0]); };
   }
+
+  // 진단지 줄: 원인·잘한 점·약한 점 고치기 + 6요소 + 미리보기
+  function dgRow(it, i) {
+    var d = it.dg, r = it.dgr;
+    var causeVal = d.causesRaw;
+    var info = r ? '<div class="xls-six">6요소 ' + esc(sixLine(r.six)) + (r.stat && r.stat.avg != null ? ' · 반 평균 ' + esc(r.stat.avg) + '점(' + esc(r.stat.k) + '명)' : '') + '</div>'
+      : (it.sid ? '' : '<div class="xls-warn">학생을 고르면 6요소를 계산해요</div>');
+    var warn = (d.warn || []).map(function (w) { return '<div class="xls-warn">' + esc(w) + '</div>'; }).join('');
+    return '<tr class="xs-dg"><td></td><td colspan="8"><div class="xls-dg">' +
+      '<div><label>원인 (틀린 ' + (d.wrongList.length ? esc(d.wrongList.join(', ')) : '없음') + ')</label><input value="' + esc(causeVal) + '" placeholder="7:연산, 12:읽기" onchange="xlsDg(' + i + ',\'causes\',this.value)"></div>' +
+      '<div><label>잘한 점</label><input value="' + esc(d.good) + '" maxlength="300" onchange="xlsDg(' + i + ',\'good\',this.value)"></div>' +
+      '<div><label>약한 점</label><input value="' + esc(d.weak) + '" maxlength="300" onchange="xlsDg(' + i + ',\'weak\',this.value)"></div>' +
+      '<div><button class="xls-pv" onclick="xlsDgView(' + i + ')"' + (r ? '' : ' disabled') + '>진단지 보기</button></div>' +
+      '</div>' + info + warn + '</td></tr>';
+  }
+  window.xlsDg = function (i, field, val) {
+    var it = _items[i];
+    if (!it || !it.dg) return;
+    val = String(val || '').trim();
+    if (field === 'causes') { it.dg.causesRaw = val; dgParse(it); computeDiag(); render(); }
+    else if (field === 'good' || field === 'weak') it.dg[field] = val.slice(0, 300);
+  };
+  window.xlsDgView = function (i) {
+    var it = _items[i];
+    if (!it || !it.dgr || !window.SM_DIAG) return;
+    SM_DIAG.show(diagRecord(it));
+  };
 
   async function xlsLoad(file) {
     _msg = '';
@@ -424,7 +572,7 @@
       var rows = /\.csv$/i.test(file.name) ? readCsv(decodeText(buf)) : await readXlsx(buf);
       _items = parseRows(rows);
       _fileName = file.name;
-      _ses = {};
+      _ses = {}; _diagAll = null;
       if (!_items.length) { toast('적힌 결과가 없어요'); render(); return; }
       await resolveAll();
     } catch (e) {
@@ -443,7 +591,7 @@
     await resolveAll();
     render();
   };
-  window.xlsClear = function () { _items = []; _fileName = ''; _msg = ''; _ses = {}; render(); };
+  window.xlsClear = function () { _items = []; _fileName = ''; _msg = ''; _ses = {}; _diagAll = null; _groups = {}; render(); };
 
   // 기록이 여러 개인 날짜: 반 일괄 등록과 같은 기준으로 내용이 가장 많은 기록에 넣는다
   function pickRecord(sesMap, date) {
@@ -473,6 +621,8 @@
           if (placed[k]) { // 같은 파일 안의 같은 결과: 앞 줄 자리에 덮어씀
             var p = placed[k];
             if (p.at) e.at = p.at;
+            if (it.dgr) e.dk = p.key; else delete e.dk;
+            it.dkey = it.dgr ? p.key : null;
             if (newRecs[p.rid]) newRecs[p.rid].tests[p.key] = e; else up[p.rid + '/tests/' + p.key] = e;
             it.result = '저장'; return;
           }
@@ -480,6 +630,8 @@
           if (ex && !it.ex) { it.result = '건너뜀'; return; } // 미리보기 뒤에 같은 결과가 생김
           if (ex) {
             if (ex.t.at) e.at = ex.t.at;
+            if (it.dgr) { e.dk = ex.key; it.dkey = ex.key; }
+            else if (ex.t.dk) e.dk = ex.t.dk; // 진단지 없이 덮어써도 이전 진단지 연결은 남김
             up[ex.rid + '/tests/' + ex.key] = e; touched[ex.rid] = 1;
             placed[k] = { rid: ex.rid, key: ex.key, at: e.at };
             it.result = '덮어씀'; return;
@@ -492,6 +644,7 @@
           }
           recOf[it.date] = rid;
           var key = newKey(n);
+          if (it.dgr) { e.dk = key; it.dkey = key; }
           if (newRecs[rid]) newRecs[rid].tests[key] = e;
           else { up[rid + '/tests/' + key] = e; touched[rid] = 1; }
           placed[k] = { rid: rid, key: key, at: e.at };
@@ -500,23 +653,58 @@
         Object.keys(touched).forEach(function (rid) { up[rid + '/upd'] = Date.now(); });
         Object.keys(newRecs).forEach(function (rid) { up[rid] = newRecs[rid]; });
         if (Object.keys(up).length) await db.ref('smSessions/' + sid).update(up);
+        list.forEach(function (it) { if (it.dkey && (it.result === '저장' || it.result === '덮어씀')) it.dgOk = true; });
       } catch (err) {
         list.forEach(function (it) { if (it.result !== '건너뜀') it.result = '실패'; });
         console.error('xls save', sid, err);
       }
     }));
+    var dgN = await saveDiag(todo);
     var c = { '저장': 0, '덮어씀': 0, '건너뜀': 0, '실패': 0 };
     todo.forEach(function (it) { if (c[it.result] != null) c[it.result]++; });
     _busy = false;
     _msg = '저장 ' + c['저장'] + '줄' + (c['덮어씀'] ? ' · 덮어씀 ' + c['덮어씀'] + '줄' : '') + (created && !c['실패'] ? ' · 새 수업 기록 ' + created + '개' : '') +
-      (c['건너뜀'] ? ' · 건너뜀 ' + c['건너뜀'] + '줄 (그사이 같은 결과가 생김)' : '') + (c['실패'] ? ' · 실패 ' + c['실패'] + '줄 (다시 시도해 주세요)' : '');
+      (c['건너뜀'] ? ' · 건너뜀 ' + c['건너뜀'] + '줄 (그사이 같은 결과가 생김)' : '') + (c['실패'] ? ' · 실패 ' + c['실패'] + '줄 (다시 시도해 주세요)' : '') +
+      (dgN.ok ? ' · 진단지 ' + dgN.ok + '명' : '') + (dgN.fail ? ' · 진단지 저장 실패 (다시 저장해 주세요)' : '');
     toast(_msg);
     // 저장한 내용 기준으로 상태를 다시 계산 (방금 넣은 줄은 '이미 있음'으로 바뀜)
-    _ses = {};
-    _items.forEach(function (it) { it.on = null; });
+    _ses = {}; _diagAll = null;
+    _items.forEach(function (it) { it.on = null; it.dkey = null; it.dgOk = false; });
     await resolveAll();
     render();
   };
+
+  // 진단지 저장: 이번에 저장한 학생은 진단지 전체, 같은 시험의 다른 학생은 6요소·반 평균만 새 값으로
+  async function saveDiag(todo) {
+    var saved = todo.filter(function (it) { return it.dgOk && it.dgr; });
+    if (!saved.length || !window.SM_DIAG) return { ok: 0, fail: 0 };
+    computeDiag(); // 저장 직전 값으로 다시 계산
+    var up = {}, mine = {};
+    saved.forEach(function (it) {
+      up['smDiag/' + it.sid + '/' + it.dkey] = diagRecord(it, it.dkey);
+      mine[it.sid + '/' + it.dkey] = 1;
+    });
+    var gks = {};
+    saved.forEach(function (it) { if (it.dgr) gks[it.dgr.gk] = 1; });
+    Object.keys(gks).forEach(function (gk) {
+      var G = _groups[gk];
+      if (!G) return;
+      G.old.forEach(function (o) {
+        var path = 'smDiag/' + o.sid + '/' + o.dk;
+        if (mine[o.sid + '/' + o.dk]) return;
+        if (o.replaced) {
+          // 같은 학생·같은 시험을 이번 파일로 다시 저장했으면 예전 진단지는 지운다
+          var savedNow = saved.some(function (it) { return it.sid === o.sid && it.dgr.gk === gk; });
+          if (savedNow) up[path] = null;
+          return;
+        }
+        up[path + '/six'] = G.res.per['o' + o.sid + '/' + o.dk];
+        up[path + '/stat'] = G.stat;
+      });
+    });
+    try { await db.ref().update(up); return { ok: saved.length, fail: 0 }; }
+    catch (e) { console.error('smDiag save', e); return { ok: 0, fail: saved.length }; }
+  }
 
   // 사이드바 메뉴 켜짐 표시
   if (typeof renderSidebar === 'function') {
@@ -531,5 +719,5 @@
   addSidebarItem();
 
   // 시험용
-  window.__xlsImport = { readXlsx: readXlsx, readCsv: readCsv, decodeText: decodeText, parseRows: parseRows, parseDate: parseDate, matchStudent: matchStudent, findExisting: findExisting, items: function () { return _items; }, load: xlsLoad };
+  window.__xlsImport = { groups: function () { return _groups; }, diagRecord: diagRecord, readXlsx: readXlsx, readCsv: readCsv, decodeText: decodeText, parseRows: parseRows, parseDate: parseDate, matchStudent: matchStudent, findExisting: findExisting, items: function () { return _items; }, load: xlsLoad };
 })();

@@ -1,5 +1,6 @@
 /* sm-grades.js — 수업 기록(smSessions)에 같이 저장한 시험·숙제 결과를 보여 주는 공용 함수.
-   데이터: smSessions/{학생 id}/{기록 id}/tests/{결과 id} = { type, title, total, score, wrong, absent, at }
+   데이터: smSessions/{학생 id}/{기록 id}/tests/{결과 id} = { type, title, total, score, wrong, absent, at, code, n, dk }
+   dk가 있으면 smDiag/{학생 id}/{dk}에 진단지가 있다 (sm-diag.js)
    type: cumul(누적테스트) · print(숙제프린트) · book(교재 숙제)
    admin.html(입력), student.html(학습 현황), view.html(학부모 그날 기록)에서 쓴다. */
 (function () {
@@ -49,8 +50,10 @@
       var sc = g.absent ? '<span class="smt-sc abs">미응시</span>'
         : score !== null ? '<span class="smt-sc">' + esc(score) + (total ? '<small> / ' + esc(total) + '</small>' : '') + '</span>' : '';
       var wrong = (!g.absent && g.wrong && String(g.wrong).trim()) ? '<div class="smt-w">틀린 문제: ' + esc(String(g.wrong).trim()) + '</div>' : '';
+      // 진단지가 있는 결과(엑셀로 원인까지 불러온 쪽지시험)는 '진단지 보기' 단추 (sm-diag.js)
+      var diag = (!g.absent && g.dk && window.smDiagBtn) ? window.smDiagBtn(g.dk) : '';
       return '<div class="smt-i"><div class="smt-top"><span class="smt-ty smt-t-' + type + '">' + TYPES[type] + '</span>' +
-        '<span class="smt-ti">' + esc(g.title || '') + '</span>' + sc + '</div>' + wrong + '</div>';
+        '<span class="smt-ti">' + esc(g.title || '') + '</span>' + sc + '</div>' + wrong + diag + '</div>';
     }).join('') + '</div>';
   };
 
