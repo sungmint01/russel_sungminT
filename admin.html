@@ -3491,7 +3491,7 @@ async function purgeTbQuestionsForStudent(uid){
 
 // 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제 공용).
 // 영상이 등록된 문제의 교재 질문 체크만 기존 방침대로 남긴다(purgeTbQuestionsForStudent).
-const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smGrades'];
+const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smGrades','smDiag'];
 async function purgeStudents(ids){
   ids=(ids||[]).filter(Boolean);
   if(!ids.length) return;
