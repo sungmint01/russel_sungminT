@@ -7,7 +7,7 @@
    sm-auth.js의 smWorkerJson·smWorkerFetch를 그대로 쓴다. admin.html에는 이 파일을 불러오는 줄만 있다. */
 var _scJobs = null, _scBusy = false, _scErr = '', _scKeep = 7;
 
-var SC_ST = { uploaded: '처리 기다림', grading: '채점 중', done: '끝남', failed: '다시 필요', check: '정오 확인 전', regrade: '다시 채점 중' };
+var SC_ST = { uploaded: '처리 기다림', grading: '채점 중', done: '채점완료', failed: '다시 필요', check: '정오 확인 전', regrade: '다시 채점 중' };
 
 function scEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function scWhen(ms) { if (!ms) return ''; var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -87,7 +87,7 @@ function scRow(x) {
   if (x.hasXlsx) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'xlsx\',this)">엑셀</button>');
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
-    '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '끝남 ' + scWhen(x.doneAt) : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? x.splitN + '명에게 나눔' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체에서 나눔' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교 확인 후 엑셀 받기)' : '', x.taEdit ? '조교가 정오 고침' : ''].filter(Boolean).join(' · ')) +
+    '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? x.splitN + '명에게 나눔' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체에서 나눔' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교 확인 후 엑셀 받기)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
     (x.msg ? ' · ' + scEsc(x.msg) : '') + '</div></div>' +
     '<span class="scv-pill ' + scEsc(x.status) + '">' + scEsc(SC_ST[x.status] || x.status) + '</span>' +
     '<div class="scv-acts">' + acts.join('') + '</div></div>';

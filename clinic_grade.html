@@ -262,6 +262,8 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .mk-msg{font-size:12.5px;color:var(--rose);font-weight:700;margin:-4px 0 10px}
 .mk-new{background:var(--panel);border-radius:14px;padding:12px;margin-bottom:14px}
 .mk-new .hint{margin-bottom:10px}
+.mk-peers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:10px}
+.mk-peers button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 10px;font-size:12px;color:var(--ink);cursor:pointer}
 .mk-row{display:flex;flex-wrap:wrap;gap:6px}
 .mk-row select,.mk-row input{height:40px;border:1.5px solid var(--border);border-radius:10px;padding:0 10px;background:var(--surface);font-size:14px;outline:none}
 .mk-row input[type=number]{width:84px}
@@ -494,12 +496,13 @@ function byCls(){
   Object.values(m).forEach(a=>a.sort((x,y)=>x.name.localeCompare(y.name,'ko')));
   return m;
 }
-const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','결과 있음'],failed:['fail','다시 필요'],check:['fail','정오 확인'],regrade:['run','다시 만드는 중']};
+const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','채점완료'],failed:['fail','다시 필요'],check:['fail','정오 확인'],regrade:['run','다시 만드는 중']};
 // 학생 이름 아래 상태: 오늘 올린 것 중 가장 최근
 function stuState(sid){
   const t0=dayStart();
   const j=jobs.filter(x=>x.sid===sid&&x.upAt>=t0).sort((a,b)=>b.upAt-a.upAt)[0];
   if(!j) return {c:'',t:''};
+  if(j.status==='regrade'&&j.retry) return {c:'run',t:'채점 중'};
   const s=ST[j.status]||ST.uploaded;
   return {c:s[0],t:s[1]};
 }
@@ -522,7 +525,7 @@ function wholeState(cls){
 function clsCard(cls,list){
   const done=list.filter(s=>stuState(s.id).c==='ok').length, ws=wholeState(cls);
   const chk=list.filter(s=>needMarks(s.id));
-  return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 결과 '+done:''}</div></div>`+
+  return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 채점완료 '+done:''}</div></div>`+
     `<div class="acts"><button class="whole" onclick="openCls(this.dataset.c)" data-c="${esc(cls)}">반 전체 PDF 올리기</button>`+
     `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠답·해설</button></div>`+
     (ws?`<div class="whole-st ${ws[0]}">오늘 반 전체: ${esc(ws[1])}</div>`:'')+
@@ -712,7 +715,7 @@ function renderJobs(){
   const mine=jobs.filter(x=>x.sid===cur.id).sort((a,b)=>b.upAt-a.upAt);
   syncMarks(mine);
   $('jobList').innerHTML=mine.length?mine.map(x=>{
-    const s=ST[x.status]||ST.uploaded;
+    const s=x.status==='regrade'&&x.retry?['run','채점 중']:(ST[x.status]||ST.uploaded);
     const meta=[fmtTime(x.upAt)+' 올림',x.parent?'반 전체에서 나눔':'',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
     const right=x.status==='done'&&x.hasPdf
       ?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">결과 받기</button>`
@@ -720,8 +723,8 @@ function renderJobs(){
       :`<span class="pill ${s[0]==='ok'?'up':s[0]}">${s[1]}${x.status==='grading'||x.status==='uploaded'||x.status==='regrade'?'<span class="dots"><i></i><i></i><i></i></span>':''}</span>`;
     const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 위 정오표에 직접 적거나 다시 올려 주세요'
       :x.status==='check'?(x.unsure?'애매한 문항 '+x.unsure+'개 · O나 X로 골라 주세요':(x.msg||'다시 채점하지 못했어요')+' · 정오를 확인하고 다시 맡겨 주세요')
-      :x.status==='regrade'?'고친 정오 저장함 · 노트북이 결과 PDF를 새로 만드는 중 (5분 안)'
-      :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':(x.status==='done'&&x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':'')+'정오 고치기는 위 칸에서':''));
+      :x.status==='regrade'?(x.retry?'같은 반 학생들 시험으로 골라 다시 채점하는 중 (5분 안)':'고친 정오 저장함 · 노트북이 결과 PDF를 새로 만드는 중 (5분 안)')
+      :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':(x.status==='done'&&x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':x.guess?'시험 이름을 못 읽어 같은 반 학생들 시험으로 골라 채점함 · ':'')+'정오 고치기는 위 칸에서':''));
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'시험지')}</div><div class="job-m">${esc(meta)}${sub?'<br>'+esc(sub):''}</div></div>${right}</div>`;
   }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>';
 }
@@ -768,8 +771,9 @@ async function pickMarks(id,scroll){
   try{
     const j=await smWorkerJson('/scan/mget/'+id);
     if(!mk||mk.id!==id) return;
-    mk={id,status:j.status,tests:j.tests||[],dirty:false,taEdit:j.taEdit,manual:!!j.manual};
+    mk={id,status:j.status,tests:j.tests||[],dirty:false,taEdit:j.taEdit,manual:!!j.manual,peers:j.peers||[]};
     mk.tests.forEach(t=>(t.items||[]).forEach(x=>{x.orig=x.mark;}));
+    if(mk.manual&&mk.status==='failed'&&!mk.tests.length) peerFill();
     if(mk.manual&&mk.status==='failed') ansTitles();
   }catch(e){ if(mk&&mk.id===id){mk.load=false;$('mkBody').innerHTML='<div class="empty">'+esc(e.message||'정오를 못 불러왔어요')+'</div>';} return; }
   renderMarks();
@@ -795,7 +799,9 @@ function renderMarks(){
   if(mk.status==='regrade'&&!mk.dirty) h+='<div class="hint" style="margin-bottom:10px">고친 정오는 저장됐어요. 노트북이 다음 차례(5분 안)에 결과 PDF를 새로 만들면 아래에 결과 받기가 생겨요. 그 전에 또 고쳐도 돼요.</div>';
   else if(job.msg&&(mk.status==='check'||mk.status==='failed')) h+='<div class="mk-msg">노트북: '+esc(job.msg)+'</div>';
   if(make){
-    h+=`<div class="mk-new"><div class="hint">노트북이 이 시험지 정오를 못 매겼어요. 시험 이름과 문항 수를 넣고 O·X를 고르면 노트북이 그걸로 결과를 만들어요. 다시 올려도 돼요.</div>
+    const pf=mk.tests.some(t=>t.peer), pl=(mk.peers||[]).filter(p=>!mk.tests.some(t=>t.kind===p.kind&&t.title===p.title));
+    h+=`<div class="mk-new"><div class="hint">${pf?'시험 이름을 못 읽어서, 같은 반 학생들이 오늘 본 시험을 미리 넣었어요. O·X만 고르면 돼요. 다른 시험이면 빼고 아래에서 추가해 주세요.':'노트북이 이 시험지 정오를 못 매겼어요. 시험 이름과 문항 수를 넣고 O·X를 고르면 노트북이 그걸로 결과를 만들어요. 다시 올려도 돼요.'}</div>`+
+      (pl.length?`<div class="mk-peers">같은 반 학생들 시험 ${pl.map(p=>`<button onclick="addPeer(${mk.peers.indexOf(p)})">${esc([p.kind,p.title].filter(Boolean).join(' · '))} · ${p.items}문항</button>`).join('')}</div>`:'')+`
       <div class="mk-row"><select id="mkKind"><option>누적테스트</option><option>숙제프린트</option><option>교재숙제</option></select>
       <input id="mkTitle" list="mkTitles" placeholder="시험 이름 (예: 12회)" autocomplete="off"><input id="mkN" type="number" min="1" max="200" placeholder="문항 수">
       <button onclick="addManual()">추가</button></div><datalist id="mkTitles">${(mk.titles||[]).map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>`;
@@ -831,6 +837,14 @@ function addManual(){
   mk.dirty=true;renderMarks();
 }
 function delManual(ti){mk.tests.splice(ti,1);mk.dirty=mk.tests.length>0;renderMarks();}
+// 같은 반·같은 날 다른 학생들이 읽힌 시험 → 정오표 틀 (종류마다 가장 많이 읽힌 시험 하나, 같은 수로 갈리면 넣지 않음)
+function peerTest(p){return {kind:p.kind,title:p.title,peer:true,items:Array.from({length:Math.max(1,Math.min(200,p.items||1))},(_,k)=>({no:String(k+1),ans:'',key:'',mark:'?',orig:'?'}))};}
+function peerPick(peers){
+  const by={};(peers||[]).forEach(p=>{(by[p.kind]=by[p.kind]||[]).push(p);});
+  return Object.values(by).map(a=>a.sort((x,y)=>y.n-x.n)).filter(a=>a.length===1||a[0].n>a[1].n).map(a=>a[0]);
+}
+function peerFill(){peerPick(mk.peers).slice(0,20).forEach(p=>mk.tests.push(peerTest(p)));if(mk.tests.length)mk.dirty=true;}
+function addPeer(k){const p=mk.peers[k];if(!p||mk.tests.length>=20)return;mk.tests.push(peerTest(p));mk.dirty=true;$('mkErr').textContent='';renderMarks();}
 async function ansTitles(){
   const cls=cur&&cur.cls, id=mk&&mk.id;
   try{
