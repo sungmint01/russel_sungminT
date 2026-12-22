@@ -1,7 +1,8 @@
 /* sm-diag.js — 쪽지시험(누적테스트·숙제프린트 등) 학생별 진단지.
    데이터: smDiag/{학생 id}/{진단 id} — 진단 id는 수업 기록 시험 결과의 id와 같다(tests/{id}.dk).
      { date, type, title, code, cls, name, n, score, total, wrong, causes:{문항:요소}, good, weak,
-       six:{con,rea,str,cal,fin,hw}, stat:{k, avg, rate:"90,60,…", six:{…}}, at }
+       six:{con,rea,str,cal,fin,hw}, stat:{k, avg, rate:"90,60,…", six:{…}}, prev:{score,total,title,date}, at }
+   - 결과지에는 반 평균·반 정답률을 보여 주지 않는다(계산에만 씀). 위쪽은 이전 회차 점수와 이번 회차 점수.
    - 입력·계산: admin-xlsx-import.js가 엑셀을 불러올 때 여기 함수로 6요소와 반 평균을 계산해 저장한다.
    - 보기: student.html(학습 현황)·view.html(학부모 그날 기록)의 시험 결과에 '진단지' 단추가 붙고, 누르면 한 장 결과지가 열린다.
    6요소: 개념·읽기·전략·연산·완주는 틀린 문항의 원인에서, 숙제는 숙제완성도 최근 4번 평균에서 나온다. */
@@ -151,7 +152,7 @@
       '.smd-pr{border:1.5px solid #D9D3F0;background:#fff;color:#5B4FA8;border-radius:10px;padding:0 10px;height:34px;font-size:12.5px;font-weight:700;cursor:pointer;flex-shrink:0;font-family:inherit}' +
       '.smd-sum{display:flex;gap:8px;margin-bottom:14px}' +
       '.smd-box{flex:1;background:#F7F5FE;border-radius:14px;padding:10px 12px}' +
-      '.smd-box .l{font-size:11.5px;color:#7B76A8;font-weight:700}.smd-box .v{font-size:22px;font-weight:800;color:#3D3860}.smd-box .v small{font-size:13px;color:#7B76A8;font-weight:600}' +
+      '.smd-box .l{font-size:11.5px;color:#7B76A8;font-weight:700}.smd-box .v{font-size:22px;font-weight:800;color:#3D3860}.smd-box .v small{font-size:13px;color:#7B76A8;font-weight:600}.smd-box .s{font-size:11px;color:#9C97BC;margin-top:1px;word-break:keep-all}' +
       '.smd-sec{font-size:13px;font-weight:800;color:#5B4FA8;margin:14px 0 8px}' +
       '.smd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}' +
       '.smd-q{border-radius:10px;padding:5px 2px;text-align:center;border:1px solid #EFECF9}' +
@@ -201,32 +202,34 @@
 
   function sheetHtml(d) {
     var T = window.SM_GRADE_TYPES || {};
-    var n = +d.n || 0, wrong = expandNums(d.wrong), causes = d.causes || {}, st = d.stat || {};
-    var rate = String(st.rate || '').split(',').map(function (x) { return x === '' ? null : +x; });
+    var n = +d.n || 0, wrong = expandNums(d.wrong), causes = d.causes || {};
     var dp = String(d.date || '').split('-');
     var h = '<div class="smd-top"><div class="smd-ttl"><b>' + esc(d.title || '쪽지시험') + ' 진단지</b><span>' +
       (dp.length === 3 ? +dp[1] + '월 ' + +dp[2] + '일 · ' : '') + esc(T[d.type] || '') + (d.name ? ' · ' + esc(d.name) : '') + '</span></div>' +
       '<button class="smd-pr" onclick="window.print()">인쇄</button><button class="smd-x" onclick="smDiagClose()" aria-label="닫기">×</button></div>';
-    h += '<div class="smd-sum"><div class="smd-box"><div class="l">내 점수</div><div class="v">' + esc(d.score) + (d.total != null ? '<small> / ' + esc(d.total) + '</small>' : '') + '</div></div>' +
-      '<div class="smd-box"><div class="l">반 평균</div><div class="v">' + (st.avg != null ? esc(st.avg) : '–') + (st.k ? '<small> · ' + esc(st.k) + '명</small>' : '') + '</div></div>' +
-      '<div class="smd-box"><div class="l">맞힌 문항</div><div class="v">' + (n ? (n - wrong.filter(function (q) { return q <= n; }).length) + '<small> / ' + n + '</small>' : '–') + '</div></div></div>';
+    var pv = d.prev, pdp = pv ? String(pv.date || '').split('-') : [];
+    h += '<div class="smd-sum"><div class="smd-box"><div class="l">이전 회차</div><div class="v">' +
+      (pv && pv.score != null ? esc(pv.score) + (pv.total != null ? '<small> / ' + esc(pv.total) + '</small>' : '') : '–') + '</div>' +
+      '<div class="s">' + (pv ? esc(pv.title || '') + (pdp.length === 3 ? ' · ' + +pdp[1] + '/' + +pdp[2] : '') : '이전 기록 없음') + '</div></div>' +
+      '<div class="smd-box"><div class="l">이번 회차</div><div class="v">' + esc(d.score) + (d.total != null ? '<small> / ' + esc(d.total) + '</small>' : '') + '</div>' +
+      '<div class="s">' + esc(d.title || '') + (dp.length === 3 ? ' · ' + +dp[1] + '/' + +dp[2] : '') + '</div></div></div>';
     if (n) {
       h += '<div class="smd-sec">문항별 결과</div><div class="smd-grid">';
       for (var q = 1; q <= n; q++) {
         var x = wrong.indexOf(q) >= 0, c = causes[q];
         h += '<div class="smd-q ' + (x ? 'x' : 'o') + '"><div class="n">' + q + '번</div><div class="m">' + (x ? '✕' : '○') + '</div>' +
           '<div class="c">' + (x && c && ELK[c] ? ELK[c].s : '') + '</div>' +
-          (rate[q - 1] != null && !isNaN(rate[q - 1]) ? '<div class="p">반 ' + rate[q - 1] + '%</div>' : '') + '</div>';
+          '</div>';
       }
       h += '</div>';
     }
-    h += '<div class="smd-sec">6요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}, st.six) + '</div><div class="smd-els">';
+    h += '<div class="smd-sec">6요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}) + '</div><div class="smd-els">';
     EL.forEach(function (e) {
-      var v = d.six && d.six[e.k] != null ? d.six[e.k] : null, a = st.six && st.six[e.k] != null ? st.six[e.k] : null;
+      var v = d.six && d.six[e.k] != null ? d.six[e.k] : null;
       h += '<div class="smd-el" title="' + esc(e.d) + '"><span class="nm">' + e.f + '</span><span class="bar"><i style="width:' + (v || 0) + '%"></i></span>' +
-        '<span class="sc">' + (v == null ? '–' : v) + (a != null ? '<small> /' + a + '</small>' : '') + '</span></div>';
+        '<span class="sc">' + (v == null ? '–' : v) + '</span></div>';
     });
-    h += '<div style="font-size:11px;color:#9C97BC;margin-top:2px">보라색 면은 내 점수, 점선은 반 평균이에요. 오른쪽 작은 숫자도 반 평균이에요.</div></div></div>';
+    h += '</div></div>';
     var byC = {};
     wrong.forEach(function (q) { if (q <= n || !n) { var c = causes[q] || '_'; (byC[c] = byC[c] || []).push(q); } });
     if (wrong.length) {

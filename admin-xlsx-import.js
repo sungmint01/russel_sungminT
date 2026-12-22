@@ -364,6 +364,27 @@
       G.items.forEach(function (it) { it.dgr = { six: res.per['f' + _items.indexOf(it)], stat: G.stat, gk: gk }; });
     });
   }
+  // 이전 회차: 같은 학생의 수업 기록에서 같은 종류(누적테스트·숙제프린트·교재 숙제), 이번보다 앞 날짜, 점수가 있는 가장 최근 결과.
+  // 둘 다 시험 코드가 있으면 숫자를 뺀 앞부분(예: 누테)이 같은 것만 본다.
+  function codeHead(c) { return nospace(c).replace(/[0-9]+/g, ''); }
+  function prevResult(sid, it) {
+    var ses = _ses[sid] || {}, code = it.entry && it.entry.code, best = null;
+    Object.keys(ses).forEach(function (rk) {
+      var r = ses[rk];
+      if (!r || !r.date || r.date >= it.date || !r.tests || typeof r.tests !== 'object') return;
+      Object.keys(r.tests).forEach(function (tk) {
+        var t = r.tests[tk];
+        if (!t || t.type !== it.type || t.absent || t.score == null || t.score === '') return;
+        if (code && t.code && codeHead(code) !== codeHead(t.code)) return;
+        if (!best || r.date > best.date || (r.date === best.date && (t.at || 0) > (best.at || 0))) best = { date: r.date, at: t.at || 0, score: t.score, total: t.total, title: t.title };
+      });
+    });
+    if (!best) return null;
+    var o = { date: best.date, score: best.score };
+    if (best.total != null && best.total !== '') o.total = best.total;
+    if (best.title) o.title = best.title;
+    return o;
+  }
   function diagRecord(it, dk) {
     var e = it.entry || {}, d = it.dg || {}, r = it.dgr || {};
     var rec = {
@@ -377,6 +398,8 @@
     if (d.weak) rec.weak = d.weak;
     if (d.diff && Object.keys(d.diff).length) rec.diff = d.diff;
     if (dk) rec.dk = dk;
+    var pv = it.sid ? prevResult(it.sid, it) : null;
+    if (pv) rec.prev = pv;
     return rec;
   }
   function sixLine(six) {
