@@ -248,15 +248,26 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .mk-pick button.on{background:var(--accent-ink);color:#fff}
 .mk-t{font-size:14px;font-weight:800;margin:4px 0 8px}
 .mk-t small{font-weight:600;color:var(--faint);margin-left:6px}
-.mk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:14px}
-.mk{height:62px;border-radius:12px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:700;color:var(--muted)}
-.mk b{font-size:19px;line-height:1.1}
-.mk i{font-style:normal;font-size:10.5px;color:var(--faint);font-weight:600}
-.mk.O{background:var(--mint-tint)}.mk.O b{color:var(--mint)}
-.mk.X{background:var(--rose-tint)}.mk.X b{color:var(--rose)}
-.mk.Q{background:var(--apricot-tint);box-shadow:inset 0 0 0 2px #F0B566}.mk.Q b{color:var(--apricot)}
-.mk.ed{outline:2px solid var(--accent);outline-offset:1px}
-.mk:disabled{cursor:default}
+.mk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:14px}
+.mk{border-radius:12px;background:var(--panel);padding:7px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.mk .no{font-size:12.5px;font-weight:800;color:var(--muted)}
+.mk i{font-style:normal;font-size:10.5px;color:var(--faint);font-weight:600;min-height:13px}
+.mk .ox{display:flex;gap:4px;width:100%}
+.mk .ox button{flex:1;height:36px;border-radius:9px;background:var(--surface);font-size:17px;font-weight:800;color:var(--faint);box-shadow:inset 0 0 0 1.5px var(--border)}
+.mk .ox button.on.O{background:var(--mint);color:#fff;box-shadow:none}
+.mk .ox button.on.X{background:var(--rose);color:#fff;box-shadow:none}
+.mk .ox button:disabled{cursor:default}
+.mk.Q{background:var(--apricot-tint);box-shadow:inset 0 0 0 2px #F0B566}
+.mk.ed{box-shadow:inset 0 0 0 2px var(--accent-soft)}
+.mk-msg{font-size:12.5px;color:var(--rose);font-weight:700;margin:-4px 0 10px}
+.mk-new{background:var(--panel);border-radius:14px;padding:12px;margin-bottom:14px}
+.mk-new .hint{margin-bottom:10px}
+.mk-row{display:flex;flex-wrap:wrap;gap:6px}
+.mk-row select,.mk-row input{height:40px;border:1.5px solid var(--border);border-radius:10px;padding:0 10px;background:var(--surface);font-size:14px;outline:none}
+.mk-row input[type=number]{width:84px}
+.mk-row input:not([type]){flex:1;min-width:120px}
+.mk-row button{height:40px;padding:0 14px;border-radius:10px;background:var(--accent-ink);color:#fff;font-size:14px;font-weight:700}
+.mk-del{margin-left:8px;font-size:12px;font-weight:700;color:var(--rose)}
 .empty{padding:18px;text-align:center;color:var(--faint);font-size:14px;background:var(--panel);border-radius:14px;line-height:1.6}
 details.more{margin-top:4px}
 details.more summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);padding:12px 4px;list-style:none}
@@ -483,7 +494,7 @@ function byCls(){
   Object.values(m).forEach(a=>a.sort((x,y)=>x.name.localeCompare(y.name,'ko')));
   return m;
 }
-const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','결과 있음'],failed:['fail','다시 필요'],check:['fail','정오 확인'],regrade:['run','다시 채점 중']};
+const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','결과 있음'],failed:['fail','다시 필요'],check:['fail','정오 확인'],regrade:['run','다시 만드는 중']};
 // 학생 이름 아래 상태: 오늘 올린 것 중 가장 최근
 function stuState(sid){
   const t0=dayStart();
@@ -510,7 +521,7 @@ function wholeState(cls){
 }
 function clsCard(cls,list){
   const done=list.filter(s=>stuState(s.id).c==='ok').length, ws=wholeState(cls);
-  const chk=list.filter(s=>jobs.some(x=>x.sid===s.id&&x.status==='check'));
+  const chk=list.filter(s=>needMarks(s.id));
   return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 결과 '+done:''}</div></div>`+
     `<div class="acts"><button class="whole" onclick="openCls(this.dataset.c)" data-c="${esc(cls)}">반 전체 PDF 올리기</button>`+
     `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠답·해설</button></div>`+
@@ -705,11 +716,11 @@ function renderJobs(){
     const meta=[fmtTime(x.upAt)+' 올림',x.parent?'반 전체에서 나눔':'',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
     const right=x.status==='done'&&x.hasPdf
       ?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">결과 받기</button>`
-      :x.status==='check'?`<button class="dl" style="background:var(--rose)" onclick="pickMarks('${esc(x.id)}',true)">정오 확인</button>`
+      :x.status==='check'||x.status==='failed'?`<button class="dl" style="background:var(--rose)" onclick="pickMarks('${esc(x.id)}',true)">${x.status==='check'?'정오 확인':'정오 적기'}</button>`
       :`<span class="pill ${s[0]==='ok'?'up':s[0]}">${s[1]}${x.status==='grading'||x.status==='uploaded'||x.status==='regrade'?'<span class="dots"><i></i><i></i><i></i></span>':''}</span>`;
-    const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 다시 올려 주세요'
+    const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 위 정오표에 직접 적거나 다시 올려 주세요'
       :x.status==='check'?(x.unsure?'애매한 문항 '+x.unsure+'개 · O나 X로 골라 주세요':(x.msg||'다시 채점하지 못했어요')+' · 정오를 확인하고 다시 맡겨 주세요')
-      :x.status==='regrade'?'고친 정오로 결과를 다시 만드는 중'
+      :x.status==='regrade'?'고친 정오 저장함 · 노트북이 결과 PDF를 새로 만드는 중 (5분 안)'
       :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':(x.status==='done'&&x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':'')+'정오 고치기는 위 칸에서':''));
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'시험지')}</div><div class="job-m">${esc(meta)}${sub?'<br>'+esc(sub):''}</div></div>${right}</div>`;
   }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>';
@@ -727,20 +738,27 @@ async function getResult(id,btn){
   btn.disabled=false;btn.textContent=t;
 }
 /* ── 정오 확인 ── */
+// 정오표를 띄울 수 있는 작업: 정오가 있는 끝난 작업, 또는 '다시 필요'인 학생 작업(정오표를 직접 만듦)
+function marksJob(x){return !x.whole&&(x.hasMarks&&(x.status==='done'||x.status==='check'||x.status==='regrade')||x.status==='failed');}
+// 이 학생의 가장 최근 작업이 정오 확인이나 다시 필요면 반 카드에 이름을 띄운다
+function needMarks(sid){
+  const j=jobs.filter(x=>x.sid===sid&&!x.whole).sort((a,b)=>b.upAt-a.upAt)[0];
+  return !!j&&(j.status==='check'||j.status==='failed');
+}
 // 정오가 있는 작업 목록을 맞추고, 보고 있는 작업이 다시 채점에서 끝나면 새로 불러온다
 function syncMarks(mine){
-  const list=mine.filter(x=>x.hasMarks&&(x.status==='done'||x.status==='check'||x.status==='regrade'));
+  const list=mine.filter(marksJob);
   show('cardMarks',list.length>0);
   if(!list.length){mk=null;return;}
   const keep=mk&&list.find(x=>x.id===mk.id);
-  if(!keep){pickMarks((list.find(x=>x.status==='check')||list[0]).id);return;}
+  if(!keep){pickMarks((list.find(x=>x.status==='check'||x.status==='failed')||list[0]).id);return;}
   if(mk.load){renderPick(list);return;}
   if(keep.status!==mk.status&&!mk.dirty){pickMarks(keep.id);return;}
   renderPick(list);
 }
 function renderPick(list){
-  list=list||jobs.filter(x=>cur&&x.sid===cur.id&&x.hasMarks&&(x.status==='done'||x.status==='check'||x.status==='regrade')).sort((a,b)=>b.upAt-a.upAt);
-  $('mkPick').innerHTML=list.length>1?list.map(x=>`<button class="${mk&&mk.id===x.id?'on':''}" onclick="pickMarks('${esc(x.id)}')">${esc(fmtTime(x.upAt))}${x.status==='check'?' · 확인':''}</button>`).join(''):'';
+  list=list||jobs.filter(x=>cur&&x.sid===cur.id&&marksJob(x)).sort((a,b)=>b.upAt-a.upAt);
+  $('mkPick').innerHTML=list.length>1?list.map(x=>`<button class="${mk&&mk.id===x.id?'on':''}" onclick="pickMarks('${esc(x.id)}')">${esc(fmtTime(x.upAt))}${x.status==='check'||x.status==='failed'?' · 확인':''}</button>`).join(''):'';
 }
 async function pickMarks(id,scroll){
   if(mk&&mk.dirty&&mk.id!==id&&!confirm('고친 정오를 저장하지 않았어요. 다른 시험지로 넘어갈까요?')) return;
@@ -750,45 +768,89 @@ async function pickMarks(id,scroll){
   try{
     const j=await smWorkerJson('/scan/mget/'+id);
     if(!mk||mk.id!==id) return;
-    mk={id,status:j.status,tests:j.tests||[],dirty:false,taEdit:j.taEdit};
+    mk={id,status:j.status,tests:j.tests||[],dirty:false,taEdit:j.taEdit,manual:!!j.manual};
     mk.tests.forEach(t=>(t.items||[]).forEach(x=>{x.orig=x.mark;}));
+    if(mk.manual&&mk.status==='failed') ansTitles();
   }catch(e){ if(mk&&mk.id===id){mk.load=false;$('mkBody').innerHTML='<div class="empty">'+esc(e.message||'정오를 못 불러왔어요')+'</div>';} return; }
   renderMarks();
 }
 function renderMarks(){
   if(!mk) return;
-  const ro=mk.status==='regrade'||mk.load, btn=$('mkSave');
+  const btn=$('mkSave'), make=mk.manual&&mk.status==='failed', job=jobs.find(x=>x.id===mk.id)||{};
   let q=0, ed=0;
   mk.tests.forEach(t=>(t.items||[]).forEach(x=>{if(x.mark!=='O'&&x.mark!=='X')q++;if(x.mark!==x.orig)ed++;}));
-  $('mkNote').textContent=mk.load?'':(mk.status==='regrade'?'다시 채점 중':q?'애매한 문항 '+q+'개':(ed?ed+'개 고침':'눌러서 O·X 바꾸기'));
-  btn.disabled=ro;btn.textContent=mk.status==='regrade'?'다시 채점 중…':(q?'? 문항 '+q+'개를 골라 주세요':'고친 정오로 다시 채점');
+  $('mkNote').textContent=mk.load?'':(q?'애매한 문항 '+q+'개':ed?ed+'개 고침':mk.status==='regrade'?'저장함':'');
+  // 단추: 고를 게 남았으면 막고, 바뀐 게 없으면 지금 상태를 보여 준다
+  let lab='고친 정오로 다시 채점', off=false;
+  if(mk.load){off=true;}
+  else if(make&&!mk.tests.length){lab='시험을 먼저 추가해 주세요';off=true;}
+  else if(q){lab='? 문항 '+q+'개를 골라 주세요';off=true;}
+  else if(make){lab='이 정오로 결과 만들기';}
+  else if(!mk.dirty&&mk.status==='regrade'){lab='저장함 · 노트북이 결과를 새로 만드는 중';off=true;}
+  else if(!mk.dirty&&mk.status==='done'){off=true;}
+  else if(!mk.dirty&&mk.status==='check'){lab='이 정오로 다시 채점';}
+  btn.disabled=off;btn.textContent=lab;
   if(mk.load) return;
-  $('mkBody').innerHTML=mk.tests.length?mk.tests.map((t,ti)=>{
+  let h='';
+  if(mk.status==='regrade'&&!mk.dirty) h+='<div class="hint" style="margin-bottom:10px">고친 정오는 저장됐어요. 노트북이 다음 차례(5분 안)에 결과 PDF를 새로 만들면 아래에 결과 받기가 생겨요. 그 전에 또 고쳐도 돼요.</div>';
+  else if(job.msg&&(mk.status==='check'||mk.status==='failed')) h+='<div class="mk-msg">노트북: '+esc(job.msg)+'</div>';
+  if(make){
+    h+=`<div class="mk-new"><div class="hint">노트북이 이 시험지 정오를 못 매겼어요. 시험 이름과 문항 수를 넣고 O·X를 고르면 노트북이 그걸로 결과를 만들어요. 다시 올려도 돼요.</div>
+      <div class="mk-row"><select id="mkKind"><option>누적테스트</option><option>숙제프린트</option><option>교재숙제</option></select>
+      <input id="mkTitle" list="mkTitles" placeholder="시험 이름 (예: 12회)" autocomplete="off"><input id="mkN" type="number" min="1" max="200" placeholder="문항 수">
+      <button onclick="addManual()">추가</button></div><datalist id="mkTitles">${(mk.titles||[]).map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>`;
+  }
+  h+=mk.tests.map((t,ti)=>{
     const head=[t.kind,t.title].filter(Boolean).join(' · ')||('시험 '+(ti+1));
     const items=t.items||[], o=items.filter(x=>x.mark==='O').length;
-    return `<div class="mk-t">${esc(head)}<small>${o}/${items.length}</small></div><div class="mk-g">`+items.map((x,i)=>{
-      const m=x.mark==='O'||x.mark==='X'?x.mark:'?';
+    return `<div class="mk-t">${esc(head)}<small>${o}/${items.length}</small>${make?`<button class="mk-del" onclick="delManual(${ti})">빼기</button>`:''}</div><div class="mk-g">`+items.map((x,i)=>{
+      const m=x.mark==='O'||x.mark==='X'?x.mark:'';
       const tip=[x.ans!==''&&x.ans!=null?'답 '+x.ans:'',x.key!==''&&x.key!=null?'정답 '+x.key:''].filter(Boolean).join(' / ');
-      return `<button class="mk ${m==='?'?'Q':m}${x.mark!==x.orig?' ed':''}" ${ro?'disabled':''} onclick="flipMark(${ti},${i})" title="${esc(tip)}">${esc(x.no||i+1)}번<b>${m}</b><i>${esc(tip)||'&nbsp;'}</i></button>`;
+      return `<div class="mk${m?'':' Q'}${x.mark!==x.orig?' ed':''}"><div class="no">${esc(x.no||i+1)}번</div><i>${esc(tip)}</i>`+
+        `<div class="ox"><button class="O${m==='O'?' on':''}" onclick="setMark(${ti},${i},'O')" aria-label="${esc(x.no||i+1)}번 O">O</button><button class="X${m==='X'?' on':''}" onclick="setMark(${ti},${i},'X')" aria-label="${esc(x.no||i+1)}번 X">X</button></div></div>`;
     }).join('')+'</div>';
-  }).join(''):'<div class="empty">정오 정보가 없어요</div>';
+  }).join('');
+  if(!make&&!mk.tests.length) h+='<div class="empty">정오 정보가 없어요</div>';
+  $('mkBody').innerHTML=h;
 }
-function flipMark(ti,i){
-  if(!mk||mk.status==='regrade') return;
-  const x=mk.tests[ti].items[i];
-  x.mark=x.mark==='O'?'X':'O';
+function setMark(ti,i,m){
+  if(!mk||mk.load) return;
+  const x=mk.tests[ti]&&mk.tests[ti].items[i]; if(!x||x.mark===m) return;
+  x.mark=m;
   mk.dirty=mk.tests.some(t=>(t.items||[]).some(y=>y.mark!==y.orig));
   renderMarks();
 }
-async function saveMarks(){
-  if(!mk||mk.load||mk.status==='regrade') return;
-  const btn=$('mkSave'), id=mk.id;
-  btn.disabled=true;btn.textContent='맡기는 중…';$('mkErr').textContent='';
+// 정오표 직접 만들기 ('다시 필요'): 시험 하나 추가
+function addManual(){
+  const title=$('mkTitle').value.trim(), n=parseInt($('mkN').value,10), kind=$('mkKind').value;
+  if(!title){$('mkErr').textContent='시험 이름을 적어 주세요';return;}
+  if(!(n>=1&&n<=200)){$('mkErr').textContent='문항 수는 1~200으로 넣어 주세요';return;}
+  if(mk.tests.length>=20){$('mkErr').textContent='시험은 20개까지예요';return;}
+  $('mkErr').textContent='';
+  mk.tests.push({kind,title,items:Array.from({length:n},(_,k)=>({no:String(k+1),ans:'',key:'',mark:'?',orig:'?'}))});
+  mk.dirty=true;renderMarks();
+}
+function delManual(ti){mk.tests.splice(ti,1);mk.dirty=mk.tests.length>0;renderMarks();}
+async function ansTitles(){
+  const cls=cur&&cur.cls, id=mk&&mk.id;
   try{
-    await smWorkerJson('/scan/marks/'+id,JSON.stringify({tests:mk.tests.map(t=>({items:(t.items||[]).map(x=>({mark:x.mark}))}))}));
+    if(!ansCache||Date.now()-ansCache.at>60000) ansCache={at:Date.now(),files:(await smWorkerJson('/ans/list')).files||[]};
+  }catch(e){return;}
+  if(!mk||mk.id!==id) return;
+  mk.titles=[...new Set(ansCache.files.filter(f=>f.cls===cls||!f.cls).sort((a,b)=>b.openAt-a.openAt).map(f=>f.title).filter(Boolean))].slice(0,30);
+  const dl=$('mkTitles'); if(dl) dl.innerHTML=mk.titles.map(t=>`<option value="${esc(t)}">`).join('');
+}
+async function saveMarks(){
+  if(!mk||mk.load) return;
+  const btn=$('mkSave'), id=mk.id, make=mk.manual&&mk.status==='failed';
+  btn.disabled=true;btn.textContent='맡기는 중…';$('mkErr').textContent='';
+  const body=make?{tests:mk.tests.map(t=>({kind:t.kind,title:t.title,items:t.items.map(x=>({mark:x.mark}))}))}
+    :{tests:mk.tests.map(t=>({items:(t.items||[]).map(x=>({mark:x.mark}))}))};
+  try{
+    await smWorkerJson('/scan/marks/'+id,JSON.stringify(body));
     mk.status='regrade';mk.dirty=false;mk.tests.forEach(t=>(t.items||[]).forEach(x=>{x.orig=x.mark;}));
-    const j=jobs.find(x=>x.id===id); if(j){j.status='regrade';j.unsure=0;}
-    toast('노트북이 고친 정오로 결과를 다시 만들어요');
+    const j=jobs.find(x=>x.id===id); if(j){j.status='regrade';j.unsure=0;j.hasMarks=true;j.msg='';}
+    toast('저장했어요. 노트북이 이 정오로 결과를 새로 만들어요');
     renderMarks();render();renderJobs();
   }catch(e){$('mkErr').textContent=e.message||'맡기지 못했어요';renderMarks();}
 }
