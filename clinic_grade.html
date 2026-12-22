@@ -2,765 +2,704 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>클리닉 채점 — 성민T</title>
-<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Gothic+A1:wght@300;400;700;900&family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>조교 — 성민T</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-auth.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <style>
+/* 조교 화면 (2026-12 재구성) — 색·모양은 sm-ui.css와 같은 이름을 쓴다 */
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#FBFAFF;--sh1:rgba(145,165,210,.6);--sh2:rgba(255,255,255,.9);--acc:#8B7FD9;--acc2:#A89BEB;--txt:#3D3860;--txt2:#5a6e96}
-body{background-image:radial-gradient(circle at 12% 8%,rgba(240,166,196,.10) 0%,transparent 42%),radial-gradient(circle at 88% 92%,rgba(139,127,217,.10) 0%,transparent 45%);font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;background:var(--bg);min-height:100vh;-webkit-font-smoothing:antialiased;
-  background-image:radial-gradient(circle at 15% 15%,rgba(55,100,191,.1) 0%,transparent 50%),
-    radial-gradient(circle at 85% 85%,rgba(90,138,224,.08) 0%,transparent 50%)}
-.wrap{max-width:560px;margin:0 auto;padding:28px 16px 60px}
+:root{
+  --ground:#F5F5F7;--surface:#FFFFFF;--panel:#F3F2F8;--panel-2:#EBE9F5;--border:#E7E5EF;--rule:#EFEEF4;--control:#DAD8E4;
+  --ink:#1D1C24;--muted:#4F4D5A;--faint:#6B6976;
+  --accent:#6A5AE8;--accent-ink:#5443D6;--accent-soft:#B4AAF6;--accent-press:#4636C2;
+  --mint:#127556;--mint-tint:#E7F6EF;--mint-line:#C4EAD9;
+  --rose:#C0346F;--rose-tint:#FDEDF3;--rose-line:#F6C8DA;
+  --sky:#1F6CB0;--sky-tint:#EAF3FC;--apricot:#9A5A12;--apricot-tint:#FEF3E5;
+  --r-card:22px;--r-inner:14px;
+  --sh-card:0 .5px 0 rgba(20,16,48,.04),0 1px 3px rgba(20,16,48,.04),0 12px 32px -16px rgba(20,16,48,.14);
+  --sh-float:0 1px 2px rgba(20,16,48,.06),0 18px 44px -12px rgba(20,16,48,.28);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--ground);color:var(--ink);
+  min-height:100vh;-webkit-font-smoothing:antialiased;letter-spacing:-.012em}
+button{cursor:pointer;border:none;background:none;color:inherit;font:inherit}
+input,select,textarea{font:inherit;color:inherit}
+.hide{display:none !important}
 
-/* Header */
-.page-head{text-align:center;margin-bottom:28px}
-.page-badge{display:inline-flex;align-items:center;gap:7px;background:#d2dcf0;border-radius:99px;padding:6px 16px;font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-size:9px;font-weight:700;letter-spacing:3px;color:var(--acc);box-shadow:3px 3px 8px var(--sh1),-2px -2px 6px var(--sh2);margin-bottom:14px;text-transform:uppercase}
-.page-title{font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-size:28px;font-weight:800;color:var(--txt)}
-.page-sub{font-size:12px;color:var(--txt2);margin-top:6px}
+/* 로그인 */
+#loginPage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{width:100%;max-width:360px;background:var(--surface);border-radius:30px;padding:40px 28px 30px;text-align:center;box-shadow:var(--sh-float)}
+.lico{width:64px;height:64px;border-radius:20px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#7A68FF,#5443D6);color:#fff;font-size:26px;font-weight:800}
+.l-ttl{font-size:24px;font-weight:800;letter-spacing:-.03em}
+.l-sub{font-size:13px;color:var(--faint);margin:6px 0 24px}
+.inp{width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;padding:0 16px;font-size:16px;background:var(--surface);outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--accent)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:52px;border-radius:14px;font-size:16px;font-weight:700;transition:transform .15s var(--ease),opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--accent-ink);color:#fff;box-shadow:0 8px 18px -10px rgba(84,67,214,.8)}
+.btn.sec{background:var(--panel);color:var(--accent-ink)}
+.l-home{display:inline-block;margin-top:18px;font-size:13px;color:var(--faint);text-decoration:none}
+.err{color:var(--rose);font-size:13px;min-height:18px;margin-top:8px}
 
-/* Card */
-.card{background:var(--bg);border-radius:18px;padding:20px;box-shadow:5px 5px 14px var(--sh1),-4px -4px 12px var(--sh2);margin-bottom:16px}
-.card-title{font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-weight:700;font-size:14px;color:var(--txt);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+/* 위 막대 */
+.app-bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background:rgba(245,245,247,.82);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid transparent}
+.app-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#7A68FF,#5443D6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.app-name{font-size:17px;font-weight:800;letter-spacing:-.03em}
+.app-name span{font-weight:600;color:var(--faint);font-size:13px;margin-left:4px}
+.bar-date{margin-left:auto;font-size:13px;color:var(--faint);font-weight:600}
+.logout-btn{height:34px;padding:0 12px;border-radius:10px;background:var(--surface);font-size:13px;font-weight:600;color:var(--muted);box-shadow:0 1px 2px rgba(0,0,0,.06)}
 
-/* Clinic select */
-.clinic-item{background:var(--bg);border-radius:12px;padding:14px 16px;margin-bottom:8px;cursor:pointer;
-  box-shadow:3px 3px 8px var(--sh1),-2px -2px 6px var(--sh2);border:2px solid transparent;transition:.15s}
-.clinic-item:hover{border-color:rgba(55,100,191,.3)}
-.clinic-item.sel{border-color:var(--acc);background:#eff4ff}
-.clinic-name{font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-weight:700;font-size:13px;color:var(--txt)}
-.clinic-meta{font-size:11px;color:var(--txt2);margin-top:3px}
+.wrap{max-width:620px;margin:0 auto;padding:8px 16px calc(40px + env(safe-area-inset-bottom))}
 
-/* Name input */
-.nm-inp{width:100%;border:none;border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;outline:none;transition:.2s;background:var(--bg);margin-bottom:10px;box-shadow:inset 3px 3px 7px var(--sh1),inset -3px -3px 7px var(--sh2);color:var(--txt)}
-.nm-inp:focus{box-shadow:inset 4px 4px 9px var(--sh1),inset -3px -3px 8px var(--sh2)}
-.nm-btn{width:100%;background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:3px 3px 10px rgba(55,100,191,.35);transition:.2s}
-.nm-btn:hover{opacity:.92}.nm-btn:disabled{opacity:.5;cursor:not-allowed}
-.err{color:#ef4444;font-size:12px;margin-top:6px;font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;min-height:16px}
-.sugg{font-size:11px;color:var(--txt2);margin-top:4px}
+/* 큰 탭 (채점 / 스캔 채점) */
+.seg{display:flex;background:var(--panel-2);border-radius:14px;padding:4px;gap:4px;margin:6px 0 16px}
+.seg button{flex:1;height:42px;border-radius:11px;font-size:15px;font-weight:700;color:var(--faint);transition:background .2s,color .2s}
+.seg button.on{background:var(--surface);color:var(--accent-ink);box-shadow:0 1px 3px rgba(20,16,48,.1)}
+.seg button .cnt{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--rose);color:#fff;font-size:11px;margin-left:4px;padding:0 5px}
 
-/* Answer grid */
+/* 카드 */
+.card{background:var(--surface);border-radius:var(--r-card);padding:20px;box-shadow:var(--sh-card);margin-bottom:14px}
+.c-ttl{font-size:16px;font-weight:800;letter-spacing:-.02em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.c-ttl small{font-size:12.5px;font-weight:600;color:var(--faint);margin-left:auto}
+.hint{font-size:12.5px;color:var(--faint);line-height:1.6}
+
+/* 학생 찾기 */
+.search{position:relative}
+.search .inp{padding-left:44px}
+.search svg{position:absolute;left:15px;top:15px;width:22px;height:22px;stroke:var(--faint);fill:none;stroke-width:2}
+.stu-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.stu-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--panel);text-align:left;width:100%}
+.stu-row:hover{background:var(--panel-2)}
+.stu-row b{font-size:15.5px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:700;background:var(--surface);color:var(--muted)}
+.stu-row .chip{margin-left:auto}
+
+/* 학생 머리 */
+.who{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.who-av{width:46px;height:46px;border-radius:15px;background:var(--panel-2);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
+.who-name{font-size:20px;font-weight:800;letter-spacing:-.03em}
+.who-sub{font-size:13px;color:var(--faint);margin-top:2px}
+.who .link{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--accent-ink);padding:8px 10px;border-radius:10px;background:var(--panel)}
+
+/* 할 일 목록 */
+.task{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;background:var(--panel);margin-bottom:8px;text-align:left;transition:background .2s}
+.task:hover{background:var(--panel-2)}
+.task-ico{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none}
+.task-ico.cl{background:var(--sky-tint);color:var(--sky)}
+.task-ico.hw{background:var(--apricot-tint);color:var(--apricot)}
+.task-t{font-size:15px;font-weight:700;line-height:1.35}
+.task-m{font-size:12.5px;color:var(--faint);margin-top:2px}
+.badge{margin-left:auto;flex:none;font-size:12px;font-weight:800;padding:5px 9px;border-radius:9px}
+.badge.done{background:var(--mint-tint);color:var(--mint)}
+.badge.todo{background:var(--surface);color:var(--faint)}
+.empty{padding:16px;text-align:center;color:var(--faint);font-size:13.5px;background:var(--panel);border-radius:14px}
+
+/* 채점 화면 */
+.g-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.g-back{width:38px;height:38px;border-radius:12px;background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none}
+.g-back svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2.2}
+.g-ttl{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.g-sub{font-size:13px;color:var(--faint);margin-top:2px}
+.att{display:flex;gap:6px;margin-bottom:14px}
+.att button{flex:1;height:40px;border-radius:12px;background:var(--panel);font-size:14px;font-weight:700;color:var(--muted)}
+.att button.on[data-v="ok"]{background:var(--mint-tint);color:var(--mint);box-shadow:inset 0 0 0 1.5px var(--mint-line)}
+.att button.on[data-v="late"]{background:var(--apricot-tint);color:var(--apricot);box-shadow:inset 0 0 0 1.5px #F4D3A8}
+.att button.on[data-v="absent"]{background:var(--rose-tint);color:var(--rose);box-shadow:inset 0 0 0 1.5px var(--rose-line)}
+.att-lb{font-size:12px;color:var(--faint);margin:-8px 0 14px}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.modes button{height:34px;padding:0 12px;border-radius:10px;background:var(--panel);font-size:13px;font-weight:700;color:var(--faint)}
+.modes button.on{background:var(--accent-ink);color:#fff}
+.mathbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.mathbar span{font-size:12px;color:var(--faint);margin-right:2px}
+.mathbar button{min-width:40px;height:34px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);font-size:15px;font-weight:700}
 .ans-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (min-width:520px){.ans-grid{grid-template-columns:repeat(6,1fr)}}
 .ans-item{display:flex;flex-direction:column;gap:4px}
-.ans-num{font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-size:10px;color:var(--txt2);text-align:center;font-weight:700}
-.ans-inp{border:none;border-radius:10px;padding:9px 6px;font-size:13px;text-align:center;font-family:inherit;outline:none;width:100%;background:var(--bg);box-shadow:inset 2px 2px 5px var(--sh1),inset -2px -2px 5px var(--sh2);color:var(--txt);transition:.15s}
-.ans-inp:focus{box-shadow:inset 3px 3px 7px var(--sh1),inset -2px -2px 5px var(--sh2)}
-.ans-inp.correct{background:#dcfce7;box-shadow:none;border:2px solid #86efac;color:#166534}
-.ans-inp.wrong{background:#fee2e2;box-shadow:none;border:2px solid #fca5a5;color:#b91c1c}
+.ans-num{font-size:11.5px;color:var(--faint);text-align:center;font-weight:700}
+.ans-inp{width:100%;height:44px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);text-align:center;font-size:15px;font-weight:600;outline:none;transition:border-color .15s}
+.ans-inp:focus{border-color:var(--accent)}
+.ans-inp.correct{background:var(--mint-tint);border-color:var(--mint-line);color:var(--mint)}
+.ans-inp.wrong{background:var(--rose-tint);border-color:var(--rose-line);color:var(--rose)}
+.score-row{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 0}
+.score-inp{width:100px;height:60px;border-radius:16px;border:1.5px solid var(--border);text-align:center;font-size:26px;font-weight:800;outline:none}
+.score-inp:focus{border-color:var(--accent)}
+.score-slash{font-size:26px;color:var(--faint);font-weight:300}
+.score-cap{text-align:center;font-size:12.5px;color:var(--faint)}
+textarea.inp{height:auto;min-height:110px;padding:12px 14px;resize:vertical;line-height:1.6;font-size:15px}
+.pdf{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--sky-tint);color:var(--sky);text-decoration:none;margin-top:12px}
+.pdf b{font-size:14px;display:block}
+.pdf span{font-size:12px;opacity:.8}
+.pdf i{margin-left:auto;font-style:normal;font-weight:800;font-size:18px}
+.stick{position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--ground) 70%,rgba(245,245,247,0))}
 
-/* Result card */
-.result-box{background:var(--bg);border-radius:18px;padding:24px 20px;box-shadow:5px 5px 14px var(--sh1),-4px -4px 12px var(--sh2);text-align:center}
-.result-score{font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-size:48px;font-weight:800;color:var(--acc);line-height:1}
-.result-total{font-size:14px;color:var(--txt2);margin-top:4px}
-.result-wrong{font-size:13px;color:#ef4444;margin-top:12px;line-height:1.8}
-.result-ok{font-size:13px;color:#166534;margin-top:12px}
-.result-saved{font-size:12px;color:var(--txt2);margin-top:8px;font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif}
-.omok-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
-.omok-cell{border-radius:8px;padding:6px 4px;text-align:center;font-size:11px;line-height:1.4}
-.omok-cell.ok{background:#dcfce7;color:#166534}
-.omok-cell.ng{background:#fee2e2;color:#991b1b}
-.omok-num{font-weight:700;font-size:12px}
-.omok-ans{font-size:10px;margin-top:1px}
-.omok-corr{font-size:10px;color:#b91c1c;text-decoration:line-through}
+/* 결과 */
+.res{text-align:center;padding:26px 20px}
+.res-ok{width:54px;height:54px;border-radius:50%;background:var(--mint-tint);color:var(--mint);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:26px;font-weight:800}
+.res-name{font-size:14px;color:var(--faint);font-weight:600}
+.res-score{font-size:54px;font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-top:4px}
+.res-score small{font-size:20px;color:var(--faint);font-weight:700;margin-left:4px}
+.res-line{font-size:14px;margin-top:8px;font-weight:600}
+.res-line.ng{color:var(--rose)}.res-line.ok{color:var(--mint)}
+.res-saved{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:700;color:var(--mint);background:var(--mint-tint);padding:5px 10px;border-radius:9px}
+.res-text{background:var(--panel);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;text-align:left;margin-top:12px;white-space:pre-wrap}
+.omok-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.omok-cell{border-radius:10px;padding:7px 4px;text-align:center;font-size:12px;line-height:1.4}
+.omok-cell.ok{background:var(--mint-tint);color:var(--mint)}
+.omok-cell.ng{background:var(--rose-tint);color:var(--rose)}
+.omok-num{font-weight:800}
+.omok-ans{font-size:11px;margin-top:1px}
+.omok-corr{font-size:11px;text-decoration:line-through;opacity:.8}
+.row2{display:flex;gap:8px}
+.row2 .btn{flex:1}
 
-/* Step nav */
-.step-indicator{display:flex;align-items:center;gap:6px;margin-bottom:20px;font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-size:10px;color:#AAA5C8}
-.step-dot{width:8px;height:8px;border-radius:50%;background:#d2dcf0}
-.step-dot.active{background:var(--acc)}
-.step-line{flex:1;height:1px;background:#d2dcf0}
+/* 스캔 채점 */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--control);border-radius:18px;padding:26px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--panel)}
+.drop.over{border-color:var(--accent);background:#F0EEFD}
+.drop b{font-size:15.5px}
+.drop svg{width:34px;height:34px;stroke:var(--accent-ink);fill:none;stroke-width:1.8}
+.files{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.file{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:9px 12px;border-radius:12px;background:var(--panel)}
+.file span{margin-left:auto;color:var(--faint);font-size:12px}
+.file button{color:var(--rose);font-weight:700;font-size:13px;padding:0 4px}
+.fld{margin-top:12px}
+.fld label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236B6976' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center}
+.prog{height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.job{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--rule)}
+.job:first-child{border-top:none}
+.job-main{min-width:0;flex:1}
+.job-t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job-m{font-size:12.5px;color:var(--faint);margin-top:2px}
+.pill{flex:none;font-size:12px;font-weight:800;padding:5px 9px;border-radius:9px}
+.pill.up{background:var(--panel-2);color:var(--muted)}
+.pill.run{background:var(--sky-tint);color:var(--sky)}
+.pill.fail{background:var(--rose-tint);color:var(--rose)}
+.pill.gone{background:var(--panel);color:var(--faint)}
+.dl{flex:none;height:38px;padding:0 12px;border-radius:11px;background:var(--accent-ink);color:#fff;font-size:13.5px;font-weight:700}
+.dots i{display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;margin-left:2px;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.note{font-size:12.5px;color:var(--faint);line-height:1.6;margin-top:12px}
 
-.attend-row{display:flex;align-items:center;gap:20px;padding:14px 18px;background:var(--bg);border-radius:14px;box-shadow:3px 3px 8px var(--sh1),-2px -2px 6px var(--sh2);margin-bottom:14px}
-.attend-label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--txt)}
-.attend-label input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:#ef4444}
-.attend-label.late input[type=checkbox]{accent-color:#f59e0b}
-.attend-hint{font-size:11px;color:#8a96b4;margin-left:auto}
-.grade-toggle{display:flex;background:var(--bg);border-radius:12px;box-shadow:inset 3px 3px 7px var(--sh1),inset -3px -3px 7px var(--sh2);padding:4px;gap:4px;margin-bottom:14px}
-.grade-tab{flex:1;padding:9px;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--txt2);background:transparent;transition:.2s}
-.grade-tab.on{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;box-shadow:2px 2px 8px rgba(55,100,191,.35)}
-.direct-score-wrap{padding:16px 0 8px;text-align:center}
-.direct-score-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}
-.score-inp{border:none;border-radius:12px;padding:14px;font-size:24px;font-weight:700;text-align:center;width:90px;font-family:inherit;outline:none;background:var(--bg);box-shadow:inset 3px 3px 7px var(--sh1),inset -3px -3px 7px var(--sh2);color:var(--acc)}
-.score-slash{font-size:28px;font-weight:700;color:var(--txt2)}
-.score-hint{font-size:12px;color:#8a96b4;margin-top:6px}
-.math-toolbar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;padding:10px 12px;background:var(--bg);border-radius:10px;box-shadow:inset 2px 2px 5px var(--sh1),inset -2px -2px 5px var(--sh2)}
-.math-btn{background:var(--bg);border:none;border-radius:7px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--acc);font-weight:700;box-shadow:2px 2px 5px var(--sh1),-1px -1px 4px var(--sh2);transition:.15s;min-width:36px}
-.math-btn:hover{box-shadow:3px 3px 7px var(--sh1),-2px -2px 5px var(--sh2)}
-.math-btn:active{box-shadow:inset 2px 2px 4px var(--sh1),inset -1px -1px 3px var(--sh2)}
-.math-hint{font-size:10px;color:#8a96b4;width:100%;font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif}
-.edit-ans-inp{width:52px;border:none;border-radius:8px;padding:6px 4px;font-size:12px;text-align:center;font-family:inherit;outline:none;background:var(--bg);box-shadow:inset 2px 2px 4px var(--sh1),inset -1px -1px 3px var(--sh2);color:var(--txt)}
-.edit-ans-inp.correct{background:#dcfce7;border:1.5px solid #86efac;box-shadow:none;color:#166534}
-.edit-ans-inp.wrong{background:#fee2e2;border:1.5px solid #fca5a5;box-shadow:none;color:#b91c1c}
-.regrade-btn{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:3px 3px 8px rgba(55,100,191,.35);margin-top:12px;width:100%}
-.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);background-image:radial-gradient(circle at 20% 20%,rgba(55,100,191,.12) 0%,transparent 50%),radial-gradient(circle at 80% 80%,rgba(90,138,224,.1) 0%,transparent 50%)}
-.login-box{background:var(--bg);border-radius:24px;padding:44px 36px 36px;width:320px;box-shadow:8px 8px 20px var(--sh1),-6px -6px 16px var(--sh2);text-align:center}
-.login-ico{color:#fff;font-weight:800;width:58px;height:58px;background:linear-gradient(135deg,var(--acc2),var(--acc));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 18px;box-shadow:3px 3px 10px rgba(55,100,191,.4),-2px -2px 6px rgba(255,255,255,.6)}
-.pdf-download{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:13px 16px;margin-top:12px;box-shadow:3px 3px 8px var(--sh1),-2px -2px 6px var(--sh2);text-decoration:none;color:var(--txt);transition:.15s}
-.pdf-download:hover{box-shadow:4px 4px 10px var(--sh1),-3px -3px 8px var(--sh2)}
-.pdf-icon{width:40px;height:40px;background:linear-gradient(135deg,#ef4444,#b91c1c);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
-.pdf-info{flex:1}
-.pdf-title{font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;font-weight:700;font-size:13px;margin-bottom:2px}
-.pdf-hint{font-size:11px;color:var(--txt2)}
-.back-link{display:block;text-align:center;margin-top:20px;font-size:11px;color:#8a96b4;text-decoration:none;font-family:'Pretendard','Noto Sans KR',-apple-system,sans-serif;letter-spacing:1px}
-.back-link:hover{color:var(--txt2)}
-.done-ov{position:fixed;inset:0;background:rgba(45,38,80,.5);backdrop-filter:blur(4px);z-index:9000;
-  display:none;align-items:center;justify-content:center;padding:24px}
-.done-ov.open{display:flex}
-.done-modal{background:#fff;border-radius:24px;padding:30px 24px 22px;width:100%;max-width:330px;text-align:center;
-  box-shadow:0 20px 50px rgba(45,38,80,.35);animation:donePop .35s cubic-bezier(.34,1.56,.64,1)}
-@keyframes donePop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
-.done-check{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;
-  background:linear-gradient(135deg,#9DD9C4,#7FC7AC);color:#fff;font-size:28px;font-weight:800;
-  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(86,160,138,.38)}
-.done-ttl{font-size:18px;font-weight:800;color:#3D3860;letter-spacing:-.4px}
-.done-desc{font-size:13px;color:#7B76A8;margin-top:7px;line-height:1.6}
-.done-primary{width:100%;margin-top:20px;border:none;border-radius:15px;padding:14px;
-  background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;font-size:14px;font-weight:700;
-  font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(139,127,217,.30)}
-.done-secondary{width:100%;margin-top:8px;border:none;background:none;color:#AAA5C8;font-size:12.5px;
-  font-weight:600;font-family:inherit;cursor:pointer;padding:8px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:#1D1C24;color:#fff;font-size:14px;font-weight:600;
+  padding:12px 18px;border-radius:14px;box-shadow:var(--sh-float);transition:all .3s var(--ease);z-index:50;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.rise{animation:rise .35s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
-  <style>
-    @font-face {
-      font-family: 'MaruBuri';
-      src: url('./MaruBuri-Regular.ttf') format('truetype');
-      font-weight: normal;
-      font-style: normal;
-      font-display: swap;
-    }
-  </style>
+<link rel="stylesheet" href="sm-ui.css">
+<script src="sm-ui.js"></script>
 </head>
 <body>
-<div class="login-page" id="loginPage">
-  <div class="login-box">
-    <div class="login-ico">✓</div>
-    <div style="font-family:'MaruBuri','MaruBuri','Noto Sans KR',sans-serif;font-size:24px;font-weight:800;color:#1a2840;margin-bottom:4px">클리닉 채점</div>
-    <div style="font-family:'MaruBuri','MaruBuri','Noto Sans KR',sans-serif;font-size:10px;color:#8a96b4;letter-spacing:2px;margin-bottom:26px;text-transform:uppercase">CLINIC GRADING</div>
-    <input class="nm-inp" type="password" id="clinicPwInp" placeholder="조교 비밀번호 입력" onkeydown="if(event.key==='Enter')clinicLogin()">
-    <button class="nm-btn" onclick="clinicLogin()" id="clinicLoginBtn">확인 →</button>
-    <div class="err" id="clinicLoginErr"></div>
-    <a href="./main.html" style="display:block;margin-top:16px;font-size:11px;color:#8a96b4;text-decoration:none;font-family:'MaruBuri','MaruBuri','Noto Sans KR',sans-serif;letter-spacing:1px">← 홈으로</a>
+
+<!-- 로그인 -->
+<div id="loginPage">
+  <div class="lbox">
+    <div class="lico">T</div>
+    <div class="l-ttl">조교</div>
+    <div class="l-sub">채점 · 출결 · 스캔 채점</div>
+    <input class="inp" type="password" id="pwInp" placeholder="조교 비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter')taLogin()">
+    <button class="btn pri" id="loginBtn" style="margin-top:12px" onclick="taLogin()">들어가기</button>
+    <div class="err" id="loginErr"></div>
+    <a class="l-home" href="./main.html">← 처음 화면</a>
   </div>
 </div>
-<div class="wrap" id="mainWrap" style="display:none">
-  <div class="page-head">
-    <div class="page-badge"><span style="width:5px;height:5px;border-radius:50%;background:#3764bf;display:inline-block"></span>CLINIC GRADING</div>
-    <div class="page-title">클리닉 채점</div>
-    <div class="page-sub">조교용 채점 시스템</div>
+
+<div id="app" class="hide">
+  <div class="app-bar">
+    <div class="app-mark">T</div>
+    <div class="app-name">성민T<span>조교</span></div>
+    <div class="bar-date" id="barDate"></div>
+    <button class="logout-btn" onclick="taLogout()">로그아웃</button>
   </div>
 
-  <div class="step-indicator">
-    <div class="step-dot active" id="sd1"></div>
-    <div class="step-line"></div>
-    <div class="step-dot" id="sd2"></div>
-    <div class="step-line"></div>
-    <div class="step-dot" id="sd3"></div>
-  </div>
-
-  <!-- Step 1: 학생 이름 -->
-  <!-- 채점 완료 알림 -->
-  <div class="done-ov" id="doneOv" onclick="if(event.target===this)nextStudent()">
-    <div class="done-modal">
-      <div class="done-check">✓</div>
-      <div class="done-ttl" id="doneTtl"></div>
-      <div class="done-desc" id="doneDesc"></div>
-      <button class="done-primary" onclick="nextStudent()">다음 학생 채점하기</button>
-      <button class="done-secondary" onclick="closeDoneOv()">결과 확인 · 수정</button>
+  <div class="wrap">
+    <div class="seg" role="tablist">
+      <button id="tabGrade" class="on" onclick="showTab('grade')">채점</button>
+      <button id="tabScan" onclick="showTab('scan')">스캔 채점<span class="cnt hide" id="scanCnt"></span></button>
     </div>
-  </div>
 
-  <div id="step1">
-    <div class="card">
-      <div class="card-title">학생 이름 입력</div>
-      <input class="nm-inp" type="text" id="stuNameInp" placeholder="이름을 입력하세요 (예: 홍길동)" onkeydown="if(event.key==='Enter')goStep2()">
-      <div class="err" id="err1"></div>
-      <div class="sugg" id="sugg1"></div>
-    </div>
-    <button class="nm-btn" onclick="goStep2()">확인 →</button>
-  </div>
+    <!-- ═══ 채점 ═══ -->
+    <section id="vGrade">
 
-  <!-- Step 2: 클리닉 / 숙제 선택 -->
-  <div id="step2" style="display:none">
-    <div class="card" id="clinicSelectCard">
-      <div class="card-title">클리닉 선택</div>
-      <div id="clinicItems"><div class="ps-empty">해당 클리닉이 없습니다</div></div>
-    </div>
-    <div class="card" style="margin-top:12px" id="hwSelectCard">
-      <div class="card-title">숙제 채점 선택</div>
-      <div id="hwClinicItems"><div class="ps-empty">해당 숙제가 없습니다</div></div>
-    </div>
-    <div class="err" id="err2"></div>
-    <a href="#" onclick="backToStep1()" class="back-link">← 이름 다시 입력</a>
-  </div>
-
-  <!-- HW Step 2: 학생 이름 입력 (숙제 채점) -->
-  <div id="hwStep2" style="display:none">
-    <div class="card">
-      <div class="card-title">학생 이름 입력</div>
-      <input id="hwStuNameInp" class="nm-inp" placeholder="학생 이름을 입력하세요"
-        onkeydown="if(event.key==='Enter')hwGoGrade()" style="margin-bottom:8px">
-      <div class="err" id="hwErr2"></div>
-      <div style="font-size:12px;color:#64748b;margin-top:4px" id="hwSugg2"></div>
-      <button class="nm-btn" onclick="hwGoGrade()" style="margin-top:12px">채점 →</button>
-    </div>
-    <a href="#" onclick="hwBack()" class="back-link">← 숙제 다시 선택</a>
-  </div>
-
-  <!-- Step 3: 답안 입력 (클리닉) -->
-  <div id="step3" style="display:none">
-    <div class="card">
-      <div class="card-title" id="step3Title">답안 입력</div>
-      <!-- 출결 체크 -->
-      <div class="attend-row">
-        <label class="attend-label"><input type="checkbox" id="chkAbsent" onchange="if(this.checked)document.getElementById('chkLate').checked=false"><span>결석</span></label>
-        <label class="attend-label late"><input type="checkbox" id="chkLate" onchange="if(this.checked)document.getElementById('chkAbsent').checked=false"><span>⏰ 지각</span></label>
-        <span class="attend-hint">달력에 자동 반영됩니다</span>
-      </div>
-      <div class="grade-toggle">
-        <button class="grade-tab on" id="tabAns" onclick="switchGradeTab('ans')">답 입력</button>
-        <button class="grade-tab" id="tabDirect" onclick="switchGradeTab('direct')">점수 직접 입력</button>
-        <button class="grade-tab" id="tabTotalOnly" onclick="switchGradeTab('totalOnly')">푼 문제 수만 입력</button>
-        <button class="grade-tab" id="tabText" onclick="switchGradeTab('text')">✍️ 직접 내용 작성</button>
-      </div>
-      <div id="ansMode">
-        <div class="ans-grid" id="ansGrid"></div>
-      </div>
-      <div id="directMode" style="display:none">
-        <div class="direct-score-wrap">
-          <div class="score-hint" style="margin-bottom:16px">맞은 개수와 푼 개수를 입력하세요</div>
-          <div class="direct-score-row">
-            <input class="score-inp" type="number" id="directScore" min="0" step="0.1" placeholder="0">
-            <span class="score-slash">/</span>
-            <input class="score-inp" type="number" id="directTotal" min="0" step="0.1" placeholder="0">
+      <!-- 1. 학생 찾기 -->
+      <div id="sFind" class="rise">
+        <div class="card">
+          <div class="c-ttl">학생 찾기<small id="rosterCnt"></small></div>
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input class="inp" id="findInp" placeholder="이름 한두 글자만 써도 돼요" autocomplete="off" oninput="renderFind()" onkeydown="if(event.key==='Enter')pickFirst()">
           </div>
-          <div class="score-hint">맞은 개수 / 푼 개수</div>
+          <div class="stu-list" id="findList"></div>
         </div>
       </div>
-      <div id="totalOnlyMode" style="display:none">
-        <div class="direct-score-wrap">
-          <div class="score-hint" style="margin-bottom:16px">푼 문제 수를 입력하세요</div>
-          <div class="direct-score-row">
-            <input class="score-inp" type="number" id="totalOnlyVal" min="0" step="0.1" placeholder="0">
+
+      <!-- 2. 오늘 할 것 -->
+      <div id="sTasks" class="hide">
+        <div class="who">
+          <div class="who-av" id="whoAv"></div>
+          <div><div class="who-name" id="whoName"></div><div class="who-sub" id="whoSub"></div></div>
+          <button class="link" onclick="toFind()">다른 학생</button>
+        </div>
+        <div class="card">
+          <div class="c-ttl">오늘 클리닉</div>
+          <div id="clList"></div>
+        </div>
+        <div class="card">
+          <div class="c-ttl">오늘 숙제 채점</div>
+          <div id="hwList"></div>
+        </div>
+      </div>
+
+      <!-- 3. 채점 (클리닉·숙제 같은 화면) -->
+      <div id="sGrade" class="hide">
+        <div class="g-head">
+          <button class="g-back" onclick="toTasks()" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div><div class="g-ttl" id="gTitle"></div><div class="g-sub" id="gSub"></div></div>
+        </div>
+        <div class="card">
+          <div id="attWrap">
+            <div class="att" id="att">
+              <button data-v="ok" class="on" onclick="setAtt('ok')">출석</button>
+              <button data-v="late" onclick="setAtt('late')">지각</button>
+              <button data-v="absent" onclick="setAtt('absent')">결석</button>
+            </div>
+            <div class="att-lb">저장하면 학생 달력에 같이 기록돼요</div>
           </div>
-          <div class="score-hint">푼 문제 수</div>
-        </div>
-      </div>
-      <div id="textMode" style="display:none">
-        <div style="margin:8px 0 6px;font-size:12px;color:#6A6688">클리닉 내용을 자유롭게 작성하세요 (학생 기록에 저장됩니다)</div>
-        <textarea id="textContent" rows="4" placeholder="예: 수학1 클리닉A, 극한 파트 집중 풀이" style="width:100%;padding:10px 12px;border:1.5px solid rgba(120,100,200,.2);border-radius:12px;font-size:13px;font-family:'Noto Sans KR',sans-serif;resize:vertical;outline:none;color:#1E1B3A;background:#fff;box-sizing:border-box"></textarea>
-      </div>
-    </div>
-    <div id="pdfDownloadWrap" style="display:none"></div>
-    <button class="nm-btn" id="submitBtn" onclick="submitGrade()">채점하기 →</button>
-    <div class="err" id="err3"></div>
-    <a href="#" onclick="backToStep2()" class="back-link">← 이전</a>
-  </div>
+          <div class="modes" id="modes"></div>
 
-  <!-- Step 4: 결과 + 수정 (클리닉) -->
-  <div id="step4" style="display:none">
-    <div class="result-box">
-      <div style="font-size:14px;color:#5a6e96;margin-bottom:8px;font-family:'MaruBuri','MaruBuri','Noto Sans KR',sans-serif" id="resultName"></div>
-      <div class="result-score" id="resultScore"></div>
-      <div class="result-total" id="resultTotal"></div>
-      <div id="resultWrong"></div>
-      <div class="result-saved" id="resultSaved"></div>
-    </div>
-    <div class="card" style="margin-top:14px">
-      <div class="card-title">답안 수정</div>
-      <div id="editGrid"></div>
-      <button class="regrade-btn" onclick="regrade()">다시 채점하기</button>
-    </div>
-    <button class="nm-btn" onclick="backToStep2()" style="margin-top:12px;background:#FBFAFF;color:#8B7FD9;box-shadow:3px 3px 8px var(--sh1),-2px -2px 6px var(--sh2)">← 다른 시험지 채점</button>
-    <button class="nm-btn" onclick="resetAll()" style="margin-top:10px;background:#f1f5f9;color:#5a6e96;box-shadow:3px 3px 8px var(--sh1),-2px -2px 6px var(--sh2)">새 학생 채점</button>
-  </div>
-
-  <!-- 숙제 답안 입력 -->
-  <div id="hwStep3" style="display:none">
-    <div class="card">
-      <div class="card-title" id="hwStep3Title">답안 입력</div>
-      <div class="grade-toggle">
-        <button class="grade-tab on" id="hwTabAns" onclick="hwSwitchTab('ans')">답 입력</button>
-        <button class="grade-tab" id="hwTabDirect" onclick="hwSwitchTab('direct')">점수 직접 입력</button>
-      </div>
-      <div id="hwAnsMode">
-        <div style="background:#eff4ff;border-left:3px solid #3764bf;border-radius:0 10px 10px 0;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#1a2840;line-height:1.8">
-          <strong>답 작성 안내</strong> · 공란은 오답 처리됩니다<br> 루트는 √버튼을 누른 후 작성해주세요. 나눗셈은 <strong>a/b</strong>, 지수는 <strong>2^3</strong>처럼 작성합니다.
-        </div>
-        <div class="math-toolbar">
-          <span class="math-hint">기호 클릭 → 현재 입력칸에 삽입</span>
-          <button class="math-btn" onclick="insertMathHw('√')">√</button>
-          <button class="math-btn" onclick="insertMathHw('^2')">^2</button>
-          <button class="math-btn" onclick="insertMathHw('^3')">^3</button>
-          <button class="math-btn" onclick="insertMathHw('π')">π</button>
-          <button class="math-btn" onclick="insertMathHw('±')">±</button>
-          <button class="math-btn" onclick="insertMathHw('/')">  /  </button>
-        </div>
-        <div class="ans-grid" id="hwAnsGrid"></div>
-      </div>
-      <div id="hwDirectMode" style="display:none">
-        <div class="direct-score-wrap">
-          <div class="score-hint" style="margin-bottom:16px">맞은 개수와 푼 개수를 입력하세요</div>
-          <div class="direct-score-row">
-            <input class="score-inp" type="number" id="hwDirectScore" min="0" placeholder="0">
-            <span class="score-slash">/</span>
-            <input class="score-inp" type="number" id="hwDirectTotal" min="0" placeholder="0">
+          <div id="mAns">
+            <div class="mathbar">
+              <span>기호</span>
+              <button onclick="insMath('√')">√</button><button onclick="insMath('^2')">²</button><button onclick="insMath('^3')">³</button>
+              <button onclick="insMath('π')">π</button><button onclick="insMath('±')">±</button><button onclick="insMath('/')">/</button>
+            </div>
+            <div class="hint" style="margin-bottom:10px">빈칸은 오답이에요. 분수는 a/b, 지수는 2^3처럼 써 주세요.</div>
+            <div class="ans-grid" id="ansGrid"></div>
           </div>
+          <div id="mDirect" class="hide">
+            <div class="score-row"><input class="score-inp" type="number" inputmode="decimal" id="dScore" min="0" step="0.1" placeholder="0"><span class="score-slash">/</span><input class="score-inp" type="number" inputmode="decimal" id="dTotal" min="0" step="0.1" placeholder="0"></div>
+            <div class="score-cap">맞은 개수 / 푼 개수</div>
+          </div>
+          <div id="mTotal" class="hide">
+            <div class="score-row"><input class="score-inp" type="number" inputmode="decimal" id="tTotal" min="0" step="0.1" placeholder="0"></div>
+            <div class="score-cap">푼 문제 수</div>
+          </div>
+          <div id="mText" class="hide">
+            <textarea class="inp" id="txtContent" placeholder="예: 수학1 클리닉A, 극한 파트 집중 풀이"></textarea>
+            <div class="hint" style="margin-top:6px">쓴 내용이 그대로 학생 기록에 남아요.</div>
+          </div>
+          <div id="pdfWrap"></div>
+        </div>
+        <div class="stick">
+          <button class="btn pri" id="saveBtn" onclick="saveGrade()">채점하고 저장</button>
+          <div class="err" id="gErr"></div>
         </div>
       </div>
-    </div>
-    <div id="hwPdfDownloadWrap" style="display:none"></div>
-    <button class="nm-btn" onclick="hwSubmit()">채점하기 →</button>
-    <div class="err" id="hwErr3"></div>
-    <a href="#" onclick="backToStep2()" class="back-link">← 이전</a>
-  </div>
 
-  <!-- 숙제 결과 -->
-  <div id="hwStep4" style="display:none">
-    <div class="result-box" style="margin-top:12px">
-      <div style="font-size:14px;color:#5a6e96;margin-bottom:8px;font-family:'MaruBuri','MaruBuri','Noto Sans KR',sans-serif" id="hwResultName"></div>
-      <div class="result-score" id="hwResultScore"></div>
-      <div class="result-total" id="hwResultTotal"></div>
-      <div id="hwResultWrong"></div>
-      <div class="result-saved" id="hwResultSaved"></div>
-    </div>
-    <button class="nm-btn" onclick="resetAll()" style="margin-top:12px">새 학생 채점</button>
-  </div>
+      <!-- 4. 결과 -->
+      <div id="sResult" class="hide">
+        <div class="card res rise" id="resCard"></div>
+        <div class="card hide" id="editCard">
+          <div class="c-ttl">답 고치기</div>
+          <div class="ans-grid" id="editGrid"></div>
+          <button class="btn sec" style="margin-top:14px" onclick="regrade()">다시 채점</button>
+        </div>
+        <div class="row2">
+          <button class="btn sec" onclick="toTasks()">이 학생 다른 채점</button>
+          <button class="btn pri" onclick="toFind(true)">다음 학생</button>
+        </div>
+      </div>
+    </section>
 
-  <a class="back-link" href="./main.html">← 홈으로</a>
-</div></div></div>
+    <!-- ═══ 스캔 채점 ═══ -->
+    <section id="vScan" class="hide">
+      <div class="card">
+        <div class="c-ttl">스캔 올리기</div>
+        <label class="drop" id="drop">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          <b>스캔 파일 고르기</b>
+          <span class="hint">PDF 또는 사진 · 흑백 200dpi로 스캔하면 빨라요</span>
+          <input type="file" id="scanFile" accept="application/pdf,image/*" multiple class="hide" onchange="addFiles(this.files);this.value=''">
+        </label>
+        <div class="files" id="fileList"></div>
+        <div class="fld"><label for="scanCls">반</label><select class="inp" id="scanCls"></select></div>
+        <div class="fld"><label for="scanKind">종류</label>
+          <select class="inp" id="scanKind"><option>누적테스트</option><option>숙제프린트</option><option>교재</option></select></div>
+        <div class="fld"><label for="scanTitle">이름·범위</label><input class="inp" id="scanTitle" placeholder="예: 누적 15회"></div>
+        <button class="btn pri" id="upBtn" style="margin-top:16px" onclick="uploadScans()">올리기</button>
+        <div class="prog hide" id="upProg"><i id="upBar"></i></div>
+        <div class="err" id="upErr"></div>
+      </div>
+
+      <div class="card">
+        <div class="c-ttl">채점 결과<small id="jobsAt"></small></div>
+        <div id="jobList"><div class="empty">아직 올린 스캔이 없어요</div></div>
+        <div class="note">채점이 끝나면 여기서 채점된 PDF를 받아 인쇄하면 돼요. 올린 스캔은 채점이 시작되면 바로 지워지고, 채점 PDF는 <b id="keepDays">7</b>일 뒤 자동으로 지워져요.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
+/* ════════ 공통 ════════ */
+let db, _roster={}, clinicData={}, hwSets={};
+let curStu=null;            // {id,name,cls}
+let curKind=null;           // 'cl' 클리닉 | 'hw' 숙제
+let curId=null, curSet=null;
+let gMode='ans', focusedInput=null, lastResult=null, att='ok';
 
-async function findOrCreateSession(stuId, date){
-  const snap = await db.ref('smSessions/'+stuId).get();
-  const sessions = snap.val() || {};
-  // Find session for this date (prefer one with hwC or most recent)
-  const dateMatches = Object.entries(sessions).filter(([,s])=>s.date===date);
-  if(dateMatches.length){
-    // prefer the one with hwC (bulk HW session), or most recent
-    const withHwC = dateMatches.find(([,s])=>s.hwC);
-    return withHwC || dateMatches.sort(([,a],[,b])=>((b.upd||b.at||0)-(a.upd||a.at||0)))[0];
-  }
-  return null;
-}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function $(id){return document.getElementById(id);}
+function show(id,on){const el=$(id);if(el)el.classList.toggle('hide',!on);}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2200);}
 
-async function clinicLogin(){
-  const pw=document.getElementById('clinicPwInp').value;
-  const err=document.getElementById('clinicLoginErr');
-  const btn=document.getElementById('clinicLoginBtn');
-  if(!pw){err.textContent='비밀번호를 입력하세요';return;}
-  err.textContent='';btn.disabled=true;btn.textContent='확인 중...';
-  try{
-    // 비밀번호 확인은 로그인 서버가 한다. 학생 명단(이름·반)도 여기서 받는다
-    const r=await smLogin('ta',{pw:pw});
-    _roster=r.roster||{};
-    document.getElementById('loginPage').style.display='none';
-    document.getElementById('mainWrap').style.display='';
-    loadData();
-  }catch(e){
-    err.textContent=e.message;
-    if(e.code===401){
-      document.getElementById('clinicPwInp').value='';
-      document.getElementById('clinicPwInp').focus();
-    }
-  }
-  btn.disabled=false;btn.textContent='확인 →';
-}
-
+// 날짜는 새벽 3시에 넘어간다 (지금과 같음)
 function today(){
   const d=new Date();
   if(d.getHours()<3) d.setDate(d.getDate()-1);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-let db, allStudents={}, clinicData={}, selectedClinicId=null, selectedClinic=null;
-let _roster={};   // 로그인 서버가 준 학생 명단 {id:{name,cls}}
-let hwData_={};
+function todayLabel(){
+  const [y,m,d]=today().split('-').map(Number);
+  return m+'월 '+d+'일 '+'일월화수목금토'.charAt(new Date(y,m-1,d).getDay());
+}
 
-let currentStuId=null, currentStuName='', lastResult=null, focusedInput=null;
-
-window.addEventListener('DOMContentLoaded', ()=>{
+window.addEventListener('DOMContentLoaded',()=>{
   if(typeof SM_CONFIG==='undefined'||!SM_CONFIG.apiKey||SM_CONFIG.apiKey.includes('여기에')){
-    document.body.innerHTML='<div style="text-align:center;padding:60px;color:#ef4444">설정 오류</div>';return;
+    document.body.innerHTML='<div style="text-align:center;padding:60px;color:#C0346F">설정 오류</div>';return;
   }
   if(!firebase.apps.length) firebase.initializeApp(SM_CONFIG);
   db=firebase.database();
-  // loadData called after login
+  $('barDate').textContent=todayLabel();
+  initDrop();
 });
 
-
-// ════ 숙제 채점 JS ════
-let hwSets={}, hwResults={}, selectedHwId=null, selectedHw=null;
-let currentHwStuId=null, currentHwStuName='', _hwGradeTab='ans', hwFocused=null;
-
-function renderHwList(){
-  const el=document.getElementById('hwClinicItems');
-  const todayDate_=today();
-  const active=Object.entries(hwSets).filter(([,h])=>h.active&&(!h.date||h.date===todayDate_));
-  if(!active.length){el.innerHTML='<div style="text-align:center;padding:16px;color:#94a3b8;font-size:12px">오늘 활성화된 숙제 채점이 없습니다</div>';return;}
-  el.innerHTML=active.map(([hid,h])=>{
-    const cnt=Object.keys(h.answers||{}).length;
-    return`<div class="clinic-item ${hid===selectedHwId?'sel':''}" onclick="selectHw('${hid}')">
-      <div class="clinic-name">${h.title}</div>
-      <div class="clinic-meta">${cnt}문제 · ${h.targetType==='all'?'전체':h.targetType==='class'?'반: '+(h.targetCls||''):'학생별'}</div>
-    </div>`;
-  }).join('');
-}
-
-function selectHw(hid){
-  selectedHwId=hid;selectedHw=hwSets[hid];
-  renderHwList();
-  document.getElementById('hwStep2').style.display='';
-  document.getElementById('hwStuNameInp').value='';
-  document.getElementById('hwErr2').textContent='';
-  setTimeout(()=>document.getElementById('hwStuNameInp').focus(),100);
-}
-
-function hwBack(){
-  ['hwStep2','hwStep3','hwStep4'].forEach(id=>document.getElementById(id).style.display='none');
-}
-
-function hwGoGrade(){
-  const name=document.getElementById('hwStuNameInp').value.trim();
-  const err=document.getElementById('hwErr2');
-  if(!name){err.textContent='이름을 입력하세요';return;}
-  const entry=Object.entries(allStudents).find(([,s])=>s.name===name);
-  if(!entry){
-    err.textContent='등록된 학생이 아닙니다';
-    const similar=Object.values(allStudents).map(s=>s.name||'').filter(n=>n&&n.includes(name.slice(0,1)));
-    if(similar.length) document.getElementById('hwSugg2').textContent='혹시: '+similar.slice(0,3).join(', ');
-    return;
+async function taLogin(){
+  const pw=$('pwInp').value, err=$('loginErr'), btn=$('loginBtn');
+  if(!pw){err.textContent='비밀번호를 입력하세요';return;}
+  err.textContent='';btn.disabled=true;btn.textContent='확인 중…';
+  try{
+    // 비밀번호 확인은 로그인 서버가 한다. 학생 명단(이름·반)도 여기서 받는다
+    const r=await smLogin('ta',{pw:pw});
+    _roster=r.roster||{};
+    $('pwInp').value='';
+    show('loginPage',false);show('app',true);
+    await loadData();
+    toFind();
+  }catch(e){
+    err.textContent=e.message;
+    if(e.code===401){$('pwInp').value='';$('pwInp').focus();}
   }
-  if(selectedHw.targetType==='class'&&entry[1].cls!==selectedHw.targetCls){
-    err.textContent=`이 숙제는 "${selectedHw.targetCls}" 반만 응시 가능합니다`;return;
-  }
-  if(selectedHw.targetType==='student'&&!(selectedHw.targetStudents||[]).includes(entry[0])){
-    err.textContent='대상에 포함되지 않은 학생입니다';return;
-  }
-  err.textContent='';document.getElementById('hwSugg2').textContent='';
-  currentHwStuId=entry[0];currentHwStuName=entry[1].name;
-  document.getElementById('hwStep3Title').textContent=''+currentHwStuName+' 답안 입력';
-  // Show PDF if available
-  var hwPdfWrap=document.getElementById('hwPdfDownloadWrap');
-  if(selectedHw.pdfData){
-    hwPdfWrap.innerHTML='<a class="pdf-download" href="'+selectedHw.pdfData+'" download="'+(selectedHw.pdfName||'답안지.pdf')+'">'
-      +'<div class="pdf-icon"></div>'
-      +'<div class="pdf-info"><div class="pdf-title">답안지 PDF 다운로드</div>'
-      +'<div class="pdf-hint">'+(selectedHw.pdfName||'답안지.pdf')+'</div></div>'
-      +'<span style="color:var(--acc);font-weight:700;font-size:18px">↓</span></a>';
-    hwPdfWrap.style.display='';
-  }else{
-    hwPdfWrap.innerHTML='';hwPdfWrap.style.display='none';
-  }
-  hwBuildGrid();
-  document.getElementById('hwStep3').style.display='';
+  btn.disabled=false;btn.textContent='들어가기';
 }
-
-function hwSwitchTab(tab){
-  _hwGradeTab=tab;
-  document.getElementById('hwTabAns').className='grade-tab'+(tab==='ans'?' on':'');
-  document.getElementById('hwTabDirect').className='grade-tab'+(tab==='direct'?' on':'');
-  document.getElementById('hwAnsMode').style.display=tab==='ans'?'':'none';
-  document.getElementById('hwDirectMode').style.display=tab==='direct'?'':'none';
+function taLogout(){
+  stopJobPoll();
+  Promise.resolve(window.smLogout&&smLogout()).then(()=>location.replace(location.pathname));
 }
-
-function insertMathHw(ch){
-  if(!hwFocused)return;
-  const el=document.getElementById(hwFocused);
-  if(!el)return;
-  const s=el.selectionStart,e=el.selectionEnd;
-  el.value=el.value.slice(0,s)+ch+el.value.slice(e);
-  el.selectionStart=el.selectionEnd=s+ch.length;
-  el.focus();
-}
-
-function hwBuildGrid(){
-  const answers=selectedHw.answers||{};
-  const ansNums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-  const grid=document.getElementById('hwAnsGrid');
-  grid.innerHTML='';
-  db.ref('smHwResults/'+selectedHwId+'/'+currentHwStuId).once('value').then(snap=>{
-    const prev=snap.val();
-    const prevAnswers=prev?prev.answers:{};
-    ansNums.forEach((num,idx)=>{
-      const item=document.createElement('div');item.className='ans-item';
-      const prevVal=prevAnswers[num]||prevAnswers[String(num)]||'';
-      item.innerHTML=`<span class="ans-num">${num}번</span><input class="ans-inp" id="hwa${idx}" type="text" placeholder="-" maxlength="10" value="${prevVal}">`;
-      grid.appendChild(item);
-    });
-    ansNums.forEach((_,idx)=>{
-      const inp=document.getElementById('hwa'+idx);
-      if(inp) inp.addEventListener('focus',()=>{hwFocused='hwa'+idx;});
-    });
-    for(let i=0;i<ansNums.length-1;i++){
-      const inp=document.getElementById('hwa'+i);
-      if(inp) inp.addEventListener('keydown',e=>{
-        if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();const nx=document.getElementById('hwa'+(i+1));if(nx)nx.focus();}
-      });
-    }
-    if(prev&&_hwGradeTab==='direct'){
-      document.getElementById('hwDirectScore').value=prev.score||'';
-      document.getElementById('hwDirectTotal').value=prev.total||'';
-    }
-  });
-}
-
-async function hwSubmit(){
-  let score,total,wrong=[],stuAnswers={};
-  if(_hwGradeTab==='direct'){
-    score=parseInt(document.getElementById('hwDirectScore').value)||0;
-    total=parseInt(document.getElementById('hwDirectTotal').value)||0;
-    if(!total){document.getElementById('hwErr3').textContent='푼 개수를 입력하세요';return;}
-    if(score>total){document.getElementById('hwErr3').textContent='맞은 개수가 푼 개수보다 클 수 없습니다';return;}
-    document.getElementById('hwErr3').textContent='';
-  }else{
-    const answers=selectedHw.answers||{};
-    const ansNums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-    total=ansNums.length;score=0;
-    ansNums.forEach((num,idx)=>{
-      const inp=document.getElementById('hwa'+idx);
-      const val=inp?inp.value.trim():'';
-      stuAnswers[num]=val;
-      const correct=answers[String(num)]||'';
-      if(correct){
-        if(val&&answersEqual(val,correct)){score++;if(inp)inp.className='ans-inp correct';}
-        else{wrong.push(num);if(inp)inp.className='ans-inp wrong';}
-      }
-    });
-  }
-  const result={name:currentHwStuName,answers:stuAnswers,score,total,wrong,gradedAt:Date.now()};
-  await db.ref('smHwResults/'+selectedHwId+'/'+currentHwStuId).set(result);
-  document.getElementById('hwResultName').textContent=currentHwStuName;
-  document.getElementById('hwResultScore').textContent=score;
-  document.getElementById('hwResultTotal').textContent='/ '+total+' 점';
-  document.getElementById('hwResultWrong').innerHTML=(wrong.length?'<div class="result-wrong">❌ 오답: '+wrong.join('번, ')+'번</div>':'<div class="result-ok">모두 정답!</div>')+buildOmokHtml(stuAnswers,answers);
-  document.getElementById('hwResultSaved').textContent='✓ 결과 저장됨';
-  document.getElementById('hwStep3').style.display='none';
-  document.getElementById('hwStep4').style.display='';
-}
-
-// ════ END 숙제 채점 JS ════
 
 async function loadData(){
-  const [clinicSnap, hwSnap] = await Promise.all([
-    db.ref('smClinicSets').get(),
-    db.ref('smHwSets').get()
-  ]);
-  allStudents=_roster||{};
-  clinicData=clinicSnap.val()||{};
-  hwSets=hwSnap.val()||{};
-  renderClinicList();
-  renderHwList();
+  const [c,h]=await Promise.all([db.ref('smClinicSets').get(),db.ref('smHwSets').get()]);
+  clinicData=c.val()||{}; hwSets=h.val()||{};
+  $('rosterCnt').textContent=Object.keys(_roster).length+'명';
+  fillClassSelect();
 }
 
-function renderClinicList(){
-  const el=document.getElementById('clinicItems');
-  const todayDate=today();
-  const active=Object.entries(clinicData).filter(([,c])=>c.active&&(!c.date||c.date===todayDate));
-  if(!active.length){el.innerHTML='<div style="text-align:center;padding:24px;color:#94a3b8;font-size:13px">활성화된 클리닉이 없습니다</div>';return;}
-  el.innerHTML=active.map(([cid,cs])=>{
-    const cnt=Object.keys(cs.answers||{}).length;
-    const target=cs.targetType==='all'?'전체':cs.targetType==='class'?'반: '+(cs.targetCls||''):'학생별';
-    return`<div class="clinic-item ${cid===selectedClinicId?'sel':''}" onclick="selectClinic('${cid}')">
-      <div class="clinic-name">${cs.title}</div>
-      <div class="clinic-meta">${cnt}문제 · 대상: ${target}</div>
-    </div>`;
-  }).join('');
+function showTab(t){
+  $('tabGrade').classList.toggle('on',t==='grade');
+  $('tabScan').classList.toggle('on',t==='scan');
+  show('vGrade',t==='grade');show('vScan',t==='scan');
+  if(t==='scan'){loadJobs();startJobPoll();} else stopJobPoll();
+  window.scrollTo(0,0);
+}
+function step(id){
+  ['sFind','sTasks','sGrade','sResult'].forEach(s=>show(s,s===id));
+  window.scrollTo(0,0);
 }
 
-function selectClinic(cid){
-  selectedClinicId=cid;
-  selectedClinic=clinicData[cid];
-  renderFilteredClinicList(currentStuId, allStudents[currentStuId]||{});
-  // Go to step3
-  resetAttend();
-  buildAnsGrid();
-  document.getElementById('step3Title').textContent=''+currentStuName+' 채점';
-  // 정답이 등록되지 않은 클리닉은 '답 입력' 탭을 숨기고 개수 입력으로 시작
-  var _hasAns=Object.keys(selectedClinic.answers||{}).length>0;
-  var _tabAnsEl=document.getElementById('tabAns');
-  if(_tabAnsEl) _tabAnsEl.style.display=_hasAns?'':'none';
-  switchGradeTab(_hasAns?'ans':'direct');
-  document.getElementById('directScore').value='';
-  document.getElementById('directTotal').value='';
-  document.getElementById('totalOnlyVal').value='';
-  try{
-    var _saved=localStorage.getItem('cgLast_'+currentStuId+'_'+selectedClinicId);
-    if(_saved){
-      var _r=JSON.parse(_saved);
-      if(_r.isTotalOnly){
-        switchGradeTab('totalOnly');
-        document.getElementById('totalOnlyVal').value=_r.total||'';
-      }else if(_r.isDirect){
-        switchGradeTab('direct');
-        document.getElementById('directScore').value=_r.score||'';
-        document.getElementById('directTotal').value=_r.total||'';
-      }
-    }
-  }catch(e){}
-  var pdfWrap=document.getElementById('pdfDownloadWrap');
-  if(selectedClinic.pdfData){
-    pdfWrap.innerHTML='<a class="pdf-download" href="'+selectedClinic.pdfData+'" download="'+(selectedClinic.pdfName||'해설.pdf')+'">'
-      +'<div class="pdf-icon"></div><div class="pdf-info"><div class="pdf-title">해설 PDF 다운로드</div>'
-      +'<div class="pdf-hint">'+(selectedClinic.pdfName||'해설.pdf')+'</div></div>'
-      +'<span style="color:var(--acc);font-weight:700;font-size:18px">↓</span></a>';
-    pdfWrap.style.display='';
-  }else{pdfWrap.innerHTML='';pdfWrap.style.display='none';}
-  ['step2','step4','hwStep3','hwStep4'].forEach(id=>document.getElementById(id).style.display='none');
-  document.getElementById('step3').style.display='';
-  setStepDot(3);
+/* ════════ 1. 학생 찾기 ════════ */
+function stuArr(){return Object.entries(_roster).map(([id,s])=>({id,name:s.name||'',cls:s.cls||''}));}
+function findMatches(q){
+  q=q.trim();
+  if(!q) return [];
+  return stuArr().filter(s=>s.name.includes(q))
+    .sort((a,b)=>(a.name.indexOf(q)-b.name.indexOf(q))||a.name.localeCompare(b.name,'ko')).slice(0,8);
+}
+function renderFind(){
+  const q=$('findInp').value, list=findMatches(q), el=$('findList');
+  if(!q.trim()){el.innerHTML='';return;}
+  if(!list.length){el.innerHTML='<div class="empty">"'+esc(q.trim())+'" 이름의 학생이 없어요</div>';return;}
+  el.innerHTML=list.map(s=>`<button class="stu-row" onclick="pickStu('${esc(s.id)}')"><b>${esc(s.name)}</b>${s.cls?`<span class="chip">${esc(s.cls)}</span>`:''}</button>`).join('');
+}
+function pickFirst(){const l=findMatches($('findInp').value);if(l.length)pickStu(l[0].id);}
+function toFind(){
+  $('findInp').value='';renderFind();
+  curStu=null;step('sFind');
+  setTimeout(()=>$('findInp').focus(),120);
 }
 
-function goStep2(){
-  const name=document.getElementById('stuNameInp').value.trim();
-  const err=document.getElementById('err1');
-  const sugg=document.getElementById('sugg1');
-  if(!name){err.textContent='이름을 입력하세요';return;}
-  const entry=Object.entries(allStudents).find(([,s])=>s.name===name);
-  if(!entry){
-    err.textContent='등록된 학생이 아닙니다';
-    const similar=Object.values(allStudents).map(s=>s.name||'').filter(n=>n&&n.includes(name.slice(0,1)));
-    if(similar.length) sugg.textContent='혹시 이 학생인가요? '+similar.slice(0,3).join(', ');
-    return;
+/* ════════ 2. 오늘 할 것 ════════ */
+function forStu(set,stu){
+  if(!set||!set.active) return false;
+  if(set.date&&set.date!==today()) return false;
+  if(set.targetType==='class') return stu.cls===set.targetCls;
+  if(set.targetType==='student') return (set.targetStudents||[]).includes(stu.id);
+  return true;
+}
+function pickStu(id){
+  const s=_roster[id]; if(!s) return;
+  curStu={id,name:s.name||'',cls:s.cls||''};
+  $('whoAv').textContent=curStu.name.slice(-2);
+  $('whoName').textContent=curStu.name;
+  $('whoSub').textContent=(curStu.cls||'반 없음')+' · '+todayLabel();
+  toTasks();
+}
+async function toTasks(){
+  if(!curStu){toFind();return;}
+  step('sTasks');
+  const cls=Object.entries(clinicData).filter(([,c])=>forStu(c,curStu));
+  const hws=Object.entries(hwSets).filter(([,h])=>forStu(h,curStu));
+  $('clList').innerHTML=cls.length?cls.map(([id,c])=>taskRow('cl',id,c)).join(''):'<div class="empty">오늘 이 학생 클리닉이 없어요</div>';
+  $('hwList').innerHTML=hws.length?hws.map(([id,h])=>taskRow('hw',id,h)).join(''):'<div class="empty">오늘 이 학생 숙제 채점이 없어요</div>';
+  // 이미 채점했는지 표시
+  const checks=[...cls.map(([id])=>['smClinicResults',id]),...hws.map(([id])=>['smHwResults',id])];
+  await Promise.all(checks.map(async([node,id])=>{
+    try{
+      const v=(await db.ref(node+'/'+id+'/'+curStu.id).get()).val();
+      const b=$('bd_'+id); if(!b||!v) return;
+      b.className='badge done';
+      b.textContent=v.isText?'기록함':(v.score==null?(v.total+'문항'):(v.score+'/'+v.total));
+    }catch(e){}
+  }));
+}
+function taskRow(kind,id,s){
+  const n=Object.keys(s.answers||{}).length;
+  return `<button class="task" onclick="openGrade('${kind}','${esc(id)}')">
+    <div class="task-ico ${kind}">${kind==='cl'?'클':'숙'}</div>
+    <div><div class="task-t">${esc(s.title||'')}</div><div class="task-m">${n?n+'문제':'정답 없음 · 개수로 기록'}${s.pdfData?' · PDF 있음':''}</div></div>
+    <span class="badge todo" id="bd_${esc(id)}">채점 전</span></button>`;
+}
+
+/* ════════ 3. 채점 ════════ */
+const MODES={cl:[['ans','답 입력'],['direct','점수 직접'],['totalOnly','푼 문제 수만'],['text','직접 내용 작성']],hw:[['ans','답 입력'],['direct','점수 직접']]};
+async function openGrade(kind,id){
+  curKind=kind;curId=id;curSet=(kind==='cl'?clinicData:hwSets)[id];
+  if(!curSet) return;
+  $('gTitle').textContent=curSet.title||'';
+  $('gSub').textContent=curStu.name+' · '+(kind==='cl'?'클리닉':'숙제 채점');
+  $('gErr').textContent='';
+  show('attWrap',kind==='cl'); setAtt('ok');
+  const hasAns=Object.keys(curSet.answers||{}).length>0;
+  $('modes').innerHTML=MODES[kind].filter(([m])=>m!=='ans'||hasAns).map(([m,l])=>`<button data-m="${m}" onclick="setMode('${m}')">${l}</button>`).join('');
+  ['dScore','dTotal','tTotal','txtContent'].forEach(i=>$(i).value='');
+  // PDF (클리닉 해설 · 숙제 답안지)
+  $('pdfWrap').innerHTML=curSet.pdfData?`<a class="pdf" href="${curSet.pdfData}" download="${esc(curSet.pdfName||'자료.pdf')}"><div><b>${kind==='cl'?'해설':'답안지'} PDF 받기</b><span>${esc(curSet.pdfName||'자료.pdf')}</span></div><i>↓</i></a>`:'';
+  $('ansGrid').innerHTML='';
+  step('sGrade');
+  setMode(hasAns?'ans':'direct');
+  // 지난 입력 불러오기
+  let prev=null;
+  try{prev=(await db.ref((kind==='cl'?'smClinicResults/':'smHwResults/')+id+'/'+curStu.id).get()).val();}catch(e){}
+  buildAnsGrid((prev&&prev.answers)||{});
+  if(kind==='cl'){
+    try{
+      const saved=JSON.parse(localStorage.getItem('cgLast_'+curStu.id+'_'+id)||'null');
+      if(saved&&saved.isTotalOnly){setMode('totalOnly');$('tTotal').value=saved.total||'';}
+      else if(saved&&saved.isDirect){setMode('direct');$('dScore').value=saved.score||'';$('dTotal').value=saved.total||'';}
+    }catch(e){}
+    if(prev&&prev.isText){setMode('text');$('txtContent').value=prev.textContent||'';}
+  }else if(prev&&!Object.keys(prev.answers||{}).length&&prev.total){
+    setMode('direct');$('dScore').value=prev.score||'';$('dTotal').value=prev.total||'';
   }
-  err.textContent=''; sugg.textContent='';
-  currentStuId=entry[0]; currentStuName=entry[1].name;
-  // Filter clinics/hw for this student
-  renderFilteredClinicList(entry[0],entry[1]);
-  renderFilteredHwList(entry[0],entry[1]);
-  // 오늘 직접입력 기록이 있으면 폼에 로드
-  setStep(2);
 }
+function setMode(m){
+  gMode=m;
+  [...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  show('mAns',m==='ans');show('mDirect',m==='direct');show('mTotal',m==='totalOnly');show('mText',m==='text');
+  $('saveBtn').textContent=m==='ans'?'채점하고 저장':'저장';
+}
+function setAtt(v){att=v;[...$('att').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
 
-function renderFilteredClinicList(stuId, stu){
-  const el=document.getElementById('clinicItems');
-  const todayDate=today();
-  const active=Object.entries(clinicData).filter(([,c])=>{
-    if(!c.active||!((!c.date)||c.date===todayDate)) return false;
-    if(c.targetType==='all') return true;
-    if(c.targetType==='class') return stu.cls===c.targetCls;
-    if(c.targetType==='student') return (c.targetStudents||[]).includes(stuId);
-    return true;
+function ansNums(){
+  const nums=Object.keys(curSet.answers||{}).map(Number).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
+  if(curKind==='cl'){const mx=nums[nums.length-1]||0;return Array.from({length:mx},(_,i)=>i+1);} // 클리닉은 1번부터 끝 번호까지 (지금과 같음)
+  return nums;
+}
+function buildAnsGrid(prevAns){
+  const nums=ansNums(), g=$('ansGrid');
+  g.innerHTML=nums.map((n,i)=>`<div class="ans-item"><span class="ans-num">${n}번</span><input class="ans-inp" id="ga${i}" type="text" placeholder="-" maxlength="10" autocomplete="off" value="${esc(prevAns[n]||prevAns[String(n)]||'')}"></div>`).join('');
+  nums.forEach((_,i)=>{
+    const inp=$('ga'+i);
+    inp.addEventListener('focus',()=>{focusedInput=inp;});
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey)){
+        e.preventDefault();
+        const nx=$('ga'+(i+1));
+        if(nx) nx.focus(); else if(e.key==='Enter') saveGrade();
+      }
+    });
   });
-  if(!active.length){el.innerHTML='<div class="ps-empty">오늘 해당 클리닉이 없습니다</div>';return;}
-  el.innerHTML=active.map(([cid,cs])=>{
-    const cnt=Object.keys(cs.answers||{}).length;
-    return`<div class="clinic-item ${cid===selectedClinicId?'sel':''}" onclick="selectClinic('${cid}')">
-      <div class="clinic-name">${cs.title}</div>
-      <div class="clinic-meta">${cnt}문제</div>
-    </div>`;
-  }).join('');
+  if(gMode==='ans'&&nums.length) setTimeout(()=>$('ga0')&&$('ga0').focus(),120);
+}
+function insMath(ch){
+  const el=focusedInput; if(!el) return;
+  const s=el.selectionStart,e=el.selectionEnd;
+  el.value=el.value.slice(0,s)+ch+el.value.slice(e);
+  el.selectionStart=el.selectionEnd=s+ch.length; el.focus();
 }
 
-function renderFilteredHwList(stuId, stu){
-  const el=document.getElementById('hwClinicItems');
-  const todayDate=today();
-  const active=Object.entries(hwSets).filter(([,h])=>{
-    if(!h.active||(h.date&&h.date!==todayDate)) return false;
-    if(h.targetType==='all') return true;
-    if(h.targetType==='class') return stu.cls===h.targetCls;
-    if(h.targetType==='student') return (h.targetStudents||[]).includes(stuId);
-    return true;
-  });
-  if(!active.length){el.innerHTML='<div class="ps-empty">오늘 해당 숙제가 없습니다</div>';return;}
-  el.innerHTML=active.map(([hid,h])=>{
-    const cnt=Object.keys(h.answers||{}).length;
-    return`<div class="clinic-item ${hid===selectedHwId?'sel':''}" onclick="selectHwDirect('${hid}')">
-      <div class="clinic-name">${h.title}</div>
-      <div class="clinic-meta">${cnt}문제</div>
-    </div>`;
-  }).join('');
+async function findOrCreateSession(stuId, date){
+  const snap = await db.ref('smSessions/'+stuId).get();
+  const sessions = snap.val() || {};
+  const dateMatches = Object.entries(sessions).filter(([,s])=>s.date===date);
+  if(dateMatches.length){
+    const withHwC = dateMatches.find(([,s])=>s.hwC);
+    return withHwC || dateMatches.sort(([,a],[,b])=>((b.upd||b.at||0)-(a.upd||a.at||0)))[0];
+  }
+  return null;
 }
-
-function selectHwDirect(hid){
-  selectedHwId=hid; selectedHw=hwSets[hid];
-  currentHwStuId=currentStuId; currentHwStuName=currentStuName;
-  document.getElementById('hwStep3Title').textContent=''+currentHwStuName+' 답안 입력';
-  // PDF
-  var hwPdfWrap=document.getElementById('hwPdfDownloadWrap');
-  if(selectedHw.pdfData){
-    hwPdfWrap.innerHTML='<a class="pdf-download" href="'+selectedHw.pdfData+'" download="'+(selectedHw.pdfName||'답안지.pdf')+'">'
-      +'<div class="pdf-icon"></div><div class="pdf-info"><div class="pdf-title">답안지 PDF 다운로드</div>'
-      +'<div class="pdf-hint">'+(selectedHw.pdfName||'답안지.pdf')+'</div></div>'
-      +'<span style="color:var(--acc);font-weight:700;font-size:18px">↓</span></a>';
-    hwPdfWrap.style.display='';
-  }else{hwPdfWrap.innerHTML='';hwPdfWrap.style.display='none';}
-  hwBuildGrid();
-  ['step2','step3','step4','hwStep4'].forEach(id=>document.getElementById(id).style.display='none');
-  document.getElementById('hwStep3').style.display='';
-}
-
-function backToStep1(){
-  selectedClinicId=null; selectedHwId=null; selectedHw=null;
-  currentStuId=null; currentStuName='';
-  setStep(1);
-  document.getElementById('stuNameInp').value='';
-  document.getElementById('err1').textContent='';
-  document.getElementById('sugg1').textContent='';
-}
-function backToStep2(){
-  ['step3','step4','hwStep3','hwStep4'].forEach(id=>document.getElementById(id).style.display='none');
-  document.getElementById('step2').style.display='';
-  setStepDot(2);
-}
-
-var _gradeTab='ans';
-function switchGradeTab(tab){
-  _gradeTab=tab;
-  document.getElementById('tabAns').className='grade-tab'+(tab==='ans'?' on':'');
-  document.getElementById('tabDirect').className='grade-tab'+(tab==='direct'?' on':'');
-  document.getElementById('tabTotalOnly').className='grade-tab'+(tab==='totalOnly'?' on':'');
-  document.getElementById('tabText').className='grade-tab'+(tab==='text'?' on':'');
-  document.getElementById('ansMode').style.display=tab==='ans'?'':'none';
-  document.getElementById('directMode').style.display=tab==='direct'?'':'none';
-  document.getElementById('totalOnlyMode').style.display=tab==='totalOnly'?'':'none';
-  document.getElementById('textMode').style.display=tab==='text'?'':'none';
-}
-
-function buildAnsGrid(){
-  const answers=selectedClinic.answers||{};
-  const nums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-  const maxNum=nums[nums.length-1]||0;
-  const grid=document.getElementById('ansGrid');
-  grid.innerHTML='';
-  // Check if this student already submitted
-  const existingSub=db.ref('smClinicResults/'+selectedClinicId+'/'+currentStuId);
-  existingSub.once('value').then(snap=>{
-    const prev=snap.val();
-    const prevAnswers=prev?prev.answers:{};
-    for(let i=1;i<=maxNum;i++){
-      const item=document.createElement('div');
-      item.className='ans-item';
-      const prevVal=prevAnswers[i]||prevAnswers[String(i)]||'';
-      item.innerHTML=`<span class="ans-num">${i}번</span><input class="ans-inp" id="ga${i}" type="text" placeholder="-" maxlength="10" value="${prevVal}">`;
-      grid.appendChild(item);
-      if(i===1) setTimeout(()=>document.getElementById('ga1')?.focus(),100);
+// 학생 달력(smSessions)에 클리닉 줄·출결 기록 — 지금과 같은 방식
+async function writeSession(cliEntry,isTextOnly){
+  const isAbsent=att==='absent', isLate=att==='late', d=today();
+  const ses=await findOrCreateSession(curStu.id,d);
+  if(ses){
+    let cli=cliEntry;
+    if(!isTextOnly){
+      const fresh=(await db.ref('smSessions/'+curStu.id+'/'+ses[0]+'/cli').get()).val()||'';
+      cli=mergeCliLines(fresh,curSet.title,cliEntry);
     }
-    // Track focused input for math toolbar
-    for(let j=1;j<=maxNum;j++){
-      const inp=document.getElementById('ga'+j);
-      if(inp) inp.addEventListener('focus',()=>{focusedInput='ga'+j;});
-    }
-    // Tab through inputs
-    for(let i=1;i<maxNum;i++){
-      const inp=document.getElementById('ga'+i);
-      if(inp) inp.addEventListener('keydown',e=>{
-        if(e.key==='Enter'||e.key==='Tab'){
-          e.preventDefault();
-          const next=document.getElementById('ga'+(i+1));
-          if(next) next.focus();
-          else submitGrade();
-        }
+    await db.ref('smSessions/'+curStu.id+'/'+ses[0]).update({cli:cli,absent:isAbsent,late:isLate,upd:Date.now()});
+  }else{
+    await db.ref('smSessions/'+curStu.id).push({date:d,cli:cliEntry,absent:isAbsent,late:isLate,eval:null,at:Date.now(),upd:Date.now()});
+  }
+}
+
+async function saveGrade(){
+  const err=$('gErr'), btn=$('saveBtn');
+  if(btn.disabled) return;
+  err.textContent='';
+  let score=null,total=null,wrong=[],stuAnswers={},earnedPts=null,maxPts=null;
+  const node=(curKind==='cl'?'smClinicResults/':'smHwResults/')+curId+'/'+curStu.id;
+  if(gMode==='text'){
+    const txt=$('txtContent').value.trim();
+    if(!txt){err.textContent='내용을 입력하세요';return;}
+    btn.disabled=true;
+    try{
+      await db.ref(node).set({name:curStu.name,textContent:txt,isText:true,gradedAt:Date.now()});
+      await writeSession(txt,true);   // 직접 작성 내용만 저장 (클리닉 제목 미포함, 지금과 같음)
+      lastResult={isText:true,textContent:txt};
+      showResult();
+    }catch(e){err.textContent='저장하지 못했어요. 다시 눌러 주세요';}
+    btn.disabled=false;return;
+  }
+  if(gMode==='totalOnly'){
+    total=parseFloat($('tTotal').value)||0;
+    if(!total){err.textContent='푼 문제 수를 입력하세요';return;}
+  }else if(gMode==='direct'){
+    score=parseFloat($('dScore').value)||0; total=parseFloat($('dTotal').value)||0;
+    if(!total){err.textContent='푼 개수를 입력하세요';return;}
+    if(score>total){err.textContent='맞은 개수가 푼 개수보다 클 수 없어요';return;}
+    if(curKind==='hw'){score=Math.round(score);total=Math.round(total);}   // 숙제는 정수 (지금과 같음)
+  }else{
+    const inputs={};
+    ansNums().forEach((n,i)=>{inputs[n]=$('ga'+i).value.trim();});
+    if(curKind==='cl'){
+      const g=gradeAnswers(curSet.answers,inputs,curSet.points);
+      score=g.score;total=g.total;wrong=g.wrong;earnedPts=g.earnedPts;maxPts=g.maxPts;stuAnswers=g.stuAnswers;
+    }else{
+      // 숙제: 등록된 번호 전체가 만점, 정답이 있는 번호만 채점 (지금과 같음)
+      score=0;total=0;
+      ansNums().forEach(n=>{
+        const val=inputs[n]||'';stuAnswers[n]=val;total++;
+        const c=curSet.answers[String(n)]||'';
+        if(c){ if(val&&answersEqual(val,c)) score++; else wrong.push(n); }
       });
     }
-  });
+    ansNums().forEach((n,i)=>{
+      const inp=$('ga'+i);
+      if(!curSet.answers[String(n)]){inp.className='ans-inp';return;}
+      inp.className='ans-inp '+(wrong.indexOf(n)>=0?'wrong':'correct');
+    });
+  }
+  btn.disabled=true;
+  try{
+    const result={name:curStu.name,answers:stuAnswers,score,total,wrong,gradedAt:Date.now()};
+    if(earnedPts!==null){result.pts=earnedPts;result.maxPts=maxPts;}
+    await db.ref(node).set(result);
+    if(curKind==='cl'){
+      try{localStorage.setItem('cgLast_'+curStu.id+'_'+curId,JSON.stringify({stuAnswers,score,total,wrong,isDirect:gMode==='direct'||gMode==='totalOnly',isTotalOnly:gMode==='totalOnly'}));}catch(e){}
+      await writeSession(buildCliEntry(curSet.title,{score:score,total:total,earnedPts:earnedPts}),false);
+    }
+    lastResult={stuAnswers,score,total,wrong,earnedPts,mode:gMode};
+    showResult();
+  }catch(e){err.textContent='저장하지 못했어요. 다시 눌러 주세요';}
+  btn.disabled=false;
+}
+
+/* ════════ 4. 결과 ════════ */
+function showResult(){
+  const r=lastResult, hasAns=Object.keys(curSet.answers||{}).length>0;
+  let h='<div class="res-name">'+esc(curStu.name)+' · '+esc(curSet.title)+'</div>';
+  if(r.isText){
+    h='<div class="res-ok">✓</div>'+h+'<div class="res-text">'+esc(r.textContent)+'</div>';
+  }else if(r.score==null){
+    h='<div class="res-ok">✓</div>'+h+'<div class="res-score">'+r.total+'<small>문항 기록</small></div>';
+  }else{
+    h+='<div class="res-score">'+r.score+'<small>/ '+r.total+(r.earnedPts!=null?' · '+r.earnedPts+'점':'')+'</small></div>';
+    if(r.mode==='ans'&&hasAns){
+      h+=r.wrong.length?'<div class="res-line ng">틀린 문항 '+r.wrong.join(', ')+'번</div>':'<div class="res-line ok">모두 맞았어요</div>';
+      h+=buildOmokHtml(r.stuAnswers,curSet.answers);
+    }
+  }
+  if(curKind==='cl'&&att!=='ok') h+='<div class="res-line">'+(att==='late'?'지각':'결석')+'으로 기록</div>';
+  h+='<div class="res-saved">✓ '+(curKind==='cl'?'학생 기록에 저장됨':'저장됨')+'</div>';
+  $('resCard').innerHTML=h;
+  const canEdit=curKind==='cl'&&r.mode==='ans'&&hasAns;
+  show('editCard',canEdit);
+  if(canEdit) buildEditGrid(r.stuAnswers);
+  step('sResult');
+  toast(curStu.name+' 저장했어요');
+}
+function buildEditGrid(stuAnswers){
+  $('editGrid').innerHTML=ansNums().map(n=>{
+    const c=curSet.answers[String(n)]||'', v=stuAnswers[String(n)]||stuAnswers[n]||'';
+    const ok=v&&c&&answersEqual(v,c);
+    return `<div class="ans-item"><span class="ans-num">${n}번</span><input class="ans-inp ${c?(ok?'correct':'wrong'):''}" id="ed${n}" type="text" maxlength="10" value="${esc(v)}"></div>`;
+  }).join('');
+  ansNums().forEach(n=>$('ed'+n).addEventListener('focus',e=>{focusedInput=e.target;}));
+}
+async function regrade(){
+  const inputs={};ansNums().forEach(n=>{inputs[n]=$('ed'+n).value.trim();});
+  const g=gradeAnswers(curSet.answers,inputs,curSet.points);
+  try{
+    const result={name:curStu.name,answers:g.stuAnswers,score:g.score,total:g.total,wrong:g.wrong,gradedAt:Date.now()};
+    if(g.earnedPts!==null){result.pts=g.earnedPts;result.maxPts=g.maxPts;}
+    await db.ref('smClinicResults/'+curId+'/'+curStu.id).set(result);
+    // 다른 클리닉 기록이 지워지지 않도록 최신 cli를 읽어 해당 줄만 교체
+    const ses=await findOrCreateSession(curStu.id,today());
+    if(ses){
+      const fresh=(await db.ref('smSessions/'+curStu.id+'/'+ses[0]+'/cli').get()).val()||'';
+      const merged=mergeCliLines(fresh,curSet.title,buildCliEntry(curSet.title,{score:g.score,total:g.total,earnedPts:g.earnedPts}));
+      await db.ref('smSessions/'+curStu.id+'/'+ses[0]).update({cli:merged,upd:Date.now()});
+    }
+    lastResult={stuAnswers:g.stuAnswers,score:g.score,total:g.total,wrong:g.wrong,earnedPts:g.earnedPts,mode:'ans'};
+    showResult();
+    toast('고친 답으로 다시 저장했어요');
+  }catch(e){toast('저장하지 못했어요. 다시 눌러 주세요');}
 }
 
 /* ===== 채점 공용 로직 (clinic_grade.html / admin.html 동일 · 수정 시 양쪽 함께 교체) ===== */
@@ -805,267 +744,15 @@ function mergeCliLines(prevCli, title, entry){
 }
 /* ===== 채점 공용 로직 끝 ===== */
 
-async function submitGrade(){
-  let score, total, wrong=[], stuAnswers={}, earnedPts=null, maxPts=null;
-  if(_gradeTab==='text'){
-    // 직접 내용 작성
-    const txt=document.getElementById('textContent').value.trim();
-    if(!txt){document.getElementById('err3').textContent='내용을 입력하세요';return;}
-    document.getElementById('err3').textContent='';
-    score=null; total=null;
-    stuAnswers={};
-    lastResult={stuAnswers,score,total,wrong:[],isDirect:false,isText:true,textContent:txt};
-    const result={name:currentStuName,textContent:txt,isText:true,gradedAt:Date.now()};
-    await db.ref('smClinicResults/'+selectedClinicId+'/'+currentStuId).set(result);
-    const isAbsent=document.getElementById('chkAbsent').checked;
-    const isLate=document.getElementById('chkLate').checked;
-    const todayStr=today();
-    const cliText=txt;  // 직접 작성 내용만 저장 (클리닉 제목 미포함)
-    const existingSes=await findOrCreateSession(currentStuId,todayStr);
-    if(existingSes){
-      await db.ref('smSessions/'+currentStuId+'/'+existingSes[0]).update({cli:cliText,absent:isAbsent,late:isLate,upd:Date.now()});
-    }else{
-      await db.ref('smSessions/'+currentStuId).push({date:todayStr,cli:cliText,absent:isAbsent,late:isLate,eval:null,at:Date.now(),upd:Date.now()});
-    }
-    document.getElementById('resultName').textContent=currentStuName;
-    document.getElementById('resultScore').textContent='✅';
-    document.getElementById('resultTotal').textContent='내용 저장 완료';
-    document.getElementById('resultWrong').innerHTML='<div style="background:#f0eeff;border-radius:12px;padding:12px 14px;font-size:13px;color:#1E1B3A;line-height:1.7;margin-top:8px;text-align:left">'+txt+'</div>';
-    document.getElementById('resultSaved').textContent='✓ 학생 기록에 자동 저장됨';
-    document.getElementById('editGrid').innerHTML='<button onclick="backToTextEdit()" style="width:100%;padding:11px;background:#FBFAFF;border:none;border-radius:12px;color:#6B5DC8;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:4px">내용 수정하기</button>';
-    setStep(4);
-    showDone(currentStuName, '<b>'+selectedClinic.title+'</b><br>내용 저장 완료');
-    return;
-  }
-  if(_gradeTab==='totalOnly'){
-    total=parseFloat(document.getElementById('totalOnlyVal').value)||0;
-    if(!total){document.getElementById('err3').textContent='푼 문제 수를 입력하세요';return;}
-    score=null;
-    document.getElementById('err3').textContent='';
-  } else if(_gradeTab==='direct'){
-    score=parseFloat(document.getElementById('directScore').value)||0;
-    total=parseFloat(document.getElementById('directTotal').value)||0;
-    if(!total){document.getElementById('err3').textContent='푼 개수를 입력하세요';return;}
-    if(score>total){document.getElementById('err3').textContent='맞은 개수가 푼 개수보다 클 수 없습니다';return;}
-    document.getElementById('err3').textContent='';
-  }else{
-    // 답 입력 방식 (공란=오답)
-    const answers=selectedClinic.answers||{};
-    const _nums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-    const _mx=_nums[_nums.length-1]||0;
-    const inputs={};
-    for(let i=1;i<=_mx;i++){
-      const inp=document.getElementById('ga'+i);
-      inputs[i]=inp?inp.value.trim():'';
-    }
-    const g=gradeAnswers(answers,inputs,selectedClinic.points);
-    score=g.score; total=g.total; wrong=g.wrong;
-    earnedPts=g.earnedPts; maxPts=g.maxPts; stuAnswers=g.stuAnswers;
-    for(let i=1;i<=_mx;i++){
-      const inp=document.getElementById('ga'+i);
-      if(!inp) continue;
-      if(!answers[String(i)]){ inp.className='ans-inp'; continue; }
-      inp.className='ans-inp '+(wrong.indexOf(i)>=0?'wrong':'correct');
-    }
-  }
-  lastResult={stuAnswers,score,total,wrong,isDirect:_gradeTab==='direct'||_gradeTab==='totalOnly',isTotalOnly:_gradeTab==='totalOnly'};
-  try{localStorage.setItem('cgLast_'+currentStuId+'_'+selectedClinicId,JSON.stringify(lastResult));}catch(e){}
-  // Save result
-  const result={name:currentStuName,answers:stuAnswers,score,total,wrong,gradedAt:Date.now()};
-  if(earnedPts!==null){result.pts=earnedPts;result.maxPts=maxPts;}
-  await db.ref('smClinicResults/'+selectedClinicId+'/'+currentStuId).set(result);
-  // Auto-save to student session — cli 필드에만 기록
-  const isAbsent=document.getElementById('chkAbsent').checked;
-  const isLate=document.getElementById('chkLate').checked;
-  const todayStr=today();
-  const newCliEntry=buildCliEntry(selectedClinic.title,{score:score,total:total,earnedPts:earnedPts});
-  // cli/absent/late만 업데이트 (다른 필드 건드리지 않음)
-  const existingSes=await findOrCreateSession(currentStuId, todayStr);
-  if(existingSes){
-    // 기존 cli에서 같은 클리닉 제목 줄 교체, 없으면 추가
-    const freshCliSnap=await db.ref('smSessions/'+currentStuId+'/'+existingSes[0]+'/cli').get();
-    const merged=mergeCliLines(freshCliSnap.val()||'',selectedClinic.title,newCliEntry);
-    await db.ref('smSessions/'+currentStuId+'/'+existingSes[0]).update({
-      cli:merged, absent:isAbsent, late:isLate, upd:Date.now()
-    });
-  }else{
-    await db.ref('smSessions/'+currentStuId).push({
-      date:todayStr, cli:newCliEntry, absent:isAbsent, late:isLate,
-      eval:null, at:Date.now(), upd:Date.now()
-    });
-  }
-  // Show result
-  // 결과 화면 표시 (여기서 오류가 나도 완료 안내는 반드시 뜨도록 분리)
-  var _noScore=(score===null||score===undefined);
-  var _sum=_noScore ? (total+'문항') : (score+' / '+total+(earnedPts!==null?' · '+earnedPts+'점':''));
-  try{
-    document.getElementById('resultName').textContent=currentStuName;
-    document.getElementById('resultScore').textContent=_noScore?'✅':score;
-    document.getElementById('resultTotal').textContent=_noScore?(total+'문항 기록됨'):('/ '+total+' 점');
-    var _hasAns=Object.keys(selectedClinic.answers||{}).length>0;
-    document.getElementById('resultWrong').innerHTML=
-      _hasAns
-        ? ((wrong.length?'<div class="result-wrong">❌ 오답: '+wrong.join('번, ')+'번</div>':'<div class="result-ok">모두 정답!</div>')+buildOmokHtml(stuAnswers,selectedClinic.answers))
-        : '';
-    document.getElementById('resultSaved').textContent='✓ 학생 기록에 자동 저장됨';
-    if(_gradeTab!=='direct'&&_gradeTab!=='totalOnly'&&_hasAns) buildEditGrid(stuAnswers);
-    else document.getElementById('editGrid').innerHTML='<div style="text-align:center;padding:12px;color:#8a96b4;font-size:12px">개수 입력 방식으로 채점되었습니다</div>';
-    setStep(4);
-  }catch(e){ try{setStep(4);}catch(e2){} }
-  showDone(currentStuName,
-    '<b>'+selectedClinic.title+'</b><br>'+_sum+
-    (wrong.length?'<br>오답 '+wrong.length+'문항':''));
-}
-
-function buildEditGrid(stuAnswers){
-  const answers=selectedClinic.answers||{};
-  const nums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-  const maxNum=nums[nums.length-1]||0;
-  const grid=document.getElementById('editGrid');
-  grid.innerHTML='';
-  const g=document.createElement('div');
-  g.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:8px';
-  for(let i=1;i<=maxNum;i++){
-    const correct=answers[String(i)]||'';
-    const val=stuAnswers[String(i)]||stuAnswers[i]||'';
-    const isCorrect=val&&correct&&answersEqual(val,correct);
-    const item=document.createElement('div');
-    item.className='ans-item';
-    item.innerHTML=`<span class="ans-num">${i}번</span><input class="edit-ans-inp ${isCorrect?'correct':val?'wrong':''}" id="ed${i}" type="text" value="${val}" maxlength="6">`;
-    g.appendChild(item);
-  }
-  grid.appendChild(g);
-  // Track focus for math toolbar
-  for(let i=1;i<=maxNum;i++){
-    const inp=document.getElementById('ed'+i);
-    if(inp) inp.addEventListener('focus',()=>{focusedInput='ed'+i;});
-  }
-}
-
-async function regrade(){
-  const answers=selectedClinic.answers||{};
-  const nums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-  const maxNum=nums[nums.length-1]||0;
-  const inputs={};
-  for(let i=1;i<=maxNum;i++){
-    const inp=document.getElementById('ed'+i);
-    inputs[i]=inp?inp.value.trim():'';
-  }
-  const g=gradeAnswers(answers,inputs,selectedClinic.points);
-  let score=g.score, wrong=g.wrong, stuAnswers=g.stuAnswers,
-      earnedPts=g.earnedPts, maxPts=g.maxPts;
-  for(let i=1;i<=maxNum;i++){
-    const inp=document.getElementById('ed'+i);
-    if(!inp) continue;
-    if(!answers[String(i)]){ inp.className='edit-ans-inp'; continue; }
-    inp.className='edit-ans-inp '+(wrong.indexOf(i)>=0?'wrong':'correct');
-  }
-  const total=nums.length;
-  // Update Firebase
-  const result={name:currentStuName,answers:stuAnswers,score,total,wrong,gradedAt:Date.now()};
-  if(earnedPts!==null){result.pts=earnedPts;result.maxPts=maxPts;}
-  await db.ref('smClinicResults/'+selectedClinicId+'/'+currentStuId).set(result);
-  // Update session note
-  const sesSnap=await db.ref('smSessions/'+currentStuId).get();
-  const sessions=sesSnap.val()||{};
-  // find the session we created
-  const allSes=Object.entries(sessions);
-  let sesEntry=allSes.find(([,s])=>s.cli&&s.cli.startsWith(selectedClinic.title));
-  if(!sesEntry){const d=today();sesEntry=allSes.find(([,s])=>s.date===d&&s.hwC)||allSes.sort(([,a],[,b])=>((b.upd||b.at||0)-(a.upd||a.at||0)))[0];}
-  if(sesEntry){
-    // 다른 클리닉 기록이 지워지지 않도록 최신 cli를 읽어 해당 줄만 교체
-    const reEntry=buildCliEntry(selectedClinic.title,{score:score,total:total,earnedPts:earnedPts});
-    const freshSnap=await db.ref('smSessions/'+currentStuId+'/'+sesEntry[0]+'/cli').get();
-    const merged=mergeCliLines(freshSnap.val()||'',selectedClinic.title,reEntry);
-    await db.ref('smSessions/'+currentStuId+'/'+sesEntry[0]).update({cli:merged,upd:Date.now()});
-  }
-  // Update display
-  document.getElementById('resultScore').textContent=score;
-  document.getElementById('resultTotal').textContent='/ '+total+' 점';
-  document.getElementById('resultWrong').innerHTML=(wrong.length?'<div class="result-wrong">❌ 오답: '+wrong.join('번, ')+'번</div>':'<div class="result-ok">모두 정답!</div>')+buildOmokHtml(stuAnswers,selectedClinic.answers);
-  document.getElementById('resultSaved').textContent='✓ 수정 저장됨';
-}
-
-function resetAttend(){
-  document.getElementById('chkAbsent').checked=false;
-  document.getElementById('chkLate').checked=false;
-}
-function setStepDot(n){
-  [1,2,3].forEach(i=>{
-    const d=document.getElementById('sd'+i);
-    if(d) d.className='step-dot'+(i<=n?' active':'');
-  });
-}
-// 채점 완료 알림
-function showDone(name, desc){
-  document.getElementById('doneTtl').textContent=name+' 채점 완료';
-  document.getElementById('doneDesc').innerHTML=desc;
-  document.getElementById('doneOv').classList.add('open');
-}
-function closeDoneOv(){
-  document.getElementById('doneOv').classList.remove('open');
-}
-// 다음 학생: 이름 입력 화면으로
-function nextStudent(){
-  closeDoneOv();
-  var inp=document.getElementById('stuNameInp');
-  if(inp) inp.value='';
-  var e1=document.getElementById('err1'); if(e1) e1.textContent='';
-  var s1=document.getElementById('sugg1'); if(s1) s1.textContent='';
-  resetAll();
-  if(inp) setTimeout(function(){ inp.focus(); }, 100);
-}
-
-function setStep(n){
-  [1,2,3,4].forEach(i=>{
-    const el=document.getElementById('step'+i);
-    if(el) el.style.display=i===n?'':'none';
-  });
-  ['hwStep3','hwStep4'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
-  setStepDot(n);
-}
-
-function resetAll(){
-  resetAttend();
-  selectedClinicId=null; selectedClinic=null; currentStuId=null; currentStuName='';
-  renderClinicList();
-  setStep(1);
-}
-
-function backToTextEdit(){
-  // 텍스트탭 활성화하고 Step 3으로
-  switchGradeTab('text');
-  // 저장된 내용 복원
-  if(lastResult && lastResult.isText && lastResult.textContent){
-    document.getElementById('textContent').value=lastResult.textContent;
-  }
-  setStep(3);
-}
-
-</script>
-
-
-
-
-
-
-
-
-
-<script>
 function buildOmokHtml(stuAnswers, answers){
   var nums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
   var cells=nums.map(function(n){
     var correct=answers[String(n)]||'';
     var stu=stuAnswers[String(n)]||stuAnswers[n]||'';
     var ok=correct&&stu&&answersEqual(stu,correct);
-    var cls=ok?'ok':'ng';
-    return '<div class="omok-cell '+cls+'">'
-      +'<div class="omok-num">'+n+'번</div>'
-      +(ok
-        ?'<div class="omok-ans">✓ '+stu+'</div>'
-        :(!stu?'<div class="omok-ans">미기입</div>'
-               :'<div class="omok-corr">'+stu+'</div><div class="omok-ans">→ '+correct+'</div>'))
+    return '<div class="omok-cell '+(ok?'ok':'ng')+'"><div class="omok-num">'+n+'번</div>'
+      +(ok?'<div class="omok-ans">✓ '+esc(stu)+'</div>'
+          :(!stu?'<div class="omok-ans">빈칸</div>':'<div class="omok-corr">'+esc(stu)+'</div><div class="omok-ans">→ '+esc(correct)+'</div>'))
       +'</div>';
   });
   return '<div class="omok-grid">'+cells.join('')+'</div>';
@@ -1085,8 +772,110 @@ function answersEqual(val,correct){
   return false;
 }
 
+/* ════════ 스캔 채점 ════════
+   조교가 스캔을 올리면 → 노트북이 몇 분마다 가져가 채점 → 채점된 PDF를 다시 올린다.
+   파일은 로그인 서버(Worker)를 거쳐 KV에 저장된다. 스캔은 노트북이 가져가면 바로 지우고, 채점 PDF는 며칠 뒤 자동 삭제. */
+const SCAN_API=(typeof SM_AUTH_ENDPOINT!=='undefined'?SM_AUTH_ENDPOINT:'')+'/scan';
+const MAX_MB=95;   // Cloudflare 무료 요청 크기 100MB 안쪽
+let pickFiles=[], jobTimer=null;
+
+function fillClassSelect(){
+  const set=[...new Set(stuArr().map(s=>s.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+  $('scanCls').innerHTML='<option value="">반 고르기</option>'+set.map(c=>`<option>${esc(c)}</option>`).join('');
+}
+async function idToken(){const u=firebase.auth().currentUser;if(!u) throw new Error('다시 로그인해 주세요');return u.getIdToken();}
+
+function initDrop(){
+  const el=$('drop'); if(!el) return;
+  ['dragenter','dragover'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.remove('over');}));
+  el.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+}
+function addFiles(fl){
+  const bad=[];
+  [...fl].forEach(f=>{
+    if(!/^application\/pdf$|^image\//.test(f.type)){bad.push(f.name+' (PDF·사진만)');return;}
+    if(f.size>MAX_MB*1024*1024){bad.push(f.name+' ('+MAX_MB+'MB 넘음)');return;}
+    pickFiles.push(f);
+  });
+  $('upErr').textContent=bad.length?'못 올리는 파일: '+bad.join(', '):'';
+  renderFiles();
+}
+function renderFiles(){
+  $('fileList').innerHTML=pickFiles.map((f,i)=>`<div class="file">${esc(f.name)}<span>${(f.size/1048576).toFixed(1)}MB</span><button onclick="pickFiles.splice(${i},1);renderFiles()">빼기</button></div>`).join('');
+}
+async function uploadScans(){
+  const err=$('upErr'), btn=$('upBtn');
+  const cls=$('scanCls').value, kind=$('scanKind').value, title=$('scanTitle').value.trim();
+  if(!pickFiles.length){err.textContent='스캔 파일을 골라 주세요';return;}
+  if(!cls){err.textContent='반을 골라 주세요';return;}
+  if(!title){err.textContent='이름·범위를 써 주세요 (예: 누적 15회)';return;}
+  err.textContent='';btn.disabled=true;show('upProg',true);
+  let done=0;
+  try{
+    const tok=await idToken();
+    for(const f of pickFiles){
+      btn.textContent='올리는 중 '+(done+1)+'/'+pickFiles.length;
+      const q=new URLSearchParams({cls,kind,title});
+      const res=await fetch(SCAN_API+'/upload?'+q,{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':f.type||'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f});
+      if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||('올리지 못했어요 ('+res.status+')'));}
+      done++;$('upBar').style.width=Math.round(done/pickFiles.length*100)+'%';
+    }
+    pickFiles=[];renderFiles();$('scanTitle').value='';
+    toast(done+'개 올렸어요. 채점이 끝나면 아래에 떠요');
+    loadJobs();
+  }catch(e){err.textContent=(done?done+'개는 올렸어요. ':'')+e.message;pickFiles=pickFiles.slice(done);renderFiles();}
+  btn.disabled=false;btn.textContent='올리기';
+  setTimeout(()=>{show('upProg',false);$('upBar').style.width='0';},800);
+}
+const ST={uploaded:['up','채점 기다림'],grading:['run','채점 중'],failed:['fail','다시 필요'],expired:['gone','기간 지나 지워짐']};
+function ago(ts){
+  if(!ts) return '';
+  const m=Math.round((Date.now()-ts)/60000);
+  if(m<1) return '방금';if(m<60) return m+'분 전';
+  const h=Math.round(m/60);if(h<24) return h+'시간 전';
+  return Math.round(h/24)+'일 전';
+}
+async function loadJobs(){
+  try{
+    const tok=await idToken();
+    const res=await fetch(SCAN_API+'/list',{headers:{'Authorization':'Bearer '+tok}});
+    if(res.status===404){$('jobList').innerHTML='<div class="empty">스캔 채점은 준비 중이에요</div>';stopJobPoll();return;}
+    const j=await res.json();
+    if(j.keepDays) $('keepDays').textContent=j.keepDays;
+    const jobs=(j.jobs||[]).sort((a,b)=>(b.upAt||0)-(a.upAt||0));
+    const waiting=jobs.filter(x=>x.status==='uploaded'||x.status==='grading').length;
+    $('scanCnt').textContent=waiting;show('scanCnt',waiting>0);
+    $('jobsAt').textContent=jobs.length?jobs.length+'건':'';
+    $('jobList').innerHTML=jobs.length?jobs.map(x=>{
+      const meta=[x.cls,x.kind,ago(x.status==='done'?x.doneAt:x.upAt)].filter(Boolean).join(' · ');
+      let right;
+      if(x.status==='done'&&x.hasPdf) right=`<button class="dl" onclick="getFile('${esc(x.id)}','pdf',this)">PDF 받기</button>`;
+      else{const s=ST[x.status]||ST.uploaded;right=`<span class="pill ${s[0]}">${s[1]}${x.status==='grading'?'<span class="dots"><i></i><i></i><i></i></span>':''}</span>`;}
+      return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.title||x.name)}</div><div class="job-m">${esc(meta)}${x.status==='failed'&&x.msg?' · '+esc(x.msg):''}</div></div>${right}</div>`;
+    }).join(''):'<div class="empty">아직 올린 스캔이 없어요</div>';
+  }catch(e){$('jobList').innerHTML='<div class="empty">목록을 못 불러왔어요. 잠시 뒤 다시 열어 주세요</div>';}
+}
+async function getFile(id,which,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='받는 중…';
+  try{
+    const tok=await idToken();
+    const res=await fetch(SCAN_API+'/file/'+encodeURIComponent(id)+'/'+which,{headers:{'Authorization':'Bearer '+tok}});
+    if(!res.ok) throw new Error();
+    const blob=await res.blob();
+    const name=decodeURIComponent(res.headers.get('X-File-Name')||'채점.pdf');
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  }catch(e){toast('파일을 받지 못했어요');}
+  btn.disabled=false;btn.textContent=old;
+}
+function startJobPoll(){stopJobPoll();jobTimer=setInterval(()=>{if(document.visibilityState==='visible')loadJobs();},30000);}
+function stopJobPoll(){if(jobTimer){clearInterval(jobTimer);jobTimer=null;}}
+</script>
+
+<script>
+/* 배포 완료 알림(smAppVersion)이 오면 새 화면으로 다시 불러오기 — 지금과 같음 */
 (function(){
-  // URL에 _v 파라미터 있으면 제거 (이미 새로 받아온 것)
   var url=new URL(location.href);
   var urlVer=url.searchParams.get('_v');
   if(urlVer){
@@ -1094,7 +883,6 @@ function answersEqual(val,correct){
     url.searchParams.delete('_v');
     history.replaceState(null,'',url.toString());
   }
-
   function getDB(){
     try{
       if(typeof firebase==='undefined') return null;
@@ -1104,7 +892,6 @@ function answersEqual(val,correct){
       return firebase.database();
     }catch(e){return null;}
   }
-
   var _smvRef=null;
   function doCheck(){
     var db=getDB();
@@ -1122,7 +909,6 @@ function answersEqual(val,correct){
       location.replace(location.pathname+'?_v='+sv);
     });
   }
-
   if(document.readyState==='loading'){
     document.addEventListener('DOMContentLoaded',function(){doCheck();});
   }else{doCheck();}
@@ -1131,6 +917,5 @@ function answersEqual(val,correct){
   });
 })();
 </script>
-
 </body>
 </html>
