@@ -7,7 +7,7 @@
    sm-auth.js의 smWorkerJson·smWorkerFetch를 그대로 쓴다. admin.html에는 이 파일을 불러오는 줄만 있다. */
 var _scJobs = null, _scBusy = false, _scErr = '', _scKeep = 7;
 
-var SC_ST = { uploaded: '채점 기다림', grading: '채점 중', done: '완료', failed: '다시 필요' };
+var SC_ST = { uploaded: '처리 기다림', grading: '채점 중', done: '끝남', failed: '다시 필요' };
 
 function scEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function scWhen(ms) { if (!ms) return ''; var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -83,11 +83,11 @@ function scBadge() {
 
 function scRow(x) {
   var acts = [];
-  if (x.hasPdf) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'pdf\',this)">PDF</button>');
+  if (x.hasPdf) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'pdf\',this)">채점 결과</button>');
   if (x.hasXlsx) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'xlsx\',this)">엑셀</button>');
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
-  return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc(x.title || x.name) + '</div>' +
-    '<div class="scv-m">' + scEsc([x.cls, x.kind, '올림 ' + scWhen(x.upAt), x.doneAt ? '끝남 ' + scWhen(x.doneAt) : ''].filter(Boolean).join(' · ')) +
+  return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.stu || '') + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
+    '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '끝남 ' + scWhen(x.doneAt) : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : ''].filter(Boolean).join(' · ')) +
     (x.msg ? ' · ' + scEsc(x.msg) : '') + '</div></div>' +
     '<span class="scv-pill ' + scEsc(x.status) + '">' + scEsc(SC_ST[x.status] || x.status) + '</span>' +
     '<div class="scv-acts">' + acts.join('') + '</div></div>';
@@ -98,7 +98,7 @@ function scRender() {
   if (!el) return;
   var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2><button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
     '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 엑셀은 받아서 \'엑셀 결과 불러오기\'로 직접 등록해 주세요. ' +
-    '스캔은 노트북이 가져가면 바로 지워지고, 채점 PDF·엑셀은 ' + _scKeep + '일 뒤 자동으로 지워져요.</div>';
+    '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 30일 뒤 자동으로 지워져요.</div>';
   if (_scErr) h += '<div class="scv-empty">' + scEsc(_scErr) + '</div>';
   else if (!_scJobs) h += '<div class="scv-empty">불러오는 중…</div>';
   else if (!_scJobs.length) h += '<div class="scv-empty">아직 올라온 스캔이 없어요</div>';

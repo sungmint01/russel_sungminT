@@ -186,7 +186,7 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .pill.up{background:var(--panel-2);color:var(--muted)}
 .pill.run{background:var(--sky-tint);color:var(--sky)}
 .pill.fail{background:var(--rose-tint);color:var(--rose)}
-.pill.gone{background:var(--panel);color:var(--faint)}
+.pill.ok{background:var(--mint-tint);color:var(--mint)}
 .dl{flex:none;height:38px;padding:0 12px;border-radius:11px;background:var(--accent-ink);color:#fff;font-size:13.5px;font-weight:700}
 .dots i{display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;margin-left:2px;animation:blink 1.2s infinite}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
@@ -198,6 +198,94 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .rise{animation:rise .35s var(--ease) both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.logout-btn{height:34px;padding:0 12px;border-radius:10px;background:var(--surface);font-size:13px;font-weight:600;color:var(--muted);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.wrap{max-width:720px;margin:0 auto;padding:6px 16px calc(40px + env(safe-area-inset-bottom))}
+.rise{animation:rise .35s var(--ease) both}
+
+/* 요일 */
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 14px}
+.day{height:52px;border-radius:14px;background:var(--surface);box-shadow:0 1px 2px rgba(20,16,48,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;font-weight:800;color:var(--muted)}
+.day small{font-size:10.5px;font-weight:700;color:var(--faint)}
+.day.on{background:var(--accent-ink);color:#fff;box-shadow:0 8px 18px -10px rgba(84,67,214,.8)}
+.day.on small{color:rgba(255,255,255,.8)}
+.day.none{opacity:.45}
+.find{position:relative;margin-bottom:14px}
+.find input{width:100%;height:46px;border:1.5px solid var(--border);border-radius:14px;padding:0 14px 0 40px;font-size:15px;background:var(--surface);outline:none}
+.find input:focus{border-color:var(--accent)}
+.find svg{position:absolute;left:13px;top:13px;width:20px;height:20px;stroke:var(--faint);fill:none;stroke-width:2}
+
+/* 반 카드 */
+.card{background:var(--surface);border-radius:var(--r-card);padding:18px;box-shadow:var(--sh-card);margin-bottom:14px}
+.cls-h{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.cls-n{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.cls-m{font-size:12.5px;color:var(--faint);font-weight:600;margin-left:auto}
+.stus{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.stu{position:relative;height:56px;border-radius:14px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15.5px;font-weight:700;transition:transform .15s var(--ease),background .2s}
+.stu:active{transform:scale(.97)}
+.stu:hover{background:var(--panel-2)}
+.stu .st{font-size:11px;font-weight:800;color:var(--faint)}
+.stu.run .st{color:var(--sky)}
+.stu.ok{background:var(--mint-tint)}
+.stu.ok .st{color:var(--mint)}
+.stu.fail{background:var(--rose-tint)}
+.stu.fail .st{color:var(--rose)}
+.empty{padding:18px;text-align:center;color:var(--faint);font-size:14px;background:var(--panel);border-radius:14px;line-height:1.6}
+details.more{margin-top:4px}
+details.more summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);padding:12px 4px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary:before{content:'▸ ';color:var(--faint)}
+details.more[open] summary:before{content:'▾ '}
+
+/* 학생 창 */
+.dim{position:fixed;inset:0;background:rgba(20,16,40,.38);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92vh;overflow:auto;background:var(--ground);border-radius:26px 26px 0 0;
+  padding:8px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s var(--ease);box-shadow:var(--sh-float)}
+.sheet.on{transform:none}
+@media(min-width:760px){.sheet{left:50%;right:auto;width:640px;bottom:auto;top:50%;border-radius:26px;transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .28s var(--ease),opacity .2s}
+  .sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:4px auto 10px}
+.sh-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sh-n{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.sh-c{font-size:13px;color:var(--faint);font-weight:600}
+.x{margin-left:auto;width:36px;height:36px;border-radius:12px;background:var(--surface);font-size:18px;color:var(--muted);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.c-ttl{font-size:15.5px;font-weight:800;letter-spacing:-.02em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.c-ttl small{font-size:12.5px;font-weight:600;color:var(--faint);margin-left:auto}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--control);border-radius:18px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--panel)}
+.drop.over{border-color:var(--accent);background:#F0EEFD}
+.drop b{font-size:15.5px}
+.drop span{font-size:12.5px;color:var(--faint);line-height:1.5}
+.drop svg{width:32px;height:32px;stroke:var(--accent-ink);fill:none;stroke-width:1.8}
+.files{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.file{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:9px 12px;border-radius:12px;background:var(--panel)}
+.file em{font-style:normal;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file span{color:var(--faint);font-size:12px}
+.file button{color:var(--rose);font-weight:700;font-size:13px;padding:0 4px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:52px;border-radius:14px;font-size:16px;font-weight:700;transition:transform .15s var(--ease),opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--accent-ink);color:#fff;box-shadow:0 8px 18px -10px rgba(84,67,214,.8)}
+.prog{height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.up-msg{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:16px}
+.err{color:var(--rose);font-size:13px;min-height:18px;margin-top:8px}
+.job{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--rule)}
+.job:first-child{border-top:none}
+.job-main{min-width:0;flex:1}
+.job-t{font-size:14.5px;font-weight:700}
+.job-m{font-size:12.5px;color:var(--faint);margin-top:2px}
+.pill{flex:none;font-size:12px;font-weight:800;padding:5px 9px;border-radius:9px}
+.pill.up{background:var(--panel-2);color:var(--muted)}
+.pill.run{background:var(--sky-tint);color:var(--sky)}
+.pill.fail{background:var(--rose-tint);color:var(--rose)}
+.dl{flex:none;height:38px;padding:0 14px;border-radius:11px;background:var(--mint);color:#fff;font-size:14px;font-weight:800}
+.dl:disabled{opacity:.6}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.dots i{display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;margin-left:2px;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:#1D1C24;color:#fff;font-size:14px;font-weight:600;
+  padding:12px 18px;border-radius:14px;z-index:60;transition:opacity .25s,transform .25s var(--ease);pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <link rel="stylesheet" href="sm-ui.css">
 <script src="sm-ui.js"></script>
@@ -209,7 +297,7 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
   <div class="lbox">
     <div class="lico">T</div>
     <div class="l-ttl">조교</div>
-    <div class="l-sub">채점 · 출결 · 스캔 채점</div>
+    <div class="l-sub">학생 시험지 올리기 · 채점 결과 받기</div>
     <input class="inp" type="password" id="pwInp" placeholder="조교 비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter')taLogin()">
     <button class="btn pri" id="loginBtn" style="margin-top:12px" onclick="taLogin()">들어가기</button>
     <div class="err" id="loginErr"></div>
@@ -224,169 +312,84 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
     <div class="bar-date" id="barDate"></div>
     <button class="logout-btn" onclick="taLogout()">로그아웃</button>
   </div>
-
   <div class="wrap">
-    <div class="seg" role="tablist">
-      <button id="tabGrade" class="on" onclick="showTab('grade')">채점</button>
-      <button id="tabScan" onclick="showTab('scan')">스캔 채점<span class="cnt hide" id="scanCnt"></span></button>
+    <div class="days" id="days"></div>
+    <div class="find">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" placeholder="학생 이름 찾기" autocomplete="off" oninput="render()">
     </div>
+    <div id="list"></div>
+  </div>
+</div>
 
-    <!-- ═══ 채점 ═══ -->
-    <section id="vGrade">
-
-      <!-- 1. 학생 찾기 -->
-      <div id="sFind" class="rise">
-        <div class="card">
-          <div class="c-ttl">학생 찾기<small id="rosterCnt"></small></div>
-          <div class="search">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-            <input class="inp" id="findInp" placeholder="이름 한두 글자만 써도 돼요" autocomplete="off" oninput="renderFind()" onkeydown="if(event.key==='Enter')pickFirst()">
-          </div>
-          <div class="stu-list" id="findList"></div>
-        </div>
-      </div>
-
-      <!-- 2. 오늘 할 것 -->
-      <div id="sTasks" class="hide">
-        <div class="who">
-          <div class="who-av" id="whoAv"></div>
-          <div><div class="who-name" id="whoName"></div><div class="who-sub" id="whoSub"></div></div>
-          <button class="link" onclick="toFind()">다른 학생</button>
-        </div>
-        <div class="card">
-          <div class="c-ttl">오늘 클리닉</div>
-          <div id="clList"></div>
-        </div>
-        <div class="card">
-          <div class="c-ttl">오늘 숙제 채점</div>
-          <div id="hwList"></div>
-        </div>
-      </div>
-
-      <!-- 3. 채점 (클리닉·숙제 같은 화면) -->
-      <div id="sGrade" class="hide">
-        <div class="g-head">
-          <button class="g-back" onclick="toTasks()" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <div><div class="g-ttl" id="gTitle"></div><div class="g-sub" id="gSub"></div></div>
-        </div>
-        <div class="card">
-          <div id="attWrap">
-            <div class="att" id="att">
-              <button data-v="ok" class="on" onclick="setAtt('ok')">출석</button>
-              <button data-v="late" onclick="setAtt('late')">지각</button>
-              <button data-v="absent" onclick="setAtt('absent')">결석</button>
-            </div>
-            <div class="att-lb">저장하면 학생 달력에 같이 기록돼요</div>
-          </div>
-          <div class="modes" id="modes"></div>
-
-          <div id="mAns">
-            <div class="mathbar">
-              <span>기호</span>
-              <button onclick="insMath('√')">√</button><button onclick="insMath('^2')">²</button><button onclick="insMath('^3')">³</button>
-              <button onclick="insMath('π')">π</button><button onclick="insMath('±')">±</button><button onclick="insMath('/')">/</button>
-            </div>
-            <div class="hint" style="margin-bottom:10px">빈칸은 오답이에요. 분수는 a/b, 지수는 2^3처럼 써 주세요.</div>
-            <div class="ans-grid" id="ansGrid"></div>
-          </div>
-          <div id="mDirect" class="hide">
-            <div class="score-row"><input class="score-inp" type="number" inputmode="decimal" id="dScore" min="0" step="0.1" placeholder="0"><span class="score-slash">/</span><input class="score-inp" type="number" inputmode="decimal" id="dTotal" min="0" step="0.1" placeholder="0"></div>
-            <div class="score-cap">맞은 개수 / 푼 개수</div>
-          </div>
-          <div id="mTotal" class="hide">
-            <div class="score-row"><input class="score-inp" type="number" inputmode="decimal" id="tTotal" min="0" step="0.1" placeholder="0"></div>
-            <div class="score-cap">푼 문제 수</div>
-          </div>
-          <div id="mText" class="hide">
-            <textarea class="inp" id="txtContent" placeholder="예: 수학1 클리닉A, 극한 파트 집중 풀이"></textarea>
-            <div class="hint" style="margin-top:6px">쓴 내용이 그대로 학생 기록에 남아요.</div>
-          </div>
-          <div id="pdfWrap"></div>
-        </div>
-        <div class="stick">
-          <button class="btn pri" id="saveBtn" onclick="saveGrade()">채점하고 저장</button>
-          <div class="err" id="gErr"></div>
-        </div>
-      </div>
-
-      <!-- 4. 결과 -->
-      <div id="sResult" class="hide">
-        <div class="card res rise" id="resCard"></div>
-        <div class="card hide" id="editCard">
-          <div class="c-ttl">답 고치기</div>
-          <div class="ans-grid" id="editGrid"></div>
-          <button class="btn sec" style="margin-top:14px" onclick="regrade()">다시 채점</button>
-        </div>
-        <div class="row2">
-          <button class="btn sec" onclick="toTasks()">이 학생 다른 채점</button>
-          <button class="btn pri" onclick="toFind(true)">다음 학생</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ 스캔 채점 ═══ -->
-    <section id="vScan" class="hide">
-      <div class="card">
-        <div class="c-ttl">스캔 올리기</div>
-        <label class="drop" id="drop">
-          <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-          <b>스캔 파일 고르기</b>
-          <span class="hint">PDF 또는 사진 · 흑백 200dpi로 스캔하면 빨라요</span>
-          <input type="file" id="scanFile" accept="application/pdf,image/*" multiple class="hide" onchange="addFiles(this.files);this.value=''">
-        </label>
-        <div class="files" id="fileList"></div>
-        <div class="fld"><label for="scanCls">반</label><select class="inp" id="scanCls"></select></div>
-        <div class="fld"><label for="scanKind">종류</label>
-          <select class="inp" id="scanKind"><option>누적테스트</option><option>숙제프린트</option><option>교재</option></select></div>
-        <div class="fld"><label for="scanTitle">이름·범위</label><input class="inp" id="scanTitle" placeholder="예: 누적 15회"></div>
-        <button class="btn pri" id="upBtn" style="margin-top:16px" onclick="uploadScans()">올리기</button>
-        <div class="prog hide" id="upProg"><i id="upBar"></i></div>
-        <div class="err" id="upErr"></div>
-      </div>
-
-      <div class="card">
-        <div class="c-ttl">채점 결과<small id="jobsAt"></small></div>
-        <div id="jobList"><div class="empty">아직 올린 스캔이 없어요</div></div>
-        <div class="note">채점이 끝나면 여기서 채점된 PDF를 받아 인쇄하면 돼요. 올린 스캔은 채점이 시작되면 바로 지워지고, 채점 PDF는 <b id="keepDays">7</b>일 뒤 자동으로 지워져요.</div>
-      </div>
-    </section>
+<!-- 학생 창 -->
+<div class="dim" id="dim" onclick="closeStu()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shName">
+  <div class="grab"></div>
+  <div class="sh-h">
+    <div><div class="sh-n" id="shName"></div><div class="sh-c" id="shCls"></div></div>
+    <button class="x" onclick="closeStu()" aria-label="닫기">✕</button>
+  </div>
+  <div class="card">
+    <div class="c-ttl">PDF 올리기</div>
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+      <b>눌러서 파일 고르기</b>
+      <span>누테·숙제프린트·교재 숙제를 섞어서 한 번에 올려도 돼요<br>올리기 전에 용량을 자동으로 줄여요</span>
+      <input type="file" id="fileInp" accept="application/pdf,image/*" multiple hidden onchange="addFiles(this.files);this.value=''">
+    </label>
+    <div class="files" id="fileList"></div>
+    <button class="btn pri" id="upBtn" style="margin-top:12px" onclick="uploadScans()">올리고 채점 맡기</button>
+    <div class="prog hide" id="upProg"><i id="upBar"></i></div>
+    <div class="up-msg" id="upMsg"></div>
+    <div class="err" id="upErr"></div>
+  </div>
+  <div class="card">
+    <div class="c-ttl">채점 결과<small id="jobKeep"></small></div>
+    <div id="jobList"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-/* ════════ 공통 ════════ */
-let db, _roster={}, clinicData={}, hwSets={};
-let curStu=null;            // {id,name,cls}
-let curKind=null;           // 'cl' 클리닉 | 'hw' 숙제
-let curId=null, curSet=null;
-let gMode='ans', focusedInput=null, lastResult=null, att='ok';
+/* 조교 화면 (2026-12 다시 만듦)
+   요일 → 그날 수업하는 반 → 학생 이름 → 그 학생 PDF 올리기 · 채점 결과 받기.
+   반 수업 요일(smClassDays)·학생 명단은 로그인 서버의 /scan/roster가 읽어 준다 (Firebase 규칙은 그대로).
+   PDF는 올리기 전에 이 화면에서 회색조 150dpi로 줄인다(장당 약 100KB).
+   채점은 성민 노트북이 가져가서 하고, 채점 결과 PDF를 다시 올린다. */
+const API=(typeof SM_AUTH_ENDPOINT!=='undefined'?SM_AUTH_ENDPOINT:'');
+const MAX_MB=50, IN_MAX_MB=500;
+const SHRINK={long:1650,q:0.5};   // 긴 변 1650px ≈ A4 150dpi, JPEG 품질
+const LIB={
+  pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+};
+const WD='일월화수목금토';
+let students=[], classDays={}, jobs=[], keepDays=7, selDay=0, cur=null, pickFiles=[], pollT=null, _libs=null, busy=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function $(id){return document.getElementById(id);}
 function show(id,on){const el=$(id);if(el)el.classList.toggle('hide',!on);}
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2200);}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2400);}
+function mb(n){return n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';}
+// 날짜는 새벽 3시에 넘어간다
+function now3(){const d=new Date();if(d.getHours()<3)d.setDate(d.getDate()-1);return d;}
+function dayStart(){const d=now3();d.setHours(3,0,0,0);return d.getTime();}
+function fmtTime(ts){const d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 
-// 날짜는 새벽 3시에 넘어간다 (지금과 같음)
-function today(){
-  const d=new Date();
-  if(d.getHours()<3) d.setDate(d.getDate()-1);
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
-function todayLabel(){
-  const [y,m,d]=today().split('-').map(Number);
-  return m+'월 '+d+'일 '+'일월화수목금토'.charAt(new Date(y,m-1,d).getDay());
-}
-
-window.addEventListener('DOMContentLoaded',()=>{
+window.addEventListener('DOMContentLoaded',async()=>{
   if(typeof SM_CONFIG==='undefined'||!SM_CONFIG.apiKey||SM_CONFIG.apiKey.includes('여기에')){
     document.body.innerHTML='<div style="text-align:center;padding:60px;color:#C0346F">설정 오류</div>';return;
   }
   if(!firebase.apps.length) firebase.initializeApp(SM_CONFIG);
-  db=firebase.database();
-  $('barDate').textContent=todayLabel();
+  const d=now3(); selDay=d.getDay();
+  $('barDate').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()];
   initDrop();
+  // 새로고침해도 로그인 유지
+  const s=window.smSession?await smSession(['ta','admin']):null;
+  if(s) enterApp(null);
 });
 
 async function taLogin(){
@@ -394,13 +397,9 @@ async function taLogin(){
   if(!pw){err.textContent='비밀번호를 입력하세요';return;}
   err.textContent='';btn.disabled=true;btn.textContent='확인 중…';
   try{
-    // 비밀번호 확인은 로그인 서버가 한다. 학생 명단(이름·반)도 여기서 받는다
     const r=await smLogin('ta',{pw:pw});
-    _roster=r.roster||{};
     $('pwInp').value='';
-    show('loginPage',false);show('app',true);
-    await loadData();
-    toFind();
+    await enterApp(r.roster||null);
   }catch(e){
     err.textContent=e.message;
     if(e.code===401){$('pwInp').value='';$('pwInp').focus();}
@@ -408,385 +407,88 @@ async function taLogin(){
   btn.disabled=false;btn.textContent='들어가기';
 }
 function taLogout(){
-  stopJobPoll();
+  stopPoll();
   Promise.resolve(window.smLogout&&smLogout()).then(()=>location.replace(location.pathname));
 }
-
-async function loadData(){
-  const [c,h]=await Promise.all([db.ref('smClinicSets').get(),db.ref('smHwSets').get()]);
-  clinicData=c.val()||{}; hwSets=h.val()||{};
-  $('rosterCnt').textContent=Object.keys(_roster).length+'명';
-  fillClassSelect();
-}
-
-function showTab(t){
-  $('tabGrade').classList.toggle('on',t==='grade');
-  $('tabScan').classList.toggle('on',t==='scan');
-  show('vGrade',t==='grade');show('vScan',t==='scan');
-  if(t==='scan'){loadJobs();startJobPoll();} else stopJobPoll();
-  window.scrollTo(0,0);
-}
-function step(id){
-  ['sFind','sTasks','sGrade','sResult'].forEach(s=>show(s,s===id));
-  window.scrollTo(0,0);
-}
-
-/* ════════ 1. 학생 찾기 ════════ */
-function stuArr(){return Object.entries(_roster).map(([id,s])=>({id,name:s.name||'',cls:s.cls||''}));}
-function findMatches(q){
-  q=q.trim();
-  if(!q) return [];
-  return stuArr().filter(s=>s.name.includes(q))
-    .sort((a,b)=>(a.name.indexOf(q)-b.name.indexOf(q))||a.name.localeCompare(b.name,'ko')).slice(0,8);
-}
-function renderFind(){
-  const q=$('findInp').value, list=findMatches(q), el=$('findList');
-  if(!q.trim()){el.innerHTML='';return;}
-  if(!list.length){el.innerHTML='<div class="empty">"'+esc(q.trim())+'" 이름의 학생이 없어요</div>';return;}
-  el.innerHTML=list.map(s=>`<button class="stu-row" onclick="pickStu('${esc(s.id)}')"><b>${esc(s.name)}</b>${s.cls?`<span class="chip">${esc(s.cls)}</span>`:''}</button>`).join('');
-}
-function pickFirst(){const l=findMatches($('findInp').value);if(l.length)pickStu(l[0].id);}
-function toFind(){
-  $('findInp').value='';renderFind();
-  curStu=null;step('sFind');
-  setTimeout(()=>$('findInp').focus(),120);
-}
-
-/* ════════ 2. 오늘 할 것 ════════ */
-function forStu(set,stu){
-  if(!set||!set.active) return false;
-  if(set.date&&set.date!==today()) return false;
-  if(set.targetType==='class') return stu.cls===set.targetCls;
-  if(set.targetType==='student') return (set.targetStudents||[]).includes(stu.id);
-  return true;
-}
-function pickStu(id){
-  const s=_roster[id]; if(!s) return;
-  curStu={id,name:s.name||'',cls:s.cls||''};
-  $('whoAv').textContent=curStu.name.slice(-2);
-  $('whoName').textContent=curStu.name;
-  $('whoSub').textContent=(curStu.cls||'반 없음')+' · '+todayLabel();
-  toTasks();
-}
-async function toTasks(){
-  if(!curStu){toFind();return;}
-  step('sTasks');
-  const cls=Object.entries(clinicData).filter(([,c])=>forStu(c,curStu));
-  const hws=Object.entries(hwSets).filter(([,h])=>forStu(h,curStu));
-  $('clList').innerHTML=cls.length?cls.map(([id,c])=>taskRow('cl',id,c)).join(''):'<div class="empty">오늘 이 학생 클리닉이 없어요</div>';
-  $('hwList').innerHTML=hws.length?hws.map(([id,h])=>taskRow('hw',id,h)).join(''):'<div class="empty">오늘 이 학생 숙제 채점이 없어요</div>';
-  // 이미 채점했는지 표시
-  const checks=[...cls.map(([id])=>['smClinicResults',id]),...hws.map(([id])=>['smHwResults',id])];
-  await Promise.all(checks.map(async([node,id])=>{
-    try{
-      const v=(await db.ref(node+'/'+id+'/'+curStu.id).get()).val();
-      const b=$('bd_'+id); if(!b||!v) return;
-      b.className='badge done';
-      b.textContent=v.isText?'기록함':(v.score==null?(v.total+'문항'):(v.score+'/'+v.total));
-    }catch(e){}
-  }));
-}
-function taskRow(kind,id,s){
-  const n=Object.keys(s.answers||{}).length;
-  return `<button class="task" onclick="openGrade('${kind}','${esc(id)}')">
-    <div class="task-ico ${kind}">${kind==='cl'?'클':'숙'}</div>
-    <div><div class="task-t">${esc(s.title||'')}</div><div class="task-m">${n?n+'문제':'정답 없음 · 개수로 기록'}${s.pdfData?' · PDF 있음':''}</div></div>
-    <span class="badge todo" id="bd_${esc(id)}">채점 전</span></button>`;
-}
-
-/* ════════ 3. 채점 ════════ */
-const MODES={cl:[['ans','답 입력'],['direct','점수 직접'],['totalOnly','푼 문제 수만'],['text','직접 내용 작성']],hw:[['ans','답 입력'],['direct','점수 직접']]};
-async function openGrade(kind,id){
-  curKind=kind;curId=id;curSet=(kind==='cl'?clinicData:hwSets)[id];
-  if(!curSet) return;
-  $('gTitle').textContent=curSet.title||'';
-  $('gSub').textContent=curStu.name+' · '+(kind==='cl'?'클리닉':'숙제 채점');
-  $('gErr').textContent='';
-  show('attWrap',kind==='cl'); setAtt('ok');
-  const hasAns=Object.keys(curSet.answers||{}).length>0;
-  $('modes').innerHTML=MODES[kind].filter(([m])=>m!=='ans'||hasAns).map(([m,l])=>`<button data-m="${m}" onclick="setMode('${m}')">${l}</button>`).join('');
-  ['dScore','dTotal','tTotal','txtContent'].forEach(i=>$(i).value='');
-  // PDF (클리닉 해설 · 숙제 답안지)
-  $('pdfWrap').innerHTML=curSet.pdfData?`<a class="pdf" href="${curSet.pdfData}" download="${esc(curSet.pdfName||'자료.pdf')}"><div><b>${kind==='cl'?'해설':'답안지'} PDF 받기</b><span>${esc(curSet.pdfName||'자료.pdf')}</span></div><i>↓</i></a>`:'';
-  $('ansGrid').innerHTML='';
-  step('sGrade');
-  setMode(hasAns?'ans':'direct');
-  // 지난 입력 불러오기
-  let prev=null;
-  try{prev=(await db.ref((kind==='cl'?'smClinicResults/':'smHwResults/')+id+'/'+curStu.id).get()).val();}catch(e){}
-  buildAnsGrid((prev&&prev.answers)||{});
-  if(kind==='cl'){
-    try{
-      const saved=JSON.parse(localStorage.getItem('cgLast_'+curStu.id+'_'+id)||'null');
-      if(saved&&saved.isTotalOnly){setMode('totalOnly');$('tTotal').value=saved.total||'';}
-      else if(saved&&saved.isDirect){setMode('direct');$('dScore').value=saved.score||'';$('dTotal').value=saved.total||'';}
-    }catch(e){}
-    if(prev&&prev.isText){setMode('text');$('txtContent').value=prev.textContent||'';}
-  }else if(prev&&!Object.keys(prev.answers||{}).length&&prev.total){
-    setMode('direct');$('dScore').value=prev.score||'';$('dTotal').value=prev.total||'';
-  }
-}
-function setMode(m){
-  gMode=m;
-  [...$('modes').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  show('mAns',m==='ans');show('mDirect',m==='direct');show('mTotal',m==='totalOnly');show('mText',m==='text');
-  $('saveBtn').textContent=m==='ans'?'채점하고 저장':'저장';
-}
-function setAtt(v){att=v;[...$('att').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
-
-function ansNums(){
-  const nums=Object.keys(curSet.answers||{}).map(Number).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
-  if(curKind==='cl'){const mx=nums[nums.length-1]||0;return Array.from({length:mx},(_,i)=>i+1);} // 클리닉은 1번부터 끝 번호까지 (지금과 같음)
-  return nums;
-}
-function buildAnsGrid(prevAns){
-  const nums=ansNums(), g=$('ansGrid');
-  g.innerHTML=nums.map((n,i)=>`<div class="ans-item"><span class="ans-num">${n}번</span><input class="ans-inp" id="ga${i}" type="text" placeholder="-" maxlength="10" autocomplete="off" value="${esc(prevAns[n]||prevAns[String(n)]||'')}"></div>`).join('');
-  nums.forEach((_,i)=>{
-    const inp=$('ga'+i);
-    inp.addEventListener('focus',()=>{focusedInput=inp;});
-    inp.addEventListener('keydown',e=>{
-      if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey)){
-        e.preventDefault();
-        const nx=$('ga'+(i+1));
-        if(nx) nx.focus(); else if(e.key==='Enter') saveGrade();
-      }
-    });
-  });
-  if(gMode==='ans'&&nums.length) setTimeout(()=>$('ga0')&&$('ga0').focus(),120);
-}
-function insMath(ch){
-  const el=focusedInput; if(!el) return;
-  const s=el.selectionStart,e=el.selectionEnd;
-  el.value=el.value.slice(0,s)+ch+el.value.slice(e);
-  el.selectionStart=el.selectionEnd=s+ch.length; el.focus();
-}
-
-async function findOrCreateSession(stuId, date){
-  const snap = await db.ref('smSessions/'+stuId).get();
-  const sessions = snap.val() || {};
-  const dateMatches = Object.entries(sessions).filter(([,s])=>s.date===date);
-  if(dateMatches.length){
-    const withHwC = dateMatches.find(([,s])=>s.hwC);
-    return withHwC || dateMatches.sort(([,a],[,b])=>((b.upd||b.at||0)-(a.upd||a.at||0)))[0];
-  }
-  return null;
-}
-// 학생 달력(smSessions)에 클리닉 줄·출결 기록 — 지금과 같은 방식
-async function writeSession(cliEntry,isTextOnly){
-  const isAbsent=att==='absent', isLate=att==='late', d=today();
-  const ses=await findOrCreateSession(curStu.id,d);
-  if(ses){
-    let cli=cliEntry;
-    if(!isTextOnly){
-      const fresh=(await db.ref('smSessions/'+curStu.id+'/'+ses[0]+'/cli').get()).val()||'';
-      cli=mergeCliLines(fresh,curSet.title,cliEntry);
-    }
-    await db.ref('smSessions/'+curStu.id+'/'+ses[0]).update({cli:cli,absent:isAbsent,late:isLate,upd:Date.now()});
-  }else{
-    await db.ref('smSessions/'+curStu.id).push({date:d,cli:cliEntry,absent:isAbsent,late:isLate,eval:null,at:Date.now(),upd:Date.now()});
-  }
-}
-
-async function saveGrade(){
-  const err=$('gErr'), btn=$('saveBtn');
-  if(btn.disabled) return;
-  err.textContent='';
-  let score=null,total=null,wrong=[],stuAnswers={},earnedPts=null,maxPts=null;
-  const node=(curKind==='cl'?'smClinicResults/':'smHwResults/')+curId+'/'+curStu.id;
-  if(gMode==='text'){
-    const txt=$('txtContent').value.trim();
-    if(!txt){err.textContent='내용을 입력하세요';return;}
-    btn.disabled=true;
-    try{
-      await db.ref(node).set({name:curStu.name,textContent:txt,isText:true,gradedAt:Date.now()});
-      await writeSession(txt,true);   // 직접 작성 내용만 저장 (클리닉 제목 미포함, 지금과 같음)
-      lastResult={isText:true,textContent:txt};
-      showResult();
-    }catch(e){err.textContent='저장하지 못했어요. 다시 눌러 주세요';}
-    btn.disabled=false;return;
-  }
-  if(gMode==='totalOnly'){
-    total=parseFloat($('tTotal').value)||0;
-    if(!total){err.textContent='푼 문제 수를 입력하세요';return;}
-  }else if(gMode==='direct'){
-    score=parseFloat($('dScore').value)||0; total=parseFloat($('dTotal').value)||0;
-    if(!total){err.textContent='푼 개수를 입력하세요';return;}
-    if(score>total){err.textContent='맞은 개수가 푼 개수보다 클 수 없어요';return;}
-    if(curKind==='hw'){score=Math.round(score);total=Math.round(total);}   // 숙제는 정수 (지금과 같음)
-  }else{
-    const inputs={};
-    ansNums().forEach((n,i)=>{inputs[n]=$('ga'+i).value.trim();});
-    if(curKind==='cl'){
-      const g=gradeAnswers(curSet.answers,inputs,curSet.points);
-      score=g.score;total=g.total;wrong=g.wrong;earnedPts=g.earnedPts;maxPts=g.maxPts;stuAnswers=g.stuAnswers;
-    }else{
-      // 숙제: 등록된 번호 전체가 만점, 정답이 있는 번호만 채점 (지금과 같음)
-      score=0;total=0;
-      ansNums().forEach(n=>{
-        const val=inputs[n]||'';stuAnswers[n]=val;total++;
-        const c=curSet.answers[String(n)]||'';
-        if(c){ if(val&&answersEqual(val,c)) score++; else wrong.push(n); }
-      });
-    }
-    ansNums().forEach((n,i)=>{
-      const inp=$('ga'+i);
-      if(!curSet.answers[String(n)]){inp.className='ans-inp';return;}
-      inp.className='ans-inp '+(wrong.indexOf(n)>=0?'wrong':'correct');
-    });
-  }
-  btn.disabled=true;
+async function enterApp(loginRoster){
+  show('loginPage',false);show('app',true);
+  $('list').innerHTML='<div class="empty">학생 명단을 불러오는 중…</div>';
   try{
-    const result={name:curStu.name,answers:stuAnswers,score,total,wrong,gradedAt:Date.now()};
-    if(earnedPts!==null){result.pts=earnedPts;result.maxPts=maxPts;}
-    await db.ref(node).set(result);
-    if(curKind==='cl'){
-      try{localStorage.setItem('cgLast_'+curStu.id+'_'+curId,JSON.stringify({stuAnswers,score,total,wrong,isDirect:gMode==='direct'||gMode==='totalOnly',isTotalOnly:gMode==='totalOnly'}));}catch(e){}
-      await writeSession(buildCliEntry(curSet.title,{score:score,total:total,earnedPts:earnedPts}),false);
-    }
-    lastResult={stuAnswers,score,total,wrong,earnedPts,mode:gMode};
-    showResult();
-  }catch(e){err.textContent='저장하지 못했어요. 다시 눌러 주세요';}
-  btn.disabled=false;
+    const r=await smWorkerJson('/scan/roster');
+    students=r.students||[]; classDays=r.classDays||{};
+  }catch(e){
+    // 서버가 아직 새 버전이 아니면 로그인 때 받은 명단만 (요일 없이)
+    students=Object.keys(loginRoster||{}).map(id=>({id,name:loginRoster[id].name,cls:loginRoster[id].cls})).filter(s=>s.name&&s.cls);
+    classDays={};
+  }
+  renderDays();render();
+  await loadJobs();startPoll();
 }
 
-/* ════════ 4. 결과 ════════ */
-function showResult(){
-  const r=lastResult, hasAns=Object.keys(curSet.answers||{}).length>0;
-  let h='<div class="res-name">'+esc(curStu.name)+' · '+esc(curSet.title)+'</div>';
-  if(r.isText){
-    h='<div class="res-ok">✓</div>'+h+'<div class="res-text">'+esc(r.textContent)+'</div>';
-  }else if(r.score==null){
-    h='<div class="res-ok">✓</div>'+h+'<div class="res-score">'+r.total+'<small>문항 기록</small></div>';
-  }else{
-    h+='<div class="res-score">'+r.score+'<small>/ '+r.total+(r.earnedPts!=null?' · '+r.earnedPts+'점':'')+'</small></div>';
-    if(r.mode==='ans'&&hasAns){
-      h+=r.wrong.length?'<div class="res-line ng">틀린 문항 '+r.wrong.join(', ')+'번</div>':'<div class="res-line ok">모두 맞았어요</div>';
-      h+=buildOmokHtml(r.stuAnswers,curSet.answers);
-    }
-  }
-  if(curKind==='cl'&&att!=='ok') h+='<div class="res-line">'+(att==='late'?'지각':'결석')+'으로 기록</div>';
-  h+='<div class="res-saved">✓ '+(curKind==='cl'?'학생 기록에 저장됨':'저장됨')+'</div>';
-  $('resCard').innerHTML=h;
-  const canEdit=curKind==='cl'&&r.mode==='ans'&&hasAns;
-  show('editCard',canEdit);
-  if(canEdit) buildEditGrid(r.stuAnswers);
-  step('sResult');
-  toast(curStu.name+' 저장했어요');
-}
-function buildEditGrid(stuAnswers){
-  $('editGrid').innerHTML=ansNums().map(n=>{
-    const c=curSet.answers[String(n)]||'', v=stuAnswers[String(n)]||stuAnswers[n]||'';
-    const ok=v&&c&&answersEqual(v,c);
-    return `<div class="ans-item"><span class="ans-num">${n}번</span><input class="ans-inp ${c?(ok?'correct':'wrong'):''}" id="ed${n}" type="text" maxlength="10" value="${esc(v)}"></div>`;
+/* ── 요일·반·학생 ── */
+function classesOn(d){return Object.keys(classDays).filter(c=>classDays[c].indexOf(String(d))>=0);}
+function renderDays(){
+  const today=now3().getDay();
+  $('days').innerHTML=[1,2,3,4,5,6,0].map(d=>{
+    const n=classesOn(d).length;
+    return `<button class="day${d===selDay?' on':''}${n?'':' none'}" onclick="pickDay(${d})">${WD[d]}<small>${d===today?'오늘':(n?n+'반':'')}</small></button>`;
   }).join('');
-  ansNums().forEach(n=>$('ed'+n).addEventListener('focus',e=>{focusedInput=e.target;}));
 }
-async function regrade(){
-  const inputs={};ansNums().forEach(n=>{inputs[n]=$('ed'+n).value.trim();});
-  const g=gradeAnswers(curSet.answers,inputs,curSet.points);
-  try{
-    const result={name:curStu.name,answers:g.stuAnswers,score:g.score,total:g.total,wrong:g.wrong,gradedAt:Date.now()};
-    if(g.earnedPts!==null){result.pts=g.earnedPts;result.maxPts=g.maxPts;}
-    await db.ref('smClinicResults/'+curId+'/'+curStu.id).set(result);
-    // 다른 클리닉 기록이 지워지지 않도록 최신 cli를 읽어 해당 줄만 교체
-    const ses=await findOrCreateSession(curStu.id,today());
-    if(ses){
-      const fresh=(await db.ref('smSessions/'+curStu.id+'/'+ses[0]+'/cli').get()).val()||'';
-      const merged=mergeCliLines(fresh,curSet.title,buildCliEntry(curSet.title,{score:g.score,total:g.total,earnedPts:g.earnedPts}));
-      await db.ref('smSessions/'+curStu.id+'/'+ses[0]).update({cli:merged,upd:Date.now()});
-    }
-    lastResult={stuAnswers:g.stuAnswers,score:g.score,total:g.total,wrong:g.wrong,earnedPts:g.earnedPts,mode:'ans'};
-    showResult();
-    toast('고친 답으로 다시 저장했어요');
-  }catch(e){toast('저장하지 못했어요. 다시 눌러 주세요');}
+function pickDay(d){selDay=d;$('q').value='';renderDays();render();}
+function byCls(){
+  const m={};
+  students.forEach(s=>{(m[s.cls]=m[s.cls]||[]).push(s);});
+  Object.values(m).forEach(a=>a.sort((x,y)=>x.name.localeCompare(y.name,'ko')));
+  return m;
 }
-
-/* ===== 채점 공용 로직 (clinic_grade.html / admin.html 동일 · 수정 시 양쪽 함께 교체) ===== */
-// 채점 규칙 단일 정의: 공란=오답, 배점은 정답 문항만 합산, total=정답이 등록된 문항 수
-function gradeAnswers(answers, inputs, points){
-  answers = answers || {}; inputs = inputs || {}; points = points || {};
-  var nums = Object.keys(answers).map(Number).filter(function(n){return !isNaN(n);}).sort(function(a,b){return a-b;});
-  var maxNum = nums.length ? nums[nums.length-1] : 0;
-  var score = 0, wrong = [], earnedPts = null, maxPts = null, stuAnswers = {};
-  for (var i = 1; i <= maxNum; i++) {
-    var val = String(inputs[i] == null ? '' : inputs[i]).trim();
-    stuAnswers[i] = val;
-    var correct = answers[String(i)] || '';
-    if (!correct) continue;
-    var p = parseFloat(points[String(i)]);
-    if (!isNaN(p)) maxPts = (maxPts || 0) + p;
-    if (val && answersEqual(val, correct)) {
-      score++;
-      if (!isNaN(p)) earnedPts = (earnedPts || 0) + p;
-    } else {
-      wrong.push(i);
-    }
+const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','결과 있음'],failed:['fail','다시 필요']};
+// 학생 이름 아래 상태: 오늘 올린 것 중 가장 최근
+function stuState(sid){
+  const t0=dayStart();
+  const j=jobs.filter(x=>x.sid===sid&&x.upAt>=t0).sort((a,b)=>b.upAt-a.upAt)[0];
+  if(!j) return {c:'',t:''};
+  const s=ST[j.status]||ST.uploaded;
+  return {c:s[0],t:s[1]};
+}
+function stuBtn(s,withCls){
+  const st=stuState(s.id);
+  return `<button class="stu ${st.c}" onclick="openStu('${esc(s.id)}')">${esc(s.name)}<span class="st">${esc(st.t||(withCls?s.cls:''))||'&nbsp;'}</span></button>`;
+}
+function clsCard(cls,list){
+  const done=list.filter(s=>stuState(s.id).c==='ok').length;
+  return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 결과 '+done:''}</div></div><div class="stus">${list.map(s=>stuBtn(s)).join('')}</div></div>`;
+}
+function render(){
+  const q=$('q').value.trim(), m=byCls(), el=$('list');
+  if(q){
+    const hit=students.filter(s=>s.name.indexOf(q)>=0).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    el.innerHTML=hit.length?`<div class="card"><div class="cls-h"><div class="cls-n">찾은 학생</div><div class="cls-m">${hit.length}명</div></div><div class="stus">${hit.map(s=>stuBtn(s,true)).join('')}</div></div>`:'<div class="empty">그런 이름의 학생이 없어요</div>';
+    return;
   }
-  if (maxPts !== null && earnedPts === null) earnedPts = 0;
-  return { score: score, total: nums.length, wrong: wrong,
-           earnedPts: earnedPts, maxPts: maxPts, stuAnswers: stuAnswers };
-}
-// 학생 기록(cli) 한 줄 생성
-function buildCliEntry(title, r){
-  if (r && r.isText) return String(r.text || '');
-  if (!r || r.score === null || r.score === undefined) return title + ', ' + ((r && r.total) || 0) + '문항';
-  return title + ', ' + r.score + '/' + r.total +
-         (r.earnedPts !== null && r.earnedPts !== undefined ? ', ' + r.earnedPts + '점' : '');
-}
-// cli는 여러 클리닉이 줄 단위로 쌓이므로 해당 제목 줄만 교체
-function mergeCliLines(prevCli, title, entry){
-  var lines = (prevCli || '').trim() ? String(prevCli).trim().split('\n') : [];
-  var i = -1;
-  for (var k = 0; k < lines.length; k++) { if (lines[k].indexOf(title) === 0) { i = k; break; } }
-  if (i >= 0) lines[i] = entry; else lines.push(entry);
-  return lines.join('\n');
-}
-/* ===== 채점 공용 로직 끝 ===== */
-
-function buildOmokHtml(stuAnswers, answers){
-  var nums=Object.keys(answers).map(Number).sort((a,b)=>a-b);
-  var cells=nums.map(function(n){
-    var correct=answers[String(n)]||'';
-    var stu=stuAnswers[String(n)]||stuAnswers[n]||'';
-    var ok=correct&&stu&&answersEqual(stu,correct);
-    return '<div class="omok-cell '+(ok?'ok':'ng')+'"><div class="omok-num">'+n+'번</div>'
-      +(ok?'<div class="omok-ans">✓ '+esc(stu)+'</div>'
-          :(!stu?'<div class="omok-ans">빈칸</div>':'<div class="omok-corr">'+esc(stu)+'</div><div class="omok-ans">→ '+esc(correct)+'</div>'))
-      +'</div>';
-  });
-  return '<div class="omok-grid">'+cells.join('')+'</div>';
-}
-function answersEqual(val,correct){
-  var v=(val||'').trim(),cr=(correct||'').trim();
-  if(!v||!cr) return false;
-  if(v===cr) return true;
-  function toNum(s){
-    s=s.trim();
-    var m=s.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
-    if(m) return parseFloat(m[1])/parseFloat(m[2]);
-    return parseFloat(s);
-  }
-  var vn=toNum(v),cn=toNum(cr);
-  if(!isNaN(vn)&&!isNaN(cn)&&isFinite(vn)&&isFinite(cn)) return Math.abs(vn-cn)<1e-9;
-  return false;
+  const on=classesOn(selDay).filter(c=>m[c]).sort((a,b)=>a.localeCompare(b,'ko'));
+  const noDay=Object.keys(m).filter(c=>!classDays[c]).sort((a,b)=>a.localeCompare(b,'ko'));
+  let h=on.length?on.map(c=>clsCard(c,m[c])).join(''):`<div class="empty">${WD[selDay]}요일에 수업하는 반이 없어요<br>다른 요일을 누르거나 이름으로 찾아 주세요</div>`;
+  if(noDay.length) h+=`<details class="more"><summary>수업 요일이 정해지지 않은 반 (${noDay.length})</summary>${noDay.map(c=>clsCard(c,m[c])).join('')}</details>`;
+  el.innerHTML=h;
 }
 
-/* ════════ 스캔 채점 ════════
-   조교가 스캔을 올리면 → 노트북이 몇 분마다 가져가 채점 → 채점된 PDF를 다시 올린다.
-   파일은 로그인 서버(Worker)를 거쳐 KV에 저장된다. 스캔은 노트북이 가져가면 바로 지우고, 채점 PDF는 며칠 뒤 자동 삭제. */
-const SCAN_API=(typeof SM_AUTH_ENDPOINT!=='undefined'?SM_AUTH_ENDPOINT:'')+'/scan';
-const MAX_MB=50;   // 서버 한 파일 한도와 같게
-let pickFiles=[], jobTimer=null;
-
-function fillClassSelect(){
-  const set=[...new Set(stuArr().map(s=>s.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
-  $('scanCls').innerHTML='<option value="">반 고르기</option>'+set.map(c=>`<option>${esc(c)}</option>`).join('');
+/* ── 학생 창 ── */
+function openStu(sid){
+  cur=students.find(s=>s.id===sid); if(!cur) return;
+  pickFiles=[];renderFiles();$('upErr').textContent='';$('upMsg').textContent='';
+  $('shName').textContent=cur.name;$('shCls').textContent=cur.cls;
+  renderJobs();
+  $('dim').classList.add('on');$('sheet').classList.add('on');
+  loadJobs();
 }
-async function idToken(){const u=firebase.auth().currentUser;if(!u) throw new Error('다시 로그인해 주세요');return u.getIdToken();}
+function closeStu(){
+  if(busy){toast('올리는 중이에요. 끝나면 닫아 주세요');return;}
+  $('dim').classList.remove('on');$('sheet').classList.remove('on');cur=null;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeStu();});
 
 function initDrop(){
-  const el=$('drop'); if(!el) return;
+  const el=$('drop');
   ['dragenter','dragover'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.add('over');}));
   ['dragleave','drop'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();el.classList.remove('over');}));
   el.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
@@ -795,82 +497,138 @@ function addFiles(fl){
   const bad=[];
   [...fl].forEach(f=>{
     if(!/^application\/pdf$|^image\//.test(f.type)){bad.push(f.name+' (PDF·사진만)');return;}
-    if(f.size>MAX_MB*1024*1024){bad.push(f.name+' ('+MAX_MB+'MB 넘음)');return;}
+    if(f.size>IN_MAX_MB*1024*1024){bad.push(f.name+' ('+IN_MAX_MB+'MB 넘음)');return;}
     pickFiles.push(f);
   });
   $('upErr').textContent=bad.length?'못 올리는 파일: '+bad.join(', '):'';
   renderFiles();
 }
 function renderFiles(){
-  $('fileList').innerHTML=pickFiles.map((f,i)=>`<div class="file">${esc(f.name)}<span>${(f.size/1048576).toFixed(1)}MB</span><button onclick="pickFiles.splice(${i},1);renderFiles()">빼기</button></div>`).join('');
+  $('fileList').innerHTML=pickFiles.map((f,i)=>`<div class="file"><em>${esc(f.name)}</em><span>${mb(f.size)}</span><button onclick="pickFiles.splice(${i},1);renderFiles()">빼기</button></div>`).join('');
 }
-async function uploadScans(){
-  const err=$('upErr'), btn=$('upBtn');
-  const cls=$('scanCls').value, kind=$('scanKind').value, title=$('scanTitle').value.trim();
-  if(!pickFiles.length){err.textContent='스캔 파일을 골라 주세요';return;}
-  if(!cls){err.textContent='반을 골라 주세요';return;}
-  if(!title){err.textContent='이름·범위를 써 주세요 (예: 누적 15회)';return;}
-  err.textContent='';btn.disabled=true;show('upProg',true);
-  let done=0;
-  try{
-    const tok=await idToken();
-    for(const f of pickFiles){
-      btn.textContent='올리는 중 '+(done+1)+'/'+pickFiles.length;
-      const q=new URLSearchParams({cls,kind,title});
-      const res=await fetch(SCAN_API+'/upload?'+q,{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':f.type||'application/octet-stream','X-File-Name':encodeURIComponent(f.name)},body:f});
-      if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||('올리지 못했어요 ('+res.status+')'));}
-      done++;$('upBar').style.width=Math.round(done/pickFiles.length*100)+'%';
+
+/* ── 용량 줄이기 ── */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('줄이기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));document.head.appendChild(s);});}
+async function libs(){
+  if(!_libs) _libs=(async()=>{
+    if(!window.pdfjsLib) await loadScript(LIB.pdf);
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.worker;
+    if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript(LIB.jspdf);
+  })().catch(e=>{_libs=null;throw e;});
+  return _libs;
+}
+function grayJpeg(cv){
+  const ctx=cv.getContext('2d'), im=ctx.getImageData(0,0,cv.width,cv.height), d=im.data;
+  for(let i=0;i<d.length;i+=4){const g=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;d[i]=d[i+1]=d[i+2]=g;}
+  ctx.putImageData(im,0,0);
+  return cv.toDataURL('image/jpeg',SHRINK.q);
+}
+// 파일 하나 → 줄인 PDF. onPage(지금 쪽, 전체 쪽). 돌려줌 {blob, pages}
+async function shrinkFile(f,onPage){
+  await libs();
+  const {jsPDF}=window.jspdf;
+  let doc=null, pages=0;
+  const add=(url,w,h)=>{
+    const o=w>h?'l':'p';
+    if(!doc) doc=new jsPDF({orientation:o,unit:'px',format:[w,h],compress:true,hotfixes:['px_scaling']});
+    else doc.addPage([w,h],o);
+    doc.addImage(url,'JPEG',0,0,w,h,undefined,'FAST');pages++;
+  };
+  const blank=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);return {cv,ctx};};
+  if(f.type==='application/pdf'){
+    const pdf=await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+    for(let p=1;p<=pdf.numPages;p++){
+      onPage(p,pdf.numPages);
+      const page=await pdf.getPage(p), v1=page.getViewport({scale:1});
+      const vp=page.getViewport({scale:Math.min(4,SHRINK.long/Math.max(v1.width,v1.height))});
+      const {cv,ctx}=blank(Math.round(vp.width),Math.round(vp.height));
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+      add(grayJpeg(cv),cv.width,cv.height);
+      page.cleanup();
     }
-    pickFiles=[];renderFiles();$('scanTitle').value='';
-    toast(done+'개 올렸어요. 채점이 끝나면 아래에 떠요');
-    loadJobs();
-  }catch(e){err.textContent=(done?done+'개는 올렸어요. ':'')+e.message;pickFiles=pickFiles.slice(done);renderFiles();}
-  btn.disabled=false;btn.textContent='올리기';
+    pdf.destroy();
+  }else{
+    onPage(1,1);
+    const bmp=await createImageBitmap(f);
+    const k=Math.min(1,SHRINK.long/Math.max(bmp.width,bmp.height));
+    const {cv,ctx}=blank(Math.round(bmp.width*k),Math.round(bmp.height*k));
+    ctx.drawImage(bmp,0,0,cv.width,cv.height);bmp.close&&bmp.close();
+    add(grayJpeg(cv),cv.width,cv.height);
+  }
+  return {blob:doc.output('blob'),pages};
+}
+
+async function uploadScans(){
+  const err=$('upErr'), btn=$('upBtn'), msg=$('upMsg'), stu=cur;
+  if(!stu) return;
+  if(!pickFiles.length){err.textContent='올릴 파일을 골라 주세요';return;}
+  err.textContent='';btn.disabled=true;busy=true;show('upProg',true);
+  let done=0;const total=pickFiles.length;
+  try{
+    for(const f of pickFiles){
+      const lab=total>1?(done+1)+'/'+total+' ':'';
+      btn.textContent=lab+'용량 줄이는 중…';
+      const sm=await shrinkFile(f,(p,n)=>{
+        msg.textContent=lab+f.name+' · '+p+'/'+n+'쪽 줄이는 중';
+        $('upBar').style.width=Math.round((done+p/n*0.8)/total*100)+'%';
+      });
+      if(sm.blob.size>MAX_MB*1024*1024) throw new Error(f.name+'은 줄여도 '+mb(sm.blob.size)+'라서 나눠서 올려 주세요');
+      btn.textContent=lab+'올리는 중…';
+      msg.textContent=lab+f.name+' · '+mb(f.size)+' → '+mb(sm.blob.size)+'로 줄임, 올리는 중';
+      const name=stu.name+'_'+f.name.replace(/\.[^.]+$/,'')+'.pdf';
+      const res=await smWorkerFetch('/scan/upload?sid='+encodeURIComponent(stu.id)+'&pages='+sm.pages+'&orig='+f.size,sm.blob,{'Content-Type':'application/pdf','X-File-Name':encodeURIComponent(name)});
+      if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||('올리지 못했어요 ('+res.status+')'));}
+      done++;$('upBar').style.width=Math.round(done/total*100)+'%';
+    }
+    pickFiles=[];renderFiles();msg.textContent='';
+    toast(stu.name+' · '+done+'개 올렸어요. 채점이 끝나면 결과 받기 버튼이 생겨요');
+    await loadJobs();
+  }catch(e){
+    err.textContent=(done?done+'개는 올렸어요. ':'')+(e.message||'처리하지 못했어요');
+    pickFiles=pickFiles.slice(done);renderFiles();msg.textContent='';
+    if(done) loadJobs();
+  }
+  busy=false;btn.disabled=false;btn.textContent='올리고 채점 맡기';
   setTimeout(()=>{show('upProg',false);$('upBar').style.width='0';},800);
 }
-const ST={uploaded:['up','채점 기다림'],grading:['run','채점 중'],failed:['fail','다시 필요'],expired:['gone','기간 지나 지워짐']};
-function ago(ts){
-  if(!ts) return '';
-  const m=Math.round((Date.now()-ts)/60000);
-  if(m<1) return '방금';if(m<60) return m+'분 전';
-  const h=Math.round(m/60);if(h<24) return h+'시간 전';
-  return Math.round(h/24)+'일 전';
-}
+
+/* ── 채점 결과 ── */
 async function loadJobs(){
   try{
-    const tok=await idToken();
-    const res=await fetch(SCAN_API+'/list',{method:'POST',headers:{'Authorization':'Bearer '+tok}});
-    if(res.status===404){$('jobList').innerHTML='<div class="empty">스캔 채점은 준비 중이에요</div>';stopJobPoll();return;}
-    const j=await res.json();
-    if(j.keepDays) $('keepDays').textContent=j.keepDays;
-    const jobs=(j.jobs||[]).sort((a,b)=>(b.upAt||0)-(a.upAt||0));
-    const waiting=jobs.filter(x=>x.status==='uploaded'||x.status==='grading').length;
-    $('scanCnt').textContent=waiting;show('scanCnt',waiting>0);
-    $('jobsAt').textContent=jobs.length?jobs.length+'건':'';
-    $('jobList').innerHTML=jobs.length?jobs.map(x=>{
-      const meta=[x.cls,x.kind,ago(x.status==='done'?x.doneAt:x.upAt)].filter(Boolean).join(' · ');
-      let right;
-      if(x.status==='done'&&x.hasPdf) right=`<button class="dl" onclick="getFile('${esc(x.id)}','pdf',this)">PDF 받기</button>`;
-      else{const s=ST[x.status]||ST.uploaded;right=`<span class="pill ${s[0]}">${s[1]}${x.status==='grading'?'<span class="dots"><i></i><i></i><i></i></span>':''}</span>`;}
-      return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.title||x.name)}</div><div class="job-m">${esc(meta)}${x.status==='failed'&&x.msg?' · '+esc(x.msg):''}</div></div>${right}</div>`;
-    }).join(''):'<div class="empty">아직 올린 스캔이 없어요</div>';
-  }catch(e){$('jobList').innerHTML='<div class="empty">목록을 못 불러왔어요. 잠시 뒤 다시 열어 주세요</div>';}
+    const j=await smWorkerJson('/scan/list');
+    jobs=j.jobs||[];keepDays=j.keepDays||7;
+  }catch(e){ if(cur) $('jobList').innerHTML='<div class="empty">목록을 못 불러왔어요. 잠시 뒤 다시 열어 주세요</div>'; return; }
+  render();
+  if(cur) renderJobs();
 }
-async function getFile(id,which,btn){
-  const old=btn.textContent;btn.disabled=true;btn.textContent='받는 중…';
+function renderJobs(){
+  if(!cur) return;
+  const mine=jobs.filter(x=>x.sid===cur.id).sort((a,b)=>b.upAt-a.upAt);
+  $('jobKeep').textContent='결과는 '+keepDays+'일 보관';
+  $('jobList').innerHTML=mine.length?mine.map(x=>{
+    const s=ST[x.status]||ST.uploaded;
+    const meta=[fmtTime(x.upAt)+' 올림',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
+    const right=x.status==='done'&&x.hasPdf
+      ?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">결과 받기</button>`
+      :`<span class="pill ${s[0]==='ok'?'up':s[0]}">${s[1]}${x.status==='grading'||x.status==='uploaded'?'<span class="dots"><i></i><i></i><i></i></span>':''}</span>`;
+    const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 다시 올려 주세요':(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':'');
+    return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'시험지')}</div><div class="job-m">${esc(meta)}${sub?'<br>'+esc(sub):''}</div></div>${right}</div>`;
+  }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>';
+}
+async function getResult(id,btn){
+  btn.disabled=true;const t=btn.textContent;btn.textContent='받는 중…';
   try{
-    const tok=await idToken();
-    const res=await fetch(SCAN_API+'/file/'+encodeURIComponent(id)+'/'+which,{method:'POST',headers:{'Authorization':'Bearer '+tok}});
-    if(!res.ok) throw new Error();
-    const blob=await res.blob();
-    const name=decodeURIComponent(res.headers.get('X-File-Name')||'채점.pdf');
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
-  }catch(e){toast('파일을 받지 못했어요');}
-  btn.disabled=false;btn.textContent=old;
+    const res=await smWorkerFetch('/scan/file/'+id+'/pdf');
+    if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||'받지 못했어요');}
+    let name='채점결과.pdf';try{name=decodeURIComponent(res.headers.get('X-File-Name')||name);}catch(e){}
+    const url=URL.createObjectURL(await res.blob());
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){toast(e.message||'받지 못했어요');}
+  btn.disabled=false;btn.textContent=t;
 }
-function startJobPoll(){stopJobPoll();jobTimer=setInterval(()=>{if(document.visibilityState==='visible')loadJobs();},30000);}
-function stopJobPoll(){if(jobTimer){clearInterval(jobTimer);jobTimer=null;}}
+function startPoll(){stopPoll();pollT=setInterval(()=>{if(document.visibilityState==='visible'&&!busy)loadJobs();},20000);}
+function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}}
 </script>
 
 <script>
