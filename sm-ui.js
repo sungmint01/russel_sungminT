@@ -4,7 +4,8 @@
    2) 이름 위에 오늘 날짜
    3) 비밀번호 칸 '보기' 단추
    4) 스크롤하면 위 막대에 얇은 선
-   5) 학부모 상담: 보내는 분 이름을 이 기기에 기억 */
+   5) 학부모 상담: 보내는 분 이름을 이 기기에 기억
+   7) 새 버전 안내: 쓰던 내용이 사라지지 않게 바로 새로 열지 않고 물어본다 */
 (function () {
   var page = (location.pathname.split('/').pop() || 'main.html').replace(/\.html?$/, '') || 'main';
   document.documentElement.setAttribute('data-smp', page);
@@ -123,6 +124,32 @@
       try { if (el.value.trim()) localStorage.setItem(KEY, el.value.trim()); } catch (e) {}
     });
   }
+
+  // 7) 새 버전(배포 완료) — 화면을 아직 안 건드렸으면 바로 새로 열고, 쓰던 중이면 안내만 띄운다
+  var touched = false;
+  ['pointerdown', 'keydown', 'input', 'change'].forEach(function (t) {
+    window.addEventListener(t, function () { touched = true; }, { capture: true, passive: true });
+  });
+  function openVersion(sv) {
+    var u = new URL(location.href);
+    u.searchParams.set('_v', sv);      // 학부모 링크의 token 등은 그대로 둔다
+    location.replace(u.toString());
+  }
+  window.smNewVersion = function (sv) {
+    if (!touched) { openVersion(sv); return; }
+    var bar = document.getElementById('smuiNewVer');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'smuiNewVer';
+      bar.className = 'smui-newver' + (document.querySelector('.tabbar') ? ' up' : '');   // 아래 탭이 있으면 그 위에
+      bar.setAttribute('role', 'status');
+      bar.innerHTML = '<div class="smui-newver-t"><b>새 버전이 있어요</b><span>쓰던 내용을 저장하거나 보낸 뒤 새로고침해 주세요</span></div>' +
+        '<div class="smui-newver-b"><button type="button" class="later">나중에</button><button type="button" class="go">새로고침</button></div>';
+      bar.querySelector('.later').addEventListener('click', function () { bar.remove(); });
+      document.body.appendChild(bar);
+    }
+    bar.querySelector('.go').onclick = function () { openVersion(sv); };
+  };
 
   function init() {
     acctMenu(); dateLine(); pwEye(); scrolled(); rememberName();

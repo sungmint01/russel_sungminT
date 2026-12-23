@@ -276,6 +276,8 @@ details.more summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--m
 details.more summary::-webkit-details-marker{display:none}
 details.more summary:before{content:'▸ ';color:var(--faint)}
 details.more[open] summary:before{content:'▾ '}
+/* sm-ui.css의 머리줄은 좌우 여백 안에 있는 화면용 — 여기서는 화면 끝까지라 바깥 여백 없이, 학생 창보다 아래에 둔다 */
+#app>.app-bar{margin:0 0 6px;padding:0 16px;z-index:20}
 
 /* 학생 창 */
 .dim{position:fixed;inset:0;background:rgba(20,16,40,.38);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -902,7 +904,7 @@ function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}}
 </script>
 
 <script>
-/* 배포 완료 알림(smAppVersion)이 오면 새 화면으로 다시 불러오기 — 지금과 같음 */
+/* 배포 완료 알림(smAppVersion)이 오면: 안 쓰던 화면은 다시 불러오고, 쓰던 중이면 안내만 */
 (function(){
   var url=new URL(location.href);
   var urlVer=url.searchParams.get('_v');
@@ -934,7 +936,9 @@ function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}}
       var lv=localStorage.getItem('smv')||'';
       if(lv===sv) return;
       if(location.search.indexOf('_v='+sv)!==-1) return;
-      location.replace(location.pathname+'?_v='+sv);
+      // 쓰던 중이면 바로 새로 열지 않고 안내만 띄운다 (sm-ui.js). 주소의 token 등은 그대로 둔다
+      if(window.smNewVersion){smNewVersion(sv);return;}
+      var u=new URL(location.href);u.searchParams.set('_v',sv);location.replace(u.toString());
     });
   }
   if(document.readyState==='loading'){

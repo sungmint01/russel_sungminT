@@ -221,7 +221,7 @@ function loadApp(sid, p){
   if(urlVer){localStorage.setItem('smv',urlVer);url.searchParams.delete('_v');history.replaceState(null,'',url.toString());}
   function getDB(){try{if(typeof firebase==='undefined')return null;if(firebase.apps&&firebase.apps.length>0)return firebase.database();if(typeof SM_CONFIG==='undefined'||!SM_CONFIG.apiKey||SM_CONFIG.apiKey.includes('여기에'))return null;firebase.initializeApp(SM_CONFIG);return firebase.database();}catch(e){return null;}}
   var _smvRef=null;
-  function doCheck(){var db=getDB();if(!db||_smvRef)return;_smvRef=db.ref('smAppVersion');_smvRef.on('value',function(s){var sv=String(s.val()||'');if(!sv)return;var lv=localStorage.getItem('smv')||'';if(lv===sv)return;if(location.search.indexOf('_v='+sv)!==-1)return;location.replace(location.pathname+'?_v='+sv);});}
+  function doCheck(){var db=getDB();if(!db||_smvRef)return;_smvRef=db.ref('smAppVersion');_smvRef.on('value',function(s){var sv=String(s.val()||'');if(!sv)return;var lv=localStorage.getItem('smv')||'';if(lv===sv)return;if(location.search.indexOf('_v='+sv)!==-1)return;if(window.smNewVersion){smNewVersion(sv);return;}var u=new URL(location.href);u.searchParams.set('_v',sv);location.replace(u.toString());});}
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',doCheck);}else{doCheck();}
   // DB 준비 후 자동 로그인 시도
   (function(){

@@ -257,8 +257,8 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
     </div>
     <div class="stats">
       <div class="sc"><div class="sn" id="sTot">0</div><div class="sl" id="sTotLb">수업 횟수</div></div>
-      <div class="sc"><div class="sn" id="sAvg">-</div><div class="sl">평균 등급</div></div>
-      <div class="sc"><div class="sn" id="sLast">-</div><div class="sl">최근 등급</div></div>
+      <div class="sc"><div class="sn" id="sAvg">-</div><div class="sl">숙제 평균</div></div>
+      <div class="sc"><div class="sn" id="sLast">-</div><div class="sl">최근 숙제</div></div>
     </div>
   </div>
   <div>
@@ -394,9 +394,21 @@ async function doParentLogin(){
   btn.disabled=false;btn.textContent='확인 →';
 }
 
+// 이 탭에서 로그인을 끝까지 마친 학부모만 (개인정보 동의 전이면 로그인 화면부터)
+async function parentSession(){
+  try{
+    const ses=await smSession(['parent']);
+    const p=JSON.parse(sessionStorage.getItem('smProfile')||'null');
+    return (ses&&ses.sid&&p&&p.role==='parent'&&p.sid===ses.sid)?ses:null;
+  }catch(e){return null;}
+}
+
 async function loadPage(){
   const token=new URLSearchParams(location.search).get('token');
   if(!token){
+    // 이미 로그인했으면(새로고침) 그대로 이어서 보여 준다. 탭을 닫으면 로그아웃되는 것은 그대로
+    const ses=await parentSession();
+    if(ses){loadStudentData(ses.sid,ses.profile||{});return;}
     // No token → show login page
     document.getElementById('load').style.display='none';
     document.getElementById('loginPage').style.display='flex';
@@ -482,7 +494,7 @@ function renderStats(){
   const absN=dayList.filter(d=>recMap[d].absent).length;
   document.getElementById('sTot').innerHTML=dayList.length?dayList.length+'회'+(absN?'<small>결석 '+absN+'</small>':''):'-';
   document.getElementById('sTotLb').textContent=(calMonth+1)+'월 수업';
-  // 평균/최근 등급: 해당 월 중 eval 있는 것
+  // 숙제 완성도 평균·최근: 해당 월 중 eval 있는 것
   const arr=monthRecs.filter(r=>r.eval!=null&&r.eval>=0);
   if(arr.length){
     const valid=arr.filter(r=>r.eval>0);
@@ -747,7 +759,9 @@ function renderSent(){
       var lv=localStorage.getItem('smv')||'';
       if(lv===sv) return;
       if(location.search.indexOf('_v='+sv)!==-1) return;
-      location.replace(location.pathname+'?_v='+sv);
+      // 쓰던 중이면 바로 새로 열지 않고 안내만 띄운다 (sm-ui.js). 주소의 token 등은 그대로 둔다
+      if(window.smNewVersion){smNewVersion(sv);return;}
+      var u=new URL(location.href);u.searchParams.set('_v',sv);location.replace(u.toString());
     });
   }
 

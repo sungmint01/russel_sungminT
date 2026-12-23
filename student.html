@@ -1663,7 +1663,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       var lv=localStorage.getItem('smv')||'';
       if(lv===sv) return;
       if(location.search.indexOf('_v='+sv)!==-1) return;
-      location.replace(location.pathname+'?_v='+sv);
+      // 쓰던 중이면 바로 새로 열지 않고 안내만 띄운다 (sm-ui.js). 주소의 token 등은 그대로 둔다
+      if(window.smNewVersion){smNewVersion(sv);return;}
+      var u=new URL(location.href);u.searchParams.set('_v',sv);location.replace(u.toString());
     });
   }
 
