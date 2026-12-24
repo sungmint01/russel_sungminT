@@ -18,20 +18,20 @@ function tdEnsureDom() {
     '.td-card{background:#fff;border-radius:18px;box-shadow:var(--sh-card);padding:14px 16px}' +
     '.td-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}' +
     '.td-t{font-size:13.5px;font-weight:700;color:#3D3860;flex:1;cursor:pointer}' +
-    '.td-n{font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:#F3F1FB;color:#7B76A8}' +
+    '.td-n{font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:#F3F1FB;color:#5F5B85}' +
     '.td-n.hot{background:#FCE8F0;color:#B0497A}.td-n.ok{background:#E6F4EE;color:#357A63}' +
-    '.td-sub{font-size:11.5px;color:#8E89B3;margin:-4px 0 8px}' +
-    '.td-cls{font-size:11px;font-weight:700;color:#8E89B3;margin:8px 0 4px}' +
+    '.td-sub{font-size:12px;color:#6E6C78;margin:-4px 0 8px}' +
+    '.td-cls{font-size:12px;font-weight:700;color:#6E6C78;margin:8px 0 4px}' +
     '.td-chips{display:flex;flex-wrap:wrap;gap:5px}' +
     '.td-chip{border:1px solid rgba(139,127,217,.25);background:#FBFAFF;color:#4A4570;border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}' +
-    '.td-chip:hover{background:#F0EDFB}.td-chip small{color:#8E89B3;margin-left:3px}' +
+    '.td-chip:hover{background:#F0EDFB}.td-chip small{color:#6E6C78;margin-left:3px}' +
     '.td-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:12.5px;color:#3D3860}' +
-    '.td-row:hover{background:#F7F5FE}.td-row .td-r{margin-left:auto;font-size:11.5px;color:#8E89B3;white-space:nowrap}' +
-    '.td-empty{font-size:12px;color:#A8A4C0;padding:4px 0}' +
-    '.td-more{font-size:11.5px;color:#8B7FD9;cursor:pointer;margin-top:6px;display:inline-block}' +
+    '.td-row:hover{background:#F7F5FE}.td-row .td-r{margin-left:auto;font-size:12px;color:#6E6C78;white-space:nowrap}' +
+    '.td-empty{font-size:12px;color:#6E6C78;padding:4px 0}' +
+    '.td-more{font-size:12px;color:#5443D6;cursor:pointer;margin-top:6px;display:inline-block}' +
     '.wk-ta{width:100%;min-height:340px;border:1px solid rgba(139,127,217,.25);border-radius:12px;padding:12px;font-size:13px;line-height:1.65;font-family:inherit;resize:vertical;color:#3D3860}' +
     '.wk-nav{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;font-weight:700;color:#4A4570}' +
-    '.wk-hint{font-size:11.5px;color:#7B76A8;background:#F7F5FE;border-radius:10px;padding:8px 10px;margin-top:10px;line-height:1.6}';
+    '.wk-hint{font-size:12px;color:#5F5B85;background:#F7F5FE;border-radius:10px;padding:8px 10px;margin-top:10px;line-height:1.6}';
   document.head.appendChild(st);
 
   // 오른쪽 화면
@@ -132,6 +132,21 @@ function tdChips(list, cb, extra) {
       }).join('') + '</div>';
   }).join('');
 }
+// 같은 학생의 플래너를 한 줄에 모은다 (누르면 열리는 것은 그대로)
+function tdChipsByStu(list, cb, label) {
+  if (!list.length) return '';
+  var groups = {};
+  list.forEach(function (w, i) { var g = groups[w.cls] = groups[w.cls] || {}; (g[w.sid] = g[w.sid] || []).push([w, i]); });
+  return '<div class="td-cols">' + Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, 'ko'); }).map(function (cls) {
+    var sids = Object.keys(groups[cls]).sort(function (a, b) { return String(groups[cls][a][0][0].name).localeCompare(String(groups[cls][b][0][0].name), 'ko'); });
+    return '<div class="td-clsbox"><div class="td-cls">' + tdEsc(cls) + ' · ' + sids.length + '명</div>' + sids.map(function (sid) {
+      var xs = groups[cls][sid].slice().sort(function (a, b) { return a[0].date < b[0].date ? -1 : a[0].date > b[0].date ? 1 : (a[0].type === 'done') - (b[0].type === 'done'); });
+      return '<div class="td-stu"><span class="td-nm">' + tdEsc(xs[0][0].name) + '</span><span class="td-chips">' + xs.map(function (x) {
+        return '<button class="td-chip ' + (x[0].type === 'done' ? 'done' : 'plan') + '" aria-label="' + tdEsc(x[0].name + ' ' + label(x[0])) + '" onclick="' + cb + '(' + x[1] + ')">' + tdEsc(label(x[0])) + '</button>';
+      }).join('') + '</span></div>';
+    }).join('') + '</div>';
+  }).join('') + '</div>';
+}
 function tdCard(title, n, onTitle, body, sub, good) {
   return '<div class="td-card"><div class="td-h"><span class="td-t"' + (onTitle ? ' onclick="' + onTitle + '"' : '') + '>' + title + '</span>' +
     '<span class="td-n ' + (n ? 'hot' : (good ? 'ok' : '')) + '">' + n + '</span></div>' +
@@ -145,36 +160,36 @@ function tdRender(t) {
   var cs = tdConsultsNow();
   t._cs = cs;
   var h = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;max-width:980px">' +
-    '<div style="font-size:16px;font-weight:700;flex:1">오늘 할 일 <span style="font-size:12.5px;font-weight:600;color:#8E89B3;margin-left:6px">' + tdMd(t.day) + ' · 학생 ' + t.students + '명</span></div>' +
-    '<button class="btn-sm bo" onclick="tdLoad()">새로 고침</button></div><div class="td-grid">';
+    '<div style="font-size:16px;font-weight:700;flex:1">오늘 할 일 <span style="font-size:12.5px;font-weight:600;color:#6E6C78;margin-left:6px">' + tdMd(t.day) + ' · 학생 ' + t.students + '명</span></div>' +
+    '<button class="btn-sm bo" onclick="tdLoad()">새로 고침</button></div>', c = [];
 
   // 1. 상담 요청
-  h += tdCard('읽지 않은 상담 요청', cs.length, 'showConsultView()',
+  c[0] = tdCard('읽지 않은 상담 요청', cs.length, 'showConsultView()',
     cs.map(function (w, i) {
       var who = [w.parent ? '학부모 ' + w.parent : '', w.student ? '학생 ' + w.student : ''].filter(Boolean).join(' · ');
-      return '<div class="td-row" onclick="tdGoConsult(' + i + ')"><b>' + tdEsc(w.name) + '</b><span style="color:#8E89B3;font-size:11.5px">' + tdEsc(w.cls) + '</span><span class="td-r">' + who + '</span></div>';
+      return '<div class="td-row" onclick="tdGoConsult(' + i + ')"><b>' + tdEsc(w.name) + '</b><span style="color:#6E6C78;font-size:12px">' + tdEsc(w.cls) + '</span><span class="td-r">' + who + '</span></div>';
     }).join(''), '', true);
 
   // 2. 코멘트 안 단 플래너
-  h += tdCard('코멘트 안 단 플래너', t.noComment.length, 'tdGoPlanner(\'' + t.day + '\')',
-    tdChips(t.noComment, 'tdGoNoComment', function (w) { return tdMd(w.date).replace(/\(.\)/, '') + ' ' + (w.type === 'done' ? '완료' : '계획'); }),
+  c[1] = tdCard('코멘트 안 단 플래너', t.noComment.length, 'tdGoPlanner(\'' + t.day + '\')',
+    tdChipsByStu(t.noComment, 'tdGoNoComment', function (w) { return tdMd(w.date).replace(/\(.\)/, '') + ' ' + (w.type === 'done' ? '완료' : '계획'); }),
     '어제·오늘 날짜 플래너', true);
 
   // 3. 어제 완료 플래너 미제출
-  h += tdCard('어제 완료 플래너 미제출', t.doneYday.length, 'tdGoPlanner(\'' + t.yday + '\')',
+  c[2] = tdCard('어제 완료 플래너 미제출', t.doneYday.length, 'tdGoPlanner(\'' + t.yday + '\')',
     tdChips(t.doneYday, 'tdGoDoneYday'), tdMd(t.yday) + ' 완료 플래너 · 이름을 누르면 학생 화면', true);
 
   // 4. 오늘 계획 플래너 미제출
-  h += tdCard('오늘 계획 플래너 미제출', t.planToday.length, 'tdGoPlanner(\'' + t.day + '\')',
+  c[3] = tdCard('오늘 계획 플래너 미제출', t.planToday.length, 'tdGoPlanner(\'' + t.day + '\')',
     tdChips(t.planToday, 'tdGoPlanToday'), tdMd(t.day) + ' 계획 플래너', true);
 
   // 5. 수업 기록 빠진 반
   var recs = t.recordsYday.map(function (r) { return [r, '어제']; }).concat(t.recordsToday.map(function (r) { return [r, '오늘']; }));
   t._recs = recs;
-  h += tdCard('수업 기록 빠진 반', recs.length, '',
+  c[4] = tdCard('수업 기록 빠진 반', recs.length, '',
     recs.map(function (x, i) {
       var r = x[0];
-      return '<div class="td-row" onclick="tdGoRec(' + i + ')"><b>' + tdEsc(r.cls) + '</b><span style="color:#8E89B3;font-size:11.5px">' + x[1] + ' ' + tdMd(r.date) + '</span>' +
+      return '<div class="td-row" onclick="tdGoRec(' + i + ')"><b>' + tdEsc(r.cls) + '</b><span style="color:#6E6C78;font-size:12px">' + x[1] + ' ' + tdMd(r.date) + '</span>' +
         '<span class="td-r">' + r.missing.length + '/' + r.total + '명 빠짐</span></div>' +
         '<div class="td-chips" style="margin:0 8px 6px">' + r.missing.map(function (w) {
           return '<button class="td-chip" onclick="event.stopPropagation();tdGoStu(\'' + tdEsc(w.sid) + '\')">' + tdEsc(w.name) + '</button>';
@@ -188,13 +203,14 @@ function tdRender(t) {
   var qBody = newQ.map(function (b) {
     var nums = b.newNums.slice(0, 12).join(', ') + (b.newNums.length > 12 ? ' 외 ' + (b.newNums.length - 12) + '개' : '');
     return '<div class="td-row" onclick="showTextbookMgr()"><b>' + tdEsc(b.title) + '</b><span class="td-r">' + b.newNums.length + '문제 · ' + b.newStudents + '명</span></div>' +
-      '<div style="font-size:11.5px;color:#7B76A8;margin:0 8px 6px">' + tdEsc(nums) + '번</div>';
+      '<div style="font-size:12px;color:#5F5B85;margin:0 8px 6px">' + tdEsc(nums) + '번</div>';
   }).join('') + (freeNew.length ? '<div class="td-row" onclick="showTextbookMgr()"><b>자유 질문</b><span class="td-r">' +
     freeNew.reduce(function (a, f) { return a + f.fresh; }, 0) + '개 · ' + freeNew.map(function (f) { return tdEsc(f.name); }).join(', ') + '</span></div>' : '');
-  h += tdCard('새 질문 (최근 36시간)', newQ.reduce(function (a, b) { return a + b.newNums.length; }, 0) + freeNew.reduce(function (a, f) { return a + f.fresh; }, 0),
+  c[5] = tdCard('새 질문 (최근 36시간)', newQ.reduce(function (a, b) { return a + b.newNums.length; }, 0) + freeNew.reduce(function (a, f) { return a + f.fresh; }, 0),
     'showTextbookMgr()', qBody, '영상 없는 질문 전체 ' + waitAll + '개 · 누르면 교재 관리', true);
 
-  h += '</div>';
+  // 왼쪽: 상담·수업 기록·질문 / 오른쪽: 플래너
+  h += '<div class="td-grid"><div class="td-col">' + c[0] + c[4] + c[5] + '</div><div class="td-col">' + c[1] + '<div class="td-two">' + c[2] + c[3] + '</div></div></div>';
   el.innerHTML = h;
 }
 
@@ -209,7 +225,7 @@ function tdGoNoComment(i) {
   var ps = (_tdLast._planners || {})[w.sid] || {};
   var items = Object.keys(ps).map(function (pid) { return Object.assign({}, ps[pid], { _pid: pid }); })
     .filter(function (p) { return p.date === w.date && (p.type === 'done' ? 'done' : 'plan') === w.type; });
-  openPlannerPreview(w.name, w.type === 'done' ? '✅ 완료 플래너' : '계획 플래너', items, w.sid);
+  openPlannerPreview(w.name, w.type === 'done' ? '완료 플래너' : '계획 플래너', items, w.sid);
 }
 function tdGoRec(i) { var x = _tdLast && _tdLast._recs[i]; if (x) openBM(x[0].cls); }
 

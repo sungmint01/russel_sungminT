@@ -451,22 +451,22 @@
       '.xp-new{background:#EAF6F1;color:#2A6352}.xp-exists{background:#FDF2E6;color:#9A5F1F}.xp-pick{background:#FCEBF2;color:#B0497A}.xp-err{background:#F2F0F7;color:#6B6690}.xp-dupfile{background:#F2F0F7;color:#6B6690}' +
       '.xls-wrap{overflow-x:auto;background:#fff;border-radius:16px;box-shadow:var(--sh-card)}' +
       '.xls-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}' +
-      '.xls-tbl th{font-size:11px;color:#7B76A8;font-weight:700;text-align:left;padding:8px 6px;border-bottom:1px solid #EFECF9;white-space:nowrap;background:#FBFAFF}' +
+      '.xls-tbl th{font-size:12px;color:#5F5B85;font-weight:700;text-align:left;padding:8px 6px;border-bottom:1px solid #EFECF9;white-space:nowrap;background:#FBFAFF}' +
       '.xls-tbl td{padding:7px 6px;border-bottom:1px solid #F5F3FC;vertical-align:middle}' +
-      '.xls-tbl tr.xs-err td{color:#9C97BC}' +
+      '.xls-tbl tr.xs-err td{color:#6E6C78}' +
       '.xls-tbl select{font-family:inherit;font-size:12.5px;padding:4px 6px;border:1.5px solid #E5E0F7;border-radius:8px;max-width:180px}' +
       '.xls-tbl input[type=checkbox]{width:16px;height:16px;accent-color:#6B5FB8}' +
-      '.xls-st{font-size:11.5px;font-weight:700;white-space:nowrap}' +
-      '.xls-why{font-size:11px;color:#B0497A;margin-top:2px}' +
-      '.xls-old{font-size:11px;color:#9A5F1F;margin-top:2px}' +
-      '.xls-ow{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#9A5F1F;font-weight:700;cursor:pointer}' +
+      '.xls-st{font-size:12px;font-weight:700;white-space:nowrap}' +
+      '.xls-why{font-size:12px;color:#B0497A;margin-top:2px}' +
+      '.xls-old{font-size:12px;color:#9A5F1F;margin-top:2px}' +
+      '.xls-ow{display:flex;align-items:center;gap:4px;font-size:12px;color:#9A5F1F;font-weight:700;cursor:pointer}' +
       '.xls-done{font-size:13px;color:#2A6352;font-weight:700;margin:10px 0}' +
       '.xls-tbl tr.xs-dg td{background:#FBFAFF;border-bottom:1px solid #EFECF9;padding:6px 6px 9px}' +
       '.xls-dg{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:6px;align-items:start}' +
-      '.xls-dg label{font-size:10.5px;color:#7B76A8;font-weight:700;display:block;margin-bottom:2px}' +
+      '.xls-dg label{font-size:12px;color:#5F5B85;font-weight:700;display:block;margin-bottom:2px}' +
       '.xls-dg input{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;padding:5px 7px;border:1.5px solid #E5E0F7;border-radius:8px;background:#fff}' +
-      '.xls-six{font-size:11.5px;color:#5B4FA8;margin-top:5px}' +
-      '.xls-warn{font-size:11px;color:#B0497A;margin-top:3px}' +
+      '.xls-six{font-size:12px;color:#5B4FA8;margin-top:5px}' +
+      '.xls-warn{font-size:12px;color:#B0497A;margin-top:3px}' +
       '.xls-pv{border:1.5px solid #D9D3F0;background:#fff;color:#5B4FA8;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-top:15px;font-family:inherit}';
     document.head.appendChild(st);
     var ans = document.getElementById('ansMgr');
@@ -477,7 +477,7 @@
   }
   function addSidebarItem() {
     if (document.getElementById('sbXls')) return;
-    var after = document.getElementById('sbAns');
+    var after = document.getElementById('sbHwMgr');   // '채점' 묶음 안
     if (!after) return;
     var d = document.createElement('div');
     d.className = 'sb-consult'; d.id = 'sbXls';
@@ -541,7 +541,7 @@
         else if (it.state === 'exists') chk = '<label class="xls-ow"><input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>덮어쓰기</label>';
         else chk = '<input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>';
         var who;
-        if (it.err) who = esc(it.name) + (it.cls ? ' <span style="color:#AAA5C8">(' + esc(it.cls) + ')</span>' : '');
+        if (it.err) who = esc(it.name) + (it.cls ? ' <span style="color:#6E6C78">(' + esc(it.cls) + ')</span>' : '');
         else if (it.state === 'pick' || it.picked) who = '<select onchange="xlsPick(' + i + ',this.value)">' + allStudentOpts(it) + '</select>' +
           '<div class="xls-why">' + esc(it.name) + (it.cls ? ' · ' + esc(it.cls) : '') + (it.why ? ' — ' + esc(it.why) : '') + '</div>';
         else who = esc(stuLabel(it.sid));

@@ -10,7 +10,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>답지 — 성민T</title>
+<title>빠른답안·해설지 — 성민T</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
@@ -115,7 +115,7 @@ html.preauth #splash{display:flex}
 <div id="loginPage">
   <div class="lbox">
     <div class="ico">S</div>
-    <div class="lbox-t" role="heading" aria-level="1">답지</div>
+    <div class="lbox-t" role="heading" aria-level="1">빠른답안·해설지</div>
     <p class="sub">학생 비밀번호를 입력하세요</p>
     <input class="inp" type="password" id="pwInp" placeholder="비밀번호 입력" autocomplete="off"
       onkeydown="if(event.key==='Enter')doLogin()">
@@ -128,7 +128,7 @@ html.preauth #splash{display:flex}
 <!-- APP -->
 <div id="app">
   <div class="app-bar">
-    <span class="app-mark">S</span><span class="app-name">성민T<span>답지</span></span>
+    <span class="app-mark">S</span><span class="app-name">성민T<span>빠른답안·해설지</span></span>
     <button class="logout-btn" onclick="doLogout()">로그아웃</button>
   </div>
   <div class="hdr">
@@ -239,7 +239,7 @@ function loadApp(sid, p){
   <nav class="tabbar" style="display:none">
     <a href="./student.html" id="tabPlan"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tb-lb">학습 현황</span></a>
     <a href="./textbook_q.html" id="tabBook"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-1.8-1.3-4.3-2-7-2v13c2.7 0 5.2.7 7 2 1.8-1.3 4.3-2 7-2v-13c-2.7 0-5.2.7-7 2z"/><path d="M12 6.5v13"/></svg></span><span class="tb-lb">교재 질문</span><span class="tb-badge" id="tbBadge"></span></a>
-    <a href="./grades.html" id="tabGrade" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">답지</span></a>
+    <a href="./grades.html" id="tabGrade" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">빠른답안·해설지</span></a>
   </nav>
 </body>
 </html>

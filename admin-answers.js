@@ -27,17 +27,17 @@ function ansEnsureDom() {
   if (document.getElementById('ansModal')) return;
   var st = document.createElement('style');
   st.textContent =
-    '.ans-badge{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-right:6px}' +
+    '.ans-badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;margin-right:6px}' +
     '.ans-b-quick{background:#EAF6F1;color:#2A6352}.ans-b-sol{background:#EEEBFA;color:#5B4FA8}' +
-    '.ans-meta{font-size:12px;color:#7B76A8;margin-top:4px}' +
+    '.ans-meta{font-size:12px;color:#5F5B85;margin-top:4px}' +
     '.ans-open{color:#2A6352;font-weight:700}.ans-wait{color:#9A5F1F;font-weight:700}' +
-    '.ans-hint{font-size:11.5px;color:#7B76A8;background:#F7F5FE;border-radius:10px;padding:8px 10px;margin:0 0 12px;line-height:1.6}' +
+    '.ans-hint{font-size:12px;color:#5F5B85;background:#F7F5FE;border-radius:10px;padding:8px 10px;margin:0 0 12px;line-height:1.6}' +
     '.ans-quick-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}';
   document.head.appendChild(st);
   var ov = document.createElement('div');
   ov.className = 'ov'; ov.id = 'ansModal';
   ov.innerHTML =
-    '<div class="mb wide"><div class="mh"><h3 id="ansFormTitle">답지 올리기</h3><button class="mc" onclick="ansCloseForm()">✕</button></div>' +
+    '<div class="mb wide"><div class="mh"><h3 id="ansFormTitle">빠른답안·해설지 올리기</h3><button class="mc" onclick="ansCloseForm()">✕</button></div>' +
     '<div class="mbd">' +
     '<div class="fg"><label class="fl">종류</label><div id="ansKindChips" style="display:flex;gap:6px"></div></div>' +
     '<div class="fg"><label class="fl">제목 *</label><input class="inp" id="ansTitle" type="text" placeholder="예: 누적테스트 3회 빠른답안"></div>' +
@@ -80,7 +80,7 @@ function ansRenderList() {
   var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
     '<div style="font-size:16px;font-weight:700">빠른답안·해설지</div>' +
     '<button class="btn-sv" onclick="ansOpenForm()">+ 파일 올리기</button></div>' +
-    '<div class="ans-hint">학생 \'답지\' 탭에 제목과 공개 시각이 보이고, 공개 시각이 지나야 열기·받기가 돼요. 공개 전에는 서버가 파일을 내주지 않아요.<br>' +
+    '<div class="ans-hint">학생 \'빠른답안·해설지\' 탭에 제목과 공개 시각이 보이고, 공개 시각이 지나야 열기·받기가 돼요. 공개 전에는 서버가 파일을 내주지 않아요.<br>' +
     '저장 사용량 ' + ansSize(used) + ' / 약 1,000MB · 한 파일 24MB까지</div>';
   if (!arr.length) h += '<p class="etbl">아직 올린 파일이 없습니다</p>';
   arr.forEach(function (e) {
@@ -117,7 +117,7 @@ function ansOpenForm(fid) {
   ansEnsureDom();
   _ansEditFid = fid || null;
   var f = (fid && ansFiles[fid]) || {};
-  document.getElementById('ansFormTitle').textContent = fid ? '답지 수정' : '답지 올리기';
+  document.getElementById('ansFormTitle').textContent = fid ? '빠른답안·해설지 수정' : '빠른답안·해설지 올리기';
   ansSetKind(f.kind === 'sol' ? 'sol' : 'quick');
   document.getElementById('ansTitle').value = f.title || '';
   var sel = document.getElementById('ansCls');

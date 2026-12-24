@@ -282,7 +282,7 @@ details.more[open] summary:before{content:'▾ '}
 /* 학생 창 */
 .dim{position:fixed;inset:0;background:rgba(20,16,40,.38);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
 .dim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92vh;overflow:auto;background:var(--ground);border-radius:26px 26px 0 0;
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:92vh;overflow:auto;background:var(--ground);border-radius:26px 26px 0 0;scrollbar-width:thin;scrollbar-color:rgba(20,16,48,.22) transparent;
   padding:8px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .32s var(--ease);box-shadow:var(--sh-float)}
 .sheet.on{transform:none}
 @media(min-width:760px){.sheet{left:50%;right:auto;width:640px;bottom:auto;top:50%;border-radius:26px;transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .28s var(--ease),opacity .2s}
@@ -399,7 +399,7 @@ details.more[open] summary:before{content:'▾ '}
     <div id="jobList"></div>
   </div>
   <div class="card hide" id="cardAns">
-    <div class="c-ttl">빠른 답안·해설지<small>공개 전 파일도 받아요</small></div>
+    <div class="c-ttl">빠른답안·해설지<small>공개 전 파일도 받아요</small></div>
     <div id="ansList"></div>
   </div>
 </div>
@@ -529,7 +529,7 @@ function clsCard(cls,list){
   const chk=list.filter(s=>needMarks(s.id));
   return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 채점완료 '+done:''}</div></div>`+
     `<div class="acts"><button class="whole" onclick="openCls(this.dataset.c)" data-c="${esc(cls)}">반 전체 PDF 올리기</button>`+
-    `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠답·해설</button></div>`+
+    `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠른답안·해설지</button></div>`+
     (ws?`<div class="whole-st ${ws[0]}">오늘 반 전체: ${esc(ws[1])}</div>`:'')+
     (chk.length?`<div class="chk">정오 확인할 학생 ${chk.length}명 ${chk.map(s=>`<button onclick="openStu('${esc(s.id)}')">${esc(s.name)}</button>`).join('')}</div>`:'')+
     `<button class="fold${unfold.has(cls)?' open':''}" onclick="toggleCls(this.dataset.c)" data-c="${esc(cls)}">학생 이름 ${unfold.has(cls)?'접기':'보기'} (${list.length}명)</button>`+
@@ -561,7 +561,7 @@ function openStu(sid){
 }
 function openAns(cls){
   cur={ans:true,cls,name:cls};
-  openSheet(cls+' 빠답·해설','이 반 숙제 빠른 답안과 해설지','');
+  openSheet(cls,'이 반 빠른답안·해설지','');
   loadAns();
 }
 function openCls(cls){
@@ -574,6 +574,9 @@ function openSheet(title,sub,note){
   $('shName').textContent=title;$('shCls').textContent=sub;$('dropNote').innerHTML=note;
   show('cardUp',!cur.ans);show('cardJobs',!cur.ans);show('cardAns',!!cur.ans);show('cardMarks',false);
   $('sheet').scrollTop=0;
+  // 최근 작업의 결과가 나온 학생은 결과부터, 아니면 원래 순서 (보는 중에는 안 움직임)
+  const last=!cur.ans&&!cur.whole&&jobs.filter(x=>x.sid===cur.id&&!x.whole).sort((a,b)=>b.upAt-a.upAt)[0];
+  if(last&&last.status==='done'&&last.hasPdf) $('cardMarks').before($('cardJobs')); else $('cardUp').after($('cardJobs'));
   if(!cur.ans) renderJobs();
   $('dim').classList.add('on');$('sheet').classList.add('on');
   if(!cur.ans) loadJobs();
@@ -723,10 +726,10 @@ function renderJobs(){
       ?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">결과 받기</button>`
       :x.status==='check'||x.status==='failed'?`<button class="dl" style="background:var(--rose)" onclick="pickMarks('${esc(x.id)}',true)">${x.status==='check'?'정오 확인':'정오 적기'}</button>`
       :`<span class="pill ${s[0]==='ok'?'up':s[0]}">${s[1]}${x.status==='grading'||x.status==='uploaded'||x.status==='regrade'?'<span class="dots"><i></i><i></i><i></i></span>':''}</span>`;
-    const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 위 정오표에 직접 적거나 다시 올려 주세요'
+    const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 정오표에 직접 적거나 다시 올려 주세요'
       :x.status==='check'?(x.unsure?'애매한 문항 '+x.unsure+'개 · O나 X로 골라 주세요':(x.msg||'다시 채점하지 못했어요')+' · 정오를 확인하고 다시 맡겨 주세요')
       :x.status==='regrade'?(x.retry?'같은 반 학생들 시험으로 골라 다시 채점하는 중 (5분 안)':'고친 정오 저장함 · 채점 중')
-      :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':(x.status==='done'&&x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':x.guess?'시험 이름을 못 읽어 같은 반 학생들 시험으로 골라 채점함 · ':'')+'정오 고치기는 위 칸에서':''));
+      :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':(x.status==='done'&&x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':x.guess?'시험 이름을 못 읽어 같은 반 학생들 시험으로 골라 채점함 · ':'')+"정오는 '정오 확인' 칸에서 고쳐요":''));
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'시험지')}</div><div class="job-m">${esc(meta)}${sub?'<br>'+esc(sub):''}</div></div>${right}</div>`;
   }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>';
 }
@@ -798,7 +801,7 @@ function renderMarks(){
   btn.disabled=off;btn.textContent=lab;
   if(mk.load) return;
   let h='';
-  if(mk.status==='regrade'&&!mk.dirty) h+='<div class="hint" style="margin-bottom:10px">고친 정오는 저장됐고 채점 중이에요. 끝나면 아래에 결과 받기가 생겨요. 그 전에 또 고쳐도 돼요.</div>';
+  if(mk.status==='regrade'&&!mk.dirty) h+='<div class="hint" style="margin-bottom:10px">고친 정오는 저장됐고 채점 중이에요. 끝나면 채점 결과에 결과 받기가 생겨요. 그 전에 또 고쳐도 돼요.</div>';
   else if(job.msg&&(mk.status==='check'||mk.status==='failed')) h+='<div class="mk-msg">안내: '+esc(job.msg)+'</div>';
   if(make){
     const pf=mk.tests.some(t=>t.peer), pl=(mk.peers||[]).filter(p=>!mk.tests.some(t=>t.kind===p.kind&&t.title===p.title));
@@ -882,9 +885,9 @@ async function loadAns(){
   if(!cur||!cur.ans||cur.cls!==cls) return;
   const fs=ansCache.files.filter(f=>f.cls===cls||!f.cls).sort((a,b)=>b.openAt-a.openAt);
   el.innerHTML=fs.length?fs.map(f=>{
-    const meta=[f.kind==='sol'?'해설지':'빠른 답안',f.openAt?fmtTime(f.openAt)+' 공개':'',f.cls?'':'모든 반',f.size?mb(f.size):''].filter(Boolean).join(' · ');
+    const meta=[f.kind==='sol'?'해설지':'빠른답안',f.openAt?fmtTime(f.openAt)+' 공개':'',f.cls?'':'모든 반',f.size?mb(f.size):''].filter(Boolean).join(' · ');
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(f.title||f.name||'파일')}</div><div class="job-m">${esc(meta)}</div></div><button class="dl" onclick="getAns('${esc(f.fid)}',this)">받기</button></div>`;
-  }).join(''):'<div class="empty">이 반에 올린 빠른 답안·해설지가 없어요</div>';
+  }).join(''):'<div class="empty">이 반에 올린 빠른답안·해설지가 없어요</div>';
 }
 async function getAns(fid,btn){
   const f=(ansCache&&ansCache.files||[]).find(x=>x.fid===fid)||{};

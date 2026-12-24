@@ -40,14 +40,14 @@
       '.rt-row .rt-title{flex:1 1 140px;min-width:120px}' +
       '.rt-row .rt-num{width:64px;flex:0 0 64px}' +
       '.rt-row .rt-wrong{flex:1 1 120px;min-width:100px}' +
-      '.rt-slash{color:#AAA5C8;font-size:13px}' +
+      '.rt-slash{color:#6E6C78;font-size:13px}' +
       '.rt-abs{display:flex;align-items:center;gap:4px;font-size:12px;color:#3D3860;font-weight:600;cursor:pointer}' +
       '.rt-abs input{width:15px;height:15px;accent-color:#C85F8A}' +
-      '.rt-del{border:none;background:none;color:#C0577F;font-size:15px;cursor:pointer;padding:2px 6px}' +
+      '.rt-del{border:none;background:none;color:#B03468;font-size:15px;cursor:pointer;padding:2px 6px}' +
       '.rt-add{border:1.5px dashed #D9D3F0;background:#fff;color:#5B4FA8;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}' +
-      '.rt-hint{font-size:11.5px;color:#7B76A8;margin:2px 0 8px;line-height:1.5}' +
+      '.rt-hint{font-size:12px;color:#5F5B85;margin:2px 0 8px;line-height:1.5}' +
       '.rt-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}' +
-      '.rt-tbl th{font-size:11px;color:#7B76A8;font-weight:700;text-align:left;padding:5px 4px;border-bottom:1px solid #F2EFFC;white-space:nowrap}' +
+      '.rt-tbl th{font-size:12px;color:#5F5B85;font-weight:700;text-align:left;padding:5px 4px;border-bottom:1px solid #F2EFFC;white-space:nowrap}' +
       '.rt-tbl td{padding:4px;border-bottom:1px solid #F7F5FE;vertical-align:middle}' +
       '.rt-tbl .inp{margin:0;padding:6px 8px;font-size:13px;border-radius:9px}' +
       '.rt-tbl .rt-nm{font-weight:700;color:#3D3860;white-space:nowrap}' +
@@ -64,7 +64,7 @@
     var prog = document.getElementById('rmProg');
     if (!prog) return;
     var fg = document.createElement('div');
-    fg.className = 'fg';
+    fg.className = 'fg rt-fg';
     fg.innerHTML = '<label class="fl">시험·숙제 결과</label>' +
       '<div class="rt-hint">점수를 비우고 만점과 틀린 번호만 적으면 만점에서 틀린 개수를 빼서 저장해요. 학생 학습 현황과 학부모 화면의 그날 기록에 보여요.</div>' +
       '<div id="rtRows"></div>' +

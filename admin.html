@@ -22,7 +22,7 @@
 
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-serif;background:#FBFAFF;color:#3D3860;-webkit-font-smoothing:antialiased}
-:root{--bl:#8B7FD9;--bld:#6B5FB8;
+:root{--bl:#5443D6;--bld:#4636C2;
   --sh-card:0 1px 2px rgba(120,105,205,.06),0 10px 26px -12px rgba(120,105,205,.22);
   --spring:cubic-bezier(.34,1.56,.64,1)}
 /* Login */
@@ -36,14 +36,14 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .lbox .ico{width:60px;height:60px;background:linear-gradient(135deg,#6B5FB8,#A89BEB);color:#fff;font-weight:800;border-radius:19px;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 18px;
   box-shadow:0 8px 20px -4px rgba(107,95,184,.45)}
 .lbox h1{font-size:22px;font-weight:800;color:#3D3860;letter-spacing:-.5px;margin-bottom:5px}
-.lbox .sub{font-size:10.5px;font-weight:600;color:#AAA5C8;letter-spacing:.5px;margin-bottom:26px;display:block}
+.lbox .sub{font-size:12px;font-weight:600;color:#6E6C78;letter-spacing:.5px;margin-bottom:26px;display:block}
 .inp{width:100%;border:1.5px solid rgba(139,127,217,.2);border-radius:12px;padding:11px 13px;font-size:14px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s,background .2s;margin-bottom:12px;background:#FBFAFF;color:#3D3860}
-.inp::placeholder{color:#C4C0DA}
+.inp::placeholder{color:#6E6C78}
 .inp:focus{border-color:#A89BEB;background:#fff;box-shadow:0 0 0 3px rgba(139,127,217,.14)}
-.btn-pri{width:100%;background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+.btn-pri{width:100%;background:#5443D6;color:#fff;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
   box-shadow:0 6px 16px rgba(139,127,217,.3);transition:transform .3s var(--spring),box-shadow .3s}
 .btn-pri:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(139,127,217,.4)}
-.errmsg{color:#C85F8A;font-size:13px;margin-top:10px;min-height:18px}
+.errmsg{color:#B03468;font-size:13px;margin-top:10px;min-height:18px}
 #app{display:none;height:100vh;overflow:hidden}
 .layout{display:flex;height:100vh}
 /* Sidebar — 헤더 그라데이션의 짙은 끝 */
@@ -63,11 +63,11 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .sb-head{padding:20px 16px 12px}
 .sb-head h1{color:#fff;font-size:15px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
 .sb-head h1:before{content:'';width:7px;height:7px;border-radius:50%;background:#9DD9C4;box-shadow:0 0 0 3px rgba(157,217,196,.22)}
-.sb-head p{color:rgba(255,255,255,.45);font-size:11px;margin-top:4px;padding-left:15px;font-variant-numeric:tabular-nums}
+.sb-head p{color:rgba(255,255,255,.45);font-size:12px;margin-top:4px;padding-left:15px;font-variant-numeric:tabular-nums}
 .sb-actions{padding:4px 12px 10px}
 .btn-add{width:100%;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:4px;transition:.2s}
 .btn-add:hover{background:rgba(255,255,255,.18)}
-.sb-section{padding:14px 18px 6px;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.38);letter-spacing:1.4px;text-transform:uppercase}
+.sb-section{padding:14px 18px 6px;font-size:12px;font-weight:700;color:rgba(255,255,255,.38);letter-spacing:1.4px;text-transform:uppercase}
 .sb-consult{margin:1px 10px;padding:9px 12px;border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .15s}
 .sb-consult:hover{background:rgba(255,255,255,.07)}
 .sb-consult.on{background:rgba(255,255,255,.14);box-shadow:inset 3px 0 0 #F0A6C4}
@@ -82,8 +82,8 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .si.on{background:rgba(255,255,255,.14);box-shadow:inset 3px 0 0 #A89BEB}
 .si-name{color:rgba(255,255,255,.88);font-size:13px;font-weight:500}
 .si.on .si-name{color:#fff;font-weight:700}
-.si-sub{color:rgba(255,255,255,.42);font-size:11px;margin-top:1px}
-.rdot{background:#F0A6C4;color:#fff;font-size:10px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(200,100,150,.35)}
+.si-sub{color:rgba(255,255,255,.42);font-size:12px;margin-top:1px}
+.rdot{background:#F0A6C4;color:#fff;font-size:12px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(200,100,150,.35)}
 .sb-foot{padding:12px 14px 16px;border-top:1px solid rgba(255,255,255,.08);margin-top:auto}
 .sb-foot .btn-sv{border-radius:10px!important;font-weight:700!important;opacity:.92}
 .sb-foot .btn-sv:hover{opacity:1}
@@ -92,8 +92,8 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 /* Main */
 .main{flex:1;overflow-y:auto;background:#FBFAFF;
   background-image:radial-gradient(circle at 96% 4%,rgba(139,127,217,.08) 0%,transparent 36%),radial-gradient(circle at 20% 100%,rgba(240,166,196,.07) 0%,transparent 40%)}
-.empty{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#AAA5C8}
-.empty:before{content:'✎';width:64px;height:64px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#A89BEB;
+.empty{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#6E6C78}
+.empty:before{content:'✎';width:64px;height:64px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#5B50C4;
   background:linear-gradient(140deg,#F2EEFD,#DFD6F8);margin-bottom:8px;box-shadow:0 8px 20px -8px rgba(120,105,205,.35)}
 .empty span{font-size:48px;opacity:.35}
 .empty h2{font-size:16px;font-weight:800;color:#5C5680;letter-spacing:-.3px}
@@ -102,55 +102,55 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .sh{padding:20px 22px}
 .sh-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sh-name{font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px}
-.tag{display:inline-flex;align-items:center;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-right:4px}
-.tg{background:#F2EFFC;color:#6B5FB8}.ts{background:#E2F4EC;color:#3F8A72}
-.pw-row{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#AAA5C8}
+.tag{display:inline-flex;align-items:center;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;margin-right:4px}
+.tg{background:#F2EFFC;color:#6B5FB8}.ts{background:#E2F4EC;color:#23705A}
+.pw-row{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#6E6C78}
 .hbtns{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
-.btn-sm{border:none;border-radius:10px;padding:7px 13px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s}
+.btn-sm{border:none;border-radius:10px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s}
 .bo{background:#fff;color:#6B5FB8;border:1px solid rgba(139,127,217,.25)}.bo:hover{background:#F7F5FE;border-color:#A89BEB}
-.bd{background:#FFF6FA;color:#C85F8A;border:1px solid #F6D3E1}.bd:hover{background:#FDEDF4}
+.bd{background:#FFF6FA;color:#B03468;border:1px solid #F6D3E1}.bd:hover{background:#FDEDF4}
 .sec-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 12px;border-bottom:1px dashed rgba(139,127,217,.18)}
 /* Calendar */
 .cal-wrap{padding:14px 16px 18px}
 .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .cal-month{font-size:14.5px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
-.cal-nav-btn{background:rgba(139,127,217,.08);border:none;border-radius:11px;width:31px;height:31px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:#8B7FD9;font-family:inherit;transition:.25s var(--spring)}
+.cal-nav-btn{background:rgba(139,127,217,.08);border:none;border-radius:11px;width:31px;height:31px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:#5443D6;font-family:inherit;transition:.25s var(--spring)}
 .cal-nav-btn:hover{background:rgba(139,127,217,.17);transform:translateY(-1px)}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cal-dow{text-align:center;font-size:10px;font-weight:700;color:#C4C0DA;padding:3px 0 6px;letter-spacing:.6px}
-.cal-dow:first-child{color:#DE8FAC}.cal-dow:last-child{color:#9B93D8}
+.cal-dow{text-align:center;font-size:12px;font-weight:700;color:#6E6C78;padding:3px 0 6px;letter-spacing:.6px}
+.cal-dow:first-child{color:#B03468}.cal-dow:last-child{color:#5B50C4}
 .cal-day{min-height:64px;border-radius:12px;padding:6px 6px 5px;position:relative;transition:.2s;border:1.5px solid transparent;cursor:pointer;display:flex;flex-direction:column;background:#FBFAFF}
 .cal-day:hover{background:#F2EFFC;border-color:rgba(139,127,217,.22)}
 .cal-day.today{border-color:#A89BEB;background:#F5F2FE}
 .cal-day.other-month{background:transparent;cursor:default}
 .cal-day.other-month:hover{background:transparent;border-color:transparent}
-.cal-day-num{font-size:11px;font-weight:700;line-height:1;align-self:flex-start;color:#7B76A8;font-variant-numeric:tabular-nums}
+.cal-day-num{font-size:12px;font-weight:700;line-height:1;align-self:flex-start;color:#5F5B85;font-variant-numeric:tabular-nums}
 .cal-day.today .cal-day-num{color:#5B4FA8}
-.cal-day.other-month .cal-day-num{color:#E4E1F0}
-.sun .cal-day-num{color:#DE8FAC !important}
-.sat .cal-day-num{color:#9B93D8 !important}
-.cal-day.other-month .cal-day-num{color:#E4E1F0 !important}
+.cal-day.other-month .cal-day-num{color:#8F8D9B}
+.sun .cal-day-num{color:#B03468 !important}
+.sat .cal-day-num{color:#5B50C4 !important}
+.cal-day.other-month .cal-day-num{color:#8F8D9B !important}
 .cal-cell-body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;margin-top:2px}
-.cal-stars{font-size:11px;line-height:1;letter-spacing:-1px}
+.cal-stars{font-size:12px;line-height:1;letter-spacing:-1px}
 .cal-word{font-size:12px;font-weight:700;letter-spacing:-.02em;color:#5C5680}
 .cal-word.abs{color:#A3275F}
-.cal-prog{font-size:9px;color:#AAA5C8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;width:100%;max-width:100%}
-.s5{color:#5B4FA8}.s4{color:#6B5FB8}.s3{color:#8B7FD9}.s2{color:#A89BEB}.s1{color:#AAA5C8}.s0{color:#C85F8A}
+.cal-prog{font-size:12px;color:#6E6C78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;width:100%;max-width:100%}
+.s5,.s4,.s3,.s2,.s1{color:#5B4FA8}.s0{color:#B03468}
 /* Consult view */
 .cv-card{background:#fff;border-radius:20px;box-shadow:var(--sh-card);margin-bottom:14px;overflow:hidden;max-width:980px}
 .cv-stu-head{padding:13px 20px;background:linear-gradient(160deg,#F7F5FE,#F2EFFC);border-bottom:1px dashed rgba(139,127,217,.18);font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
-.cv-stu-sub{font-size:11px;color:#AAA5C8;font-weight:400;margin-left:6px}
+.cv-stu-sub{font-size:12px;color:#6E6C78;font-weight:400;margin-left:6px}
 .ci-item{padding:12px 18px;border-bottom:1px solid #F7F5FE}
 .ci-item.unread{background:#F5F2FE;box-shadow:inset 3px 0 0 #A89BEB}
 .ci-item:last-child{border-bottom:none}
 .ci-meta{display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap}
 .ci-name{font-size:12px;font-weight:600}
-.ci-time{font-size:11px;color:#AAA5C8}
-.ci-new{background:#F0A6C4;color:#fff;font-size:10px;font-weight:800;border-radius:99px;padding:1px 7px}
+.ci-time{font-size:12px;color:#6E6C78}
+.ci-new{background:#C22F6B;color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:1px 7px}
 .ci-body{font-size:13px;color:#5C5680;line-height:1.6;white-space:pre-wrap}
 .ci-acts{display:flex;gap:8px;margin-top:5px}
 .ci-reply{background:linear-gradient(160deg,#EDF9F4,#DFF2EA);border-radius:12px;padding:10px 13px;margin-top:8px;font-size:13px;color:#2F6B58;line-height:1.6;white-space:pre-wrap}
-.ci-reply-head{font-size:11px;font-weight:600;color:#3F8A72;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
+.ci-reply-head{font-size:12px;font-weight:600;color:#23705A;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
 .ci-reply-form{margin-top:8px;display:none}
 .ci-reply-form.open{display:block}
 .ci-reply-form textarea{width:100%;border:1.5px solid #EAE6F5;border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;resize:vertical;min-height:68px;transition:.2s;background:#fff}
@@ -158,11 +158,11 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .ci-reply-form-row{display:flex;gap:7px;margin-top:7px}
 .btn-reply-save{background:var(--bl);color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
 .btn-reply-cancel{background:#F2EFFC;color:#5C5680;border:1px solid rgba(120,105,205,.12);border-radius:8px;padding:7px 12px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit}
-.ub{background:#F0A6C4;color:#fff;font-size:10px;font-weight:800;border-radius:99px;padding:1px 7px;margin-left:5px}
-.etbl{text-align:center;padding:28px;color:#AAA5C8;font-size:13px}
+.ub{background:#C22F6B;color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:1px 7px;margin-left:5px}
+.etbl{text-align:center;padding:28px;color:#6E6C78;font-size:13px}
 .lnk{background:none;border:none;font-size:12px;cursor:pointer;font-family:inherit;padding:2px 0;transition:.15s}
 .le{color:var(--bl)}.le:hover{color:var(--bld)}
-.ld{color:#DE8FAC}.ld:hover{color:#C85F8A}
+.ld{color:#B03468}.ld:hover{color:#86244E}
 /* Modals */
 .ov{position:fixed;inset:0;background:rgba(45,38,80,.5);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
 .ov.open{display:flex}
@@ -171,25 +171,25 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .mb.wide{max-width:520px}
 .mh{padding:20px 22px 14px;border-bottom:1px dashed rgba(139,127,217,.2);display:flex;align-items:center;justify-content:space-between}
 .mh h3{font-size:16px;font-weight:800;letter-spacing:-.3px}
-.mc{background:rgba(139,127,217,.08);border:none;width:30px;height:30px;border-radius:10px;font-size:14px;cursor:pointer;color:#8B7FD9}
+.mc{background:rgba(139,127,217,.08);border:none;width:30px;height:30px;border-radius:10px;font-size:14px;cursor:pointer;color:#5443D6}
 .mbd{padding:16px 20px}
 .fg{margin-bottom:13px}
-.fl{display:block;font-size:11.5px;font-weight:700;color:#7B76A8;margin-bottom:5px;letter-spacing:.2px}
+.fl{display:block;font-size:12px;font-weight:700;color:#5F5B85;margin-bottom:5px;letter-spacing:.2px}
 .fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mf{padding:14px 22px;border-top:1px dashed rgba(139,127,217,.2);display:flex;gap:8px;justify-content:flex-end;align-items:center}
 select.inp{-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:15px;padding-right:30px}
 textarea.inp{resize:vertical;min-height:68px}
-.btn-sv{background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;border:none;border-radius:12px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px -2px rgba(139,127,217,.35);transition:transform .25s var(--spring),box-shadow .25s}
+.btn-sv{background:#5443D6;color:#fff;border:none;border-radius:12px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px -2px rgba(139,127,217,.35);transition:transform .25s var(--spring),box-shadow .25s}
 .btn-sv:hover{transform:translateY(-1px);box-shadow:0 8px 18px -4px rgba(139,127,217,.45)}
-.btn-cn{background:#fff;color:#7B76A8;border:1px solid rgba(139,127,217,.22);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-cn{background:#fff;color:#5F5B85;border:1px solid rgba(139,127,217,.22);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
 .btn-cn:hover{background:#EAE6F5}
-.btn-del-rec{background:#FFF6FA;color:#C85F8A;border:1px solid #F6D3E1;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-right:auto}
+.btn-del-rec{background:#FFF6FA;color:#B03468;border:1px solid #F6D3E1;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-right:auto}
 /* Star rating */
 .star-row{display:flex;gap:5px;flex-wrap:wrap}
-.star-btn{flex:1;min-width:0;padding:9px 2px;border-radius:12px;border:1.5px solid rgba(139,127,217,.18);background:#FBFAFF;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;color:#7B76A8;text-align:center;line-height:1.4}
+.star-btn{flex:1;min-width:0;padding:9px 2px;border-radius:12px;border:1.5px solid rgba(139,127,217,.18);background:#FBFAFF;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;color:#5F5B85;text-align:center;line-height:1.4}
 .star-btn:hover{border-color:#A89BEB;background:#F7F5FE}
-.star-btn.sel{border-color:transparent;background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;box-shadow:0 4px 12px -4px rgba(107,95,184,.45)}
-.star-btn.sel-x{border-color:#EAE6F5;background:#F7F5FE;color:#AAA5C8}
+.star-btn.sel{border-color:transparent;background:#5443D6;color:#fff;box-shadow:0 4px 12px -4px rgba(107,95,184,.45)}
+.star-btn.sel-x{border-color:#EAE6F5;background:#F7F5FE;color:#6E6C78}
 .lightbox{position:fixed;inset:0;background:rgba(30,26,56,.88);z-index:400;display:none;align-items:center;justify-content:center;padding:16px}
 .lightbox.open{display:flex}
 .lightbox img{max-width:100%;max-height:90vh;border-radius:10px;object-fit:contain}
@@ -200,17 +200,17 @@ textarea.inp{resize:vertical;min-height:68px}
 .ps-nav-btn{background:#F2EFFC;border:none;border-radius:7px;width:26px;height:26px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;color:#5C5680}
 .ps-nav-btn:hover{background:#EAE6F5}
 .ps-table{width:100%;border-collapse:collapse;font-size:12px}
-.ps-table th{background:#F4F1FC;padding:11px 14px;text-align:left;font-weight:700;color:#6B5FB8;font-size:11px;letter-spacing:.02em;border-bottom:none;font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-serif}
+.ps-table th{background:#F4F1FC;padding:11px 14px;text-align:left;font-weight:700;color:#6B5FB8;font-size:12px;letter-spacing:.02em;border-bottom:none;font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-serif}
 .ps-table thead th:first-child{border-radius:12px 0 0 12px}.ps-table thead th:last-child{border-radius:0 12px 12px 0}
 .ps-table td{padding:12px 14px;border-bottom:1px solid #F2EFFA;vertical-align:middle;color:#3D3860}
 .ps-table tbody tr{transition:background .15s}.ps-table tbody tr:hover{background:#FBFAFF}
 .ps-table tr:last-child td{border-bottom:none}
 .ps-name{font-weight:600;color:#3D3860;font-size:12px}
-.ps-cls{font-size:10px;color:#AAA5C8;margin-left:4px}
-.ps-badge{display:inline-flex;align-items:center;border-radius:99px;padding:2px 9px;font-size:10px;font-weight:700;white-space:nowrap}
+.ps-cls{font-size:12px;color:#6E6C78;margin-left:4px}
+.ps-badge{display:inline-flex;align-items:center;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
 .ps-done{background:#E2F4EC;color:#357A63}
-.ps-missing{background:#F2EFFC;color:#AAA5C8}
-.ps-empty{text-align:center;padding:32px;color:#AAA5C8;font-size:13px}
+.ps-missing{background:#F2EFFC;color:#6E6C78}
+.ps-empty{text-align:center;padding:32px;color:#6E6C78;font-size:13px}
 .ps-badge.ps-done.clickable{cursor:pointer;transition:.15s}
 .ps-badge.ps-done.clickable:hover{background:#C9EADD;color:#2F6B58}
 #plannerPreviewOv{position:fixed;inset:0;background:rgba(10,20,40,.55);backdrop-filter:blur(4px);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
@@ -218,7 +218,7 @@ textarea.inp{resize:vertical;min-height:68px}
 .planner-preview-box{background:#fff;border-radius:24px;padding:0;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;position:relative;box-shadow:0 24px 60px -12px rgba(45,38,80,.45)}
 .pp-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px dashed rgba(139,127,217,.2)}
 .pp-title{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-serif;font-size:16px;font-weight:700;color:#3D3860}
-.pp-close{background:rgba(139,127,217,.08);border:none;width:30px;height:30px;border-radius:10px;font-size:14px;color:#8B7FD9;cursor:pointer;line-height:1}
+.pp-close{background:rgba(139,127,217,.08);border:none;width:30px;height:30px;border-radius:10px;font-size:14px;color:#5443D6;cursor:pointer;line-height:1}
 .pp-body{padding:18px 22px}
 .pp-img-wrap{margin-bottom:14px}
 .planner-preview-img{width:100%;border-radius:12px;display:block;cursor:zoom-in;box-shadow:0 4px 16px rgba(120,100,200,.12);transition:.2s}
@@ -227,18 +227,18 @@ textarea.inp{resize:vertical;min-height:68px}
 /* OD4P status */
 .od4p-wrap{padding:16px}
 .od4p-dates{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.od4p-date-btn{padding:6px 13px;border-radius:99px;border:1.5px solid rgba(139,127,217,.2);cursor:pointer;font-size:11px;font-weight:700;background:#fff;color:#7B76A8;transition:.2s;font-family:inherit}
-.od4p-date-btn.on{background:linear-gradient(135deg,#A89BEB,#8B7FD9);color:#fff}
+.od4p-date-btn{padding:6px 13px;border-radius:99px;border:1.5px solid rgba(139,127,217,.2);cursor:pointer;font-size:12px;font-weight:700;background:#fff;color:#5F5B85;transition:.2s;font-family:inherit}
+.od4p-date-btn.on{background:#5443D6;color:#fff}
 .od4p-subj-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.od4p-subj-btn{padding:6px 15px;border-radius:99px;border:1.5px solid rgba(139,127,217,.2);cursor:pointer;font-size:12px;font-weight:700;background:#fff;color:#7B76A8;transition:.2s;font-family:inherit}
-.od4p-subj-btn.on{background:linear-gradient(135deg,#A89BEB,#8B7FD9);color:#fff}
+.od4p-subj-btn{padding:6px 15px;border-radius:99px;border:1.5px solid rgba(139,127,217,.2);cursor:pointer;font-size:12px;font-weight:700;background:#fff;color:#5F5B85;transition:.2s;font-family:inherit}
+.od4p-subj-btn.on{background:#5443D6;color:#fff}
 .od4p-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .od4p-stat{background:#fff;border-radius:16px;box-shadow:var(--sh-card);padding:12px 14px}
-.od4p-stat-label{font-size:10px;color:#AAA5C8;margin-bottom:2px}
+.od4p-stat-label{font-size:12px;color:#6E6C78;margin-bottom:2px}
 .od4p-stat-val{font-weight:800;font-size:18px}
 .od4p-row{background:#fff;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(139,127,217,.14);padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .od4p-name{font-weight:700;font-size:13px;color:#3D3860}
-.od4p-time{font-size:10px;color:#AAA5C8}
+.od4p-time{font-size:12px;color:#6E6C78}
 .od4p-ans-badge{width:28px;height:28px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0}
 .od4p-score{font-weight:800;font-size:16px;min-width:36px;text-align:right}
 .od4p-edit-row{width:100%;margin-top:6px;display:none}
@@ -250,67 +250,67 @@ textarea.inp{resize:vertical;min-height:68px}
 .cl-card{background:#fff;border-radius:18px;box-shadow:var(--sh-card);padding:18px;margin-bottom:12px}
 .cl-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cl-card-title{font-size:14px;font-weight:700;color:#3D3860}
-.cl-badge{display:inline-flex;align-items:center;border-radius:99px;padding:2px 10px;font-size:10px;font-weight:700}
+.cl-badge{display:inline-flex;align-items:center;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
 .cl-active{background:#E2F4EC;color:#357A63}
-.cl-closed{background:#F2EFFC;color:#AAA5C8}
-.cl-target{font-size:11px;color:#7B76A8;margin-bottom:8px}
+.cl-closed{background:#F2EFFC;color:#6E6C78}
+.cl-target{font-size:12px;color:#5F5B85;margin-bottom:8px}
 /* 클리닉 신청 슬롯 */
 .cs-box{background:#fff;border-radius:18px;box-shadow:var(--sh-card);padding:18px;margin-bottom:18px}
 .cs-head{font-size:14px;font-weight:700;color:#3D3860;margin-bottom:10px}
-.cs-sub{font-size:11px;font-weight:500;color:#AAA5C8;margin-left:6px}
+.cs-sub{font-size:12px;font-weight:500;color:#6E6C78;margin-left:6px}
 .cs-form{display:grid;grid-template-columns:1.4fr 1fr 1fr .7fr auto;gap:8px;align-items:center}
 .cs-form .inp{margin:0;padding:9px 10px;font-size:13px}
 .cs-form .btn-sv{padding:9px 16px;font-size:13px}
-.cs-hint{font-size:10.5px;color:#AAA5C8;margin:5px 0 10px}
+.cs-hint{font-size:12px;color:#6E6C78;margin:5px 0 10px}
 .cs-row{border-top:1px solid rgba(120,105,205,.10);padding:10px 0}
-.cs-row.past{opacity:.5}
+.cs-row.past{opacity:.72}
 .cs-row-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cs-when{font-size:13px;font-weight:700;color:#3D3860;font-variant-numeric:tabular-nums}
 .cs-cnt{font-size:12px;font-weight:700;color:#6B5FB8;font-variant-numeric:tabular-nums;margin-right:10px}
-.cs-cnt.full{color:#C85F8A}
+.cs-cnt.full{color:#B03468}
 .cs-names{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.cs-name{display:inline-flex;align-items:center;gap:2px;background:#F2EFFC;color:#5C5680;border-radius:99px;padding:3px 5px 3px 10px;font-size:11.5px}
-.cs-name button{border:none;background:none;color:#AAA5C8;cursor:pointer;font-size:11px;padding:0 4px;font-family:inherit}
-.cs-name button:hover{color:#C85F8A}
-.cs-none{font-size:11px;color:#AAA5C8;margin-top:5px}
+.cs-name{display:inline-flex;align-items:center;gap:2px;background:#F2EFFC;color:#5C5680;border-radius:99px;padding:3px 5px 3px 10px;font-size:12px}
+.cs-name button{border:none;background:none;color:#6E6C78;cursor:pointer;font-size:12px;padding:0 4px;font-family:inherit}
+.cs-name button:hover{color:#B03468}
+.cs-none{font-size:12px;color:#6E6C78;margin-top:5px}
 .cl-result-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #F2EFFC}
 .cl-result-name{font-size:12px;font-weight:600;color:#3D3860}
-.cl-result-score{font-size:12px;font-weight:700;color:#8B7FD9}
-.cl-result-wrong{font-size:10px;color:#C85F8A}
+.cl-result-score{font-size:12px;font-weight:700;color:#5443D6}
+.cl-result-wrong{font-size:12px;color:#B03468}
 .cl-form-ans-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
 .cl-form-ans-item{display:flex;flex-direction:column;gap:2px}
-.cl-form-ans-num{font-size:10px;color:#7B76A8;font-weight:600;text-align:center}
+.cl-form-ans-num{font-size:12px;color:#5F5B85;font-weight:600;text-align:center}
 .cl-form-ans-inp{border:1.5px solid #EAE6F5;border-radius:7px;padding:6px 4px;font-size:12px;text-align:center;font-family:inherit;outline:none;width:100%;transition:.15s}
 .cl-form-ans-inp:focus{border-color:#8B7FD9}
-.cl-form-pts-inp{border:1.5px dashed #EAE6F5;border-radius:7px;padding:4px 3px;font-size:11px;text-align:center;font-family:inherit;outline:none;width:100%;margin-top:3px;color:#7B76A8}
+.cl-form-pts-inp{border:1.5px dashed #EAE6F5;border-radius:7px;padding:4px 3px;font-size:12px;text-align:center;font-family:inherit;outline:none;width:100%;margin-top:3px;color:#5F5B85}
 .cl-form-pts-inp:focus{border-color:#F0A6C4;border-style:solid}
 .cl-pts-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#F7F5FE;border:1px solid rgba(139,127,217,.14);border-radius:12px;padding:8px 10px;margin-top:8px}
-.cl-pts-bar-lb{font-size:11px;font-weight:700;color:#8B7FD9;letter-spacing:.3px}
+.cl-pts-bar-lb{font-size:12px;font-weight:700;color:#5443D6;letter-spacing:.3px}
 .cl-pts-bar-inp{width:62px;border:1.5px solid transparent;border-radius:8px;padding:5px 7px;font-size:12px;font-family:inherit;text-align:center;background:#fff;outline:none;color:#3D3860}
 .cl-pts-bar-inp:focus{border-color:#A89BEB}
-.cl-pts-bar-sep{font-size:12px;color:#AAA5C8}
-.cl-pts-btn{border:none;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff}
-.cl-pts-btn.ghost{background:#fff;color:#8B7FD9;border:1px solid rgba(139,127,217,.25)}
-.cl-pts-sum{margin-left:auto;font-size:11.5px;font-weight:700;color:#7B76A8}
-.cl-pts-hint{font-size:11px;color:#AAA5C8;margin-top:5px}
-.sb-class-head{padding:10px 18px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
-.sb-class-hw{background:none;border:none;color:rgba(255,255,255,.45);font-size:10px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:4px;transition:.15s}
+.cl-pts-bar-sep{font-size:12px;color:#6E6C78}
+.cl-pts-btn{border:none;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;background:#5443D6;color:#fff}
+.cl-pts-btn.ghost{background:#fff;color:#5443D6;border:1px solid rgba(139,127,217,.25)}
+.cl-pts-sum{margin-left:auto;font-size:12px;font-weight:700;color:#5F5B85}
+.cl-pts-hint{font-size:12px;color:#6E6C78;margin-top:5px}
+.sb-class-head{padding:10px 18px 4px;font-size:12px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
+.sb-class-hw{background:none;border:none;color:rgba(255,255,255,.45);font-size:12px;cursor:pointer;font-family:inherit;padding:2px 6px;border-radius:4px;transition:.15s}
 .sb-class-hw:hover{background:rgba(255,255,255,.12);color:#fff}
-.sb-class-days{font-size:9.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#9DD9C4;margin-left:6px}
+.sb-class-days{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:#9DD9C4;margin-left:6px}
 .sb-class-days.none{color:rgba(255,255,255,.3)}
 /* 반 수업 요일 */
 .cd-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 10px}
-.cd-day{border:1.5px solid rgba(139,127,217,.22);background:#FBFAFF;color:#7B76A8;border-radius:12px;padding:10px 0;font-size:14px;
+.cd-day{border:1.5px solid rgba(139,127,217,.22);background:#FBFAFF;color:#5F5B85;border-radius:12px;padding:10px 0;font-size:14px;
   font-weight:700;font-family:inherit;cursor:pointer;transition:.25s cubic-bezier(.34,1.56,.64,1)}
 .cd-day:active{transform:scale(.92)}
-.cd-day.on{background:linear-gradient(135deg,#8B7FD9,#A89BEB);border-color:transparent;color:#fff;box-shadow:0 4px 12px -4px rgba(107,95,184,.45)}
-.cd-day.sun{color:#DE8FAC}.cd-day.sun.on{color:#fff}
-.cd-hint{font-size:11.5px;color:#7B76A8;line-height:1.6;background:#F7F5FE;border-radius:12px;padding:10px 12px}
+.cd-day.on{background:#5443D6;border-color:transparent;color:#fff;box-shadow:0 4px 12px -4px rgba(107,95,184,.45)}
+.cd-day.sun{color:#B03468}.cd-day.sun.on{color:#fff}
+.cd-hint{font-size:12px;color:#5F5B85;line-height:1.6;background:#F7F5FE;border-radius:12px;padding:10px 12px}
 .cd-hint b{color:#5B4FA8}
 /* Bulk HW modal */
-.bm-class-chip{display:inline-flex;align-items:center;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;border:1.5px solid rgba(139,127,217,.2);background:#fff;color:#7B76A8;cursor:pointer;transition:.2s;margin:0 4px 6px 0}
+.bm-class-chip{display:inline-flex;align-items:center;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;border:1.5px solid rgba(139,127,217,.2);background:#fff;color:#5F5B85;cursor:pointer;transition:.2s;margin:0 4px 6px 0}
 .bm-class-chip:hover{border-color:#A89BEB;background:#F7F5FE}
-.bm-class-chip.sel{border-color:transparent;background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff}
+.bm-class-chip.sel{border-color:transparent;background:#5443D6;color:#fff}
 .bm-stu-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .bm-stu-tag{background:#F2EFFC;border-radius:99px;padding:3px 10px;font-size:12px;color:#5C5680}
 .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#3D3860;color:#fff;padding:11px 20px;border-radius:99px;font-size:13px;font-weight:600;z-index:500;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;box-shadow:0 10px 26px -8px rgba(45,38,80,.5)}
@@ -325,32 +325,32 @@ textarea.inp{resize:vertical;min-height:68px}
 @keyframes aicUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 .aic-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .aic-t{font-size:16px;font-weight:800;color:#3D3860;letter-spacing:-.3px}
-.aic-x{border:none;background:none;font-size:19px;color:#C4C0DA;cursor:pointer;padding:2px 6px}
-.aic-sub{font-size:11.5px;color:#AAA5C8;margin-bottom:14px}
-.aic-lb{font-size:11px;font-weight:700;color:#8B7FD9;letter-spacing:.3px;margin:14px 0 7px}
+.aic-x{border:none;background:none;font-size:19px;color:#6E6C78;cursor:pointer;padding:2px 6px}
+.aic-sub{font-size:12px;color:#6E6C78;margin-bottom:14px}
+.aic-lb{font-size:12px;font-weight:700;color:#5443D6;letter-spacing:.3px;margin:14px 0 7px}
 .aic-chips{display:flex;flex-wrap:wrap;gap:6px}
-.aic-chip{border:1px solid rgba(139,127,217,.22);background:#fff;color:#7B76A8;border-radius:99px;
+.aic-chip{border:1px solid rgba(139,127,217,.22);background:#fff;color:#5F5B85;border-radius:99px;
   padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer;transition:.18s}
 .aic-chip:hover{border-color:#A89BEB}
-.aic-chip.on{background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;border-color:transparent}
+.aic-chip.on{background:#5443D6;color:#fff;border-color:transparent}
 .aic-ta{width:100%;border:1.5px solid rgba(139,127,217,.2);border-radius:13px;padding:11px 13px;
   font-size:13px;font-family:inherit;resize:vertical;min-height:62px;outline:none;color:#3D3860;
   box-sizing:border-box;background:#FBFAFE}
 .aic-ta:focus{border-color:#A89BEB}
 .aic-go{width:100%;margin-top:14px;border:none;border-radius:15px;padding:14px;
-  background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;font-size:14px;font-weight:700;
+  background:#5443D6;color:#fff;font-size:14px;font-weight:700;
   font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(139,127,217,.26)}
-.aic-go:disabled{background:#EFECF9;color:#B9B4D2;cursor:not-allowed;box-shadow:none}
+.aic-go:disabled{background:#EFECF9;color:#6E6C78;cursor:not-allowed;box-shadow:none}
 .aic-res{margin-top:15px}
 .aic-card{position:relative;background:#FBFAFE;border:1px solid rgba(139,127,217,.14);
   border-radius:15px;padding:13px 15px;margin-bottom:9px;font-size:13.5px;color:#3D3860;
   line-height:1.72;cursor:pointer;transition:.2s}
 .aic-card:hover{border-color:#A89BEB;transform:translateY(-1px);
   box-shadow:0 6px 16px rgba(120,105,205,.13)}
-.aic-card:after{content:'눌러서 넣기';position:absolute;right:13px;bottom:8px;font-size:10px;color:#C4C0DA}
+.aic-card:after{content:'눌러서 넣기';position:absolute;right:13px;bottom:8px;font-size:12px;color:#6E6C78}
 .aic-err{font-size:12.5px;color:#B4527C;background:#FDF2F7;border-radius:12px;padding:11px 13px;margin-top:13px}
-.btn-aic{border:1px solid rgba(139,127,217,.25);background:#fff;color:#8B7FD9;border-radius:9px;
-  padding:5px 11px;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;margin-left:6px}
+.btn-aic{border:1px solid rgba(139,127,217,.25);background:#fff;color:#5443D6;border-radius:9px;
+  padding:5px 11px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;margin-left:6px}
 .btn-aic:hover{background:#F7F5FE}
 </style>
 <link rel="stylesheet" href="sm-ui-admin.css">
@@ -378,20 +378,6 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="sb-consult" id="sbPlanner" onclick="showPlannerStatus()">
         <span class="sb-consult-label">플래너 현황</span>
       </div>
-      <!-- OD4P는 쓰지 않아 메뉴만 숨김 (데이터·기능은 그대로) -->
-      <div class="sb-consult" id="sbOd4p" onclick="showOd4pStatus()" style="display:none">
-        <span class="sb-consult-label">OD4P 현황/수정</span>
-      </div>
-      <div class="sb-consult" id="sbHwMgr" onclick="showHwMgr()">
-        <span class="sb-consult-label">숙제 채점 관리</span>
-      </div>
-      <div class="sb-consult" id="sbClinic" onclick="showClinicMgr()">
-        <span class="sb-consult-label">클리닉 관리</span>
-      </div>
-      <div class="sb-consult" id="sbAns" onclick="showAnsMgr()">
-        <span class="sb-consult-label">빠른답안·해설지</span>
-      </div>
-      <div class="sb-section">상담</div>
       <div class="sb-consult" id="sbConsult" onclick="showConsultView()">
         <span class="sb-consult-label">상담 요청 전체</span>
         <span class="rdot" id="totalUnread" style="display:none"></span>
@@ -404,15 +390,33 @@ textarea.inp{resize:vertical;min-height:68px}
         <span class="sb-consult-label">93일 입력 없는 반</span>
         <span class="rdot" id="idleClsCnt"></span>
       </div>
-      <div class="sb-div"></div>
-      <div class="sb-section">교재</div>
+      <!-- OD4P는 쓰지 않아 메뉴만 숨김 (데이터·기능은 그대로) -->
+      <div class="sb-consult" id="sbOd4p" onclick="showOd4pStatus()" style="display:none">
+        <span class="sb-consult-label">OD4P 현황/수정</span>
+      </div>
+      <div class="sb-section">채점</div>
+      <div class="sb-consult" id="sbHwMgr" onclick="showHwMgr()">
+        <span class="sb-consult-label">숙제 채점 관리</span>
+      </div>
+      <div class="sb-section">수업</div>
+      <div class="sb-consult" id="sbClinic" onclick="showClinicMgr()">
+        <span class="sb-consult-label">클리닉 관리</span>
+      </div>
+      <div class="sb-consult" id="sbAns" onclick="showAnsMgr()">
+        <span class="sb-consult-label">빠른답안·해설지</span>
+      </div>
       <div class="sb-consult" id="sbTextbook" onclick="showTextbookMgr()">
         <span class="sb-consult-label">교재 관리</span>
       </div>
       <div class="sb-section">학생</div>
       <div id="sList"></div>
-      <div class="sb-foot" style="display:flex;flex-direction:column;gap:6px"><button class="btn-sv" style="font-size:11px;padding:7px;background:#A89BEB;box-shadow:none" onclick="openDateMover()" title="날짜 일괄 이동">날짜 이동</button>
-<button class="btn-sv" style="font-size:11px;padding:7px;background:#E8A87C;box-shadow:none" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button><button class="btn-out" onclick="logout()">로그아웃</button><button class="btn-sv" style="font-size:11px;padding:7px;background:#6DBFA3;box-shadow:none" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button></div>
+      <div class="sb-foot">
+        <div class="sb-section">가끔 쓰는 도구</div>
+        <button class="btn-sv" onclick="openDateMover()" title="날짜 일괄 이동">날짜 이동</button>
+        <button class="btn-sv" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button>
+        <button class="btn-sv" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button>
+        <button class="btn-out" onclick="logout()">로그아웃</button>
+      </div>
     </aside>
     <div class="main">
       <div class="empty" id="empty" style="height:100%">
@@ -428,7 +432,7 @@ textarea.inp{resize:vertical;min-height:68px}
                   <span class="tag tg" id="dGrade"></span>
                   <span class="tag ts" id="dSubj"></span>
                 </div>
-                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span><span style="color:#E4E1F0">|</span><button class="lnk le" onclick="resetPw('student')">학생 비밀번호 재설정</button><span style="color:#E4E1F0">|</span><button class="lnk le" onclick="resetPw('parent')">학부모 비밀번호 재설정</button></div>
+                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span><span style="color:#8F8D9B">|</span><button class="lnk le" onclick="resetPw('student')">학생 비밀번호 재설정</button><span style="color:#8F8D9B">|</span><button class="lnk le" onclick="resetPw('parent')">학부모 비밀번호 재설정</button></div>
               </div>
               <div class="hbtns">
                 <button class="btn-sm bo" onclick="openSM(true)">수정</button>
@@ -439,7 +443,7 @@ textarea.inp{resize:vertical;min-height:68px}
         </div>
         <div class="card" id="dConsultCard">
           <div class="sec-head">
-            <span style="font-size:13px;font-weight:700">상담 요청 <span id="dConsultCnt" style="font-weight:500;color:#AAA5C8;margin-left:4px"></span></span>
+            <span style="font-size:13px;font-weight:700">상담 요청 <span id="dConsultCnt" style="font-weight:500;color:#6E6C78;margin-left:4px"></span></span>
           </div>
           <div id="dConsult"></div>
         </div>
@@ -479,9 +483,9 @@ textarea.inp{resize:vertical;min-height:68px}
               <label class="fl">답안지 PDF (선택)</label>
               <div style="display:flex;align-items:center;gap:10px">
                 <input type="file" id="hwPdfFile" accept=".pdf" style="flex:1;font-size:13px" onchange="onHwPdfSelect(event)">
-                <span id="hwPdfStatus" style="font-size:11px;color:#7B76A8"></span>
+                <span id="hwPdfStatus" style="font-size:12px;color:#5F5B85"></span>
               </div>
-              <div style="font-size:11px;color:#AAA5C8;margin-top:3px">업로드 후 3일이 지나면 자동 삭제됩니다 (최대 5MB)</div>
+              <div style="font-size:12px;color:#6E6C78;margin-top:3px">업로드 후 3일이 지나면 자동 삭제됩니다 (최대 5MB)</div>
             </div>
             <div class="fg">
               <label class="fl">대상</label>
@@ -506,20 +510,20 @@ textarea.inp{resize:vertical;min-height:68px}
           <button class="btn-sv" onclick="openClinicForm()">+ 클리닉 추가</button>
         </div>
         <div class="cs-box">
-          <div class="cs-head">신청 슬롯<span class="cs-sub">학생이 플래너 탭에서 골라 신청합니다</span></div>
+          <div class="cs-head">신청 시간<span class="cs-sub">학생이 '학습 현황' 탭에서 골라 신청해요</span></div>
           <div class="cs-form">
-            <input class="inp" id="csDate" type="date">
-            <input class="inp" id="csStart" type="time" step="300">
-            <input class="inp" id="csEnd" type="time" step="300">
-            <input class="inp" id="csCap" type="number" min="1" max="99" placeholder="정원">
+            <label>날짜<input class="inp" id="csDate" type="date"></label>
+            <label>시작<input class="inp" id="csStart" type="time" step="300"></label>
+            <label>끝<input class="inp" id="csEnd" type="time" step="300"></label>
+            <label>정원<input class="inp" id="csCap" type="number" min="1" max="99" placeholder="명"></label>
             <button class="btn-sv" onclick="addClinicSlot()">열기</button>
           </div>
-          <div class="cs-hint">날짜 · 시작 · 끝 · 정원</div>
-          <div id="csList"><p class="etbl">열린 슬롯이 없습니다</p></div>
+          <div id="csList"><p class="etbl">열어 둔 신청 시간이 없어요</p></div>
         </div>
 
 
-        <div id="clinicList"><p class="etbl">등록된 클리닉이 없습니다</p></div>
+        <div class="cs-title2">클리닉 기록</div>
+        <div id="clinicList"><p class="etbl">아직 클리닉 기록이 없어요</p></div>
       </div>
       <div id="ansMgr" style="display:none;padding:22px"></div>
         <!-- ── TEXTBOOK MGR ── -->
@@ -527,7 +531,7 @@ textarea.inp{resize:vertical;min-height:68px}
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
             <div style="font-size:16px;font-weight:700;color:#3D3860">교재 관리</div>
             <button class="btn-sv" onclick="openTbCreate()" style="font-size:12px;padding:7px 12px">+ 교재 등록</button>
-            <button onclick="cleanOrphanTbQuestions()" id="cleanOrphanBtn" style="font-size:12px;padding:7px 12px;border:1px solid rgba(139,127,217,.25);border-radius:9px;background:#fff;color:#8B7FD9;cursor:pointer;font-family:inherit;font-weight:600;margin-left:6px">삭제된 학생 체크 정리</button>
+            <button onclick="cleanOrphanTbQuestions()" id="cleanOrphanBtn" style="font-size:12px;padding:7px 12px;border:1px solid rgba(139,127,217,.25);border-radius:9px;background:#fff;color:#5443D6;cursor:pointer;font-family:inherit;font-weight:600;margin-left:6px">삭제된 학생 체크 정리</button>
           </div>
 
           <!-- 교재 목록 -->
@@ -540,10 +544,10 @@ textarea.inp{resize:vertical;min-height:68px}
                 <span id="freeQCollapseIcon" style="font-size:13px;color:#6A6688;transition:.15s;display:inline-block;transform:rotate(0deg)">▶</span>
                 <div>
                   <div style="font-size:14px;font-weight:600">기타 질문</div>
-                  <div id="freeQAdminSub" style="font-size:11px;color:#A8A4C0">-</div>
+                  <div id="freeQAdminSub" style="font-size:12px;color:#6E6C78">-</div>
                 </div>
               </div>
-              <div><span id="freeQAdminStatus" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px"></span></div>
+              <div><span id="freeQAdminStatus" style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px"></span></div>
             </div>
             <div id="freeQAdminList" style="display:none;margin-top:12px"></div>
           </div>
@@ -564,20 +568,20 @@ textarea.inp{resize:vertical;min-height:68px}
             </div>
             <div style="display:flex;gap:0;margin-bottom:12px;border-radius:10px;overflow:hidden;border:1.5px solid rgba(120,100,200,.2)">
               <button id="tbTabManual" onclick="switchTbTab('manual')" style="flex:1;padding:8px;border:none;background:#8B7FD9;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">직접 입력</button>
-              <button id="tbTabJson" onclick="switchTbTab('json')" style="flex:1;padding:8px;border:none;background:#FBFAFF;color:#8B7FD9;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">JSON 등록</button>
+              <button id="tbTabJson" onclick="switchTbTab('json')" style="flex:1;padding:8px;border:none;background:#FBFAFF;color:#5443D6;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">JSON 등록</button>
             </div>
             <div id="tbPanelManual">
-              <div style="font-size:11px;color:#A8A4C0;margin-bottom:4px">쉼표로 구분 또는 범위 (예: 1-50 또는 1,2,3,4a,4b · 001-676이면 001번부터 세 자리로)</div>
+              <div style="font-size:12px;color:#6E6C78;margin-bottom:4px">쉼표로 구분 또는 범위 (예: 1-50 또는 1,2,3,4a,4b · 001-676이면 001번부터 세 자리로)</div>
               <textarea class="inp" id="tbProblemsInp" rows="3" placeholder="1-50 또는 1,2,3,4a,4b,5" style="width:100%;resize:vertical"></textarea>
             </div>
             <div id="tbPanelJson" style="display:none">
-              <div style="font-size:11px;color:#A8A4C0;margin-bottom:6px">mic_problems.json 파일 내용을 붙여넣으세요</div>
-              <textarea class="inp" id="tbJsonInp" rows="6" placeholder='{"title":"...","chapters":[...]}' style="width:100%;resize:vertical;font-size:11px;font-family:monospace"></textarea>
-              <div id="tbJsonPreview" style="font-size:11px;color:#56A08A;margin-top:6px"></div>
+              <div style="font-size:12px;color:#6E6C78;margin-bottom:6px">mic_problems.json 파일 내용을 붙여넣으세요</div>
+              <textarea class="inp" id="tbJsonInp" rows="6" placeholder='{"title":"...","chapters":[...]}' style="width:100%;resize:vertical;font-size:12px;font-family:monospace"></textarea>
+              <div id="tbJsonPreview" style="font-size:12px;color:#23705A;margin-top:6px"></div>
             </div>
             <div style="display:flex;gap:8px;margin-top:14px">
-              <button onclick="closeTbModal()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
-              <button onclick="saveTb()" style="flex:2;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#8B7FD9,#A89BEB);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">저장</button>
+              <button onclick="closeTbModal()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
+              <button onclick="saveTb()" style="flex:2;padding:10px;border:none;border-radius:10px;background:#5443D6;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">저장</button>
             </div>
           </div>
         </div>
@@ -588,17 +592,17 @@ textarea.inp{resize:vertical;min-height:68px}
             <div style="font-size:15px;font-weight:700;margin-bottom:4px">영상 링크 한꺼번에 넣기</div>
             <div id="vbTbName" style="font-size:12px;color:#6A6688;margin-bottom:10px"></div>
             <input type="hidden" id="vbTbId">
-            <div style="font-size:11px;color:#A8A4C0;line-height:1.6;margin-bottom:6px">한 줄에 영상 하나. 문제 번호와 유튜브 주소가 있으면 됩니다.<br>예) 001 https://youtu.be/xxxx<br>예) 2027 [윈터][대수] 빅뱅 002번 https://www.youtube.com/watch?v=xxxx<br>이미 영상이 있는 문제는 새 주소로 바뀝니다.</div>
+            <div style="font-size:12px;color:#6E6C78;line-height:1.6;margin-bottom:6px">한 줄에 영상 하나. 문제 번호와 유튜브 주소가 있으면 됩니다.<br>예) 001 https://youtu.be/xxxx<br>예) 2027 [윈터][대수] 빅뱅 002번 https://www.youtube.com/watch?v=xxxx<br>이미 영상이 있는 문제는 새 주소로 바뀝니다.</div>
             <textarea class="inp" id="vbInp" rows="9" oninput="previewVideoBulk()" placeholder="001 https://youtu.be/..." style="width:100%;resize:vertical;font-size:12px;font-family:monospace"></textarea>
             <div id="vbPreview" style="font-size:12px;color:#6A6688;margin-top:8px;line-height:1.6"></div>
             <div style="margin-top:12px">
               <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">학생에게 공개하는 시각 (선택)</label>
               <input class="inp" type="datetime-local" id="vbOpenInp" style="width:100%">
-              <div style="font-size:11px;color:#A8A4C0;margin-top:4px">비워 두면 이미 정해 둔 공개 시각을 따르고, 없으면 바로 공개됩니다.</div>
+              <div style="font-size:12px;color:#6E6C78;margin-top:4px">비워 두면 이미 정해 둔 공개 시각을 따르고, 없으면 바로 공개됩니다.</div>
             </div>
             <div style="display:flex;gap:8px;margin-top:14px">
-              <button onclick="closeVideoBulk()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
-              <button id="vbSaveBtn" onclick="saveVideoBulk()" disabled style="flex:2;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#E8795A,#F5A882);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">연결하기</button>
+              <button onclick="closeVideoBulk()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
+              <button id="vbSaveBtn" onclick="saveVideoBulk()" disabled style="flex:2;padding:10px;border:none;border-radius:10px;background:#B1472A;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">연결하기</button>
             </div>
           </div>
         </div>
@@ -609,21 +613,21 @@ textarea.inp{resize:vertical;min-height:68px}
             <div style="font-size:15px;font-weight:700;margin-bottom:4px">영상 공개 시각</div>
             <div id="oaTbName" style="font-size:12px;color:#6A6688;margin-bottom:10px"></div>
             <input type="hidden" id="oaTbId">
-            <div style="font-size:11px;color:#A8A4C0;line-height:1.6;margin-bottom:10px">정한 시각 전까지 학생 화면에서 영상이 잠깁니다. 영상이 아직 없는 문제도 미리 정해 둘 수 있습니다.</div>
+            <div style="font-size:12px;color:#6E6C78;line-height:1.6;margin-bottom:10px">정한 시각 전까지 학생 화면에서 영상이 잠깁니다. 영상이 아직 없는 문제도 미리 정해 둘 수 있습니다.</div>
             <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">단원 (고르면 번호 범위가 채워집니다)</label>
             <select class="inp" id="oaSec" onchange="oaPickSec()" style="width:100%;margin-bottom:10px"></select>
             <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">문제 번호 범위</label>
             <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
               <input class="inp" id="oaFrom" placeholder="001" oninput="oaPreview()" style="flex:1">
-              <span style="color:#A8A4C0">~</span>
+              <span style="color:#6E6C78">~</span>
               <input class="inp" id="oaTo" placeholder="048" oninput="oaPreview()" style="flex:1">
             </div>
             <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">공개 시각</label>
             <input class="inp" type="datetime-local" id="oaAt" oninput="oaPreview()" style="width:100%">
             <div id="oaPreview" style="font-size:12px;color:#6A6688;margin-top:8px;line-height:1.6"></div>
             <div style="display:flex;gap:8px;margin-top:14px">
-              <button onclick="closeOpenAt()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">닫기</button>
-              <button onclick="saveOpenAt(true)" style="flex:1;padding:10px;border:none;border-radius:10px;background:#fff;border:1.5px solid #E5E0F5;color:#C85F8A;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">바로 공개로</button>
+              <button onclick="closeOpenAt()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">닫기</button>
+              <button onclick="saveOpenAt(true)" style="flex:1;padding:10px;border:none;border-radius:10px;background:#fff;border:1.5px solid #E5E0F5;color:#B03468;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">바로 공개로</button>
               <button onclick="saveOpenAt(false)" style="flex:1.4;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#8B7FD9,#A99BF0);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">시각 정하기</button>
             </div>
           </div>
@@ -650,12 +654,12 @@ textarea.inp{resize:vertical;min-height:68px}
               <label style="font-size:12px;color:#6A6688;display:block;margin-bottom:4px">학생에게 공개하는 시각 (비워 두면 바로 공개)</label>
               <div style="display:flex;gap:6px">
                 <input class="inp" type="datetime-local" id="ytOpenInp" style="flex:1">
-                <button onclick="document.getElementById('ytOpenInp').value=''" style="padding:0 10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:12px;cursor:pointer;font-family:inherit">지우기</button>
+                <button onclick="document.getElementById('ytOpenInp').value=''" style="padding:0 10px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:12px;cursor:pointer;font-family:inherit">지우기</button>
               </div>
             </div>
             <div style="display:flex;gap:8px">
-              <button onclick="closeYtModal()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
-              <button onclick="saveYtLink()" style="flex:2;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#E8795A,#F5A882);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">저장</button>
+              <button onclick="closeYtModal()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
+              <button onclick="saveYtLink()" style="flex:2;padding:10px;border:none;border-radius:10px;background:#B1472A;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">저장</button>
             </div>
           </div>
         </div>
@@ -669,9 +673,9 @@ textarea.inp{resize:vertical;min-height:68px}
               <label class="fl">해설 PDF (선택)</label>
               <div style="display:flex;align-items:center;gap:10px">
                 <input type="file" id="clPdfFile" accept=".pdf" style="flex:1;font-size:13px" onchange="onClPdfSelect(event)">
-                <span id="clPdfStatus" style="font-size:11px;color:#7B76A8"></span>
+                <span id="clPdfStatus" style="font-size:12px;color:#5F5B85"></span>
               </div>
-              <div style="font-size:11px;color:#AAA5C8;margin-top:3px">업로드 후 3일이 지나면 자동 삭제됩니다 (최대 5MB)</div>
+              <div style="font-size:12px;color:#6E6C78;margin-top:3px">업로드 후 3일이 지나면 자동 삭제됩니다 (최대 5MB)</div>
             </div>
             <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="clDate" type="date"></div>
             <div class="fg">
@@ -755,12 +759,12 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="fg">
         <label class="fl">학부모 비밀번호</label>
         <input class="inp" id="smParentPw" type="text" placeholder="학부모가 사용할 비밀번호">
-        <div style="font-size:11px;color:#AAA5C8;margin-top:3px">비워두면 기존 비밀번호 유지</div>
+        <div style="font-size:12px;color:#6E6C78;margin-top:3px">비워두면 기존 비밀번호 유지</div>
       </div>
       <div class="fg">
         <label class="fl">학생 비밀번호</label>
         <input class="inp" id="smStudentPw" type="text" placeholder="학생이 학생 페이지에서 사용할 비밀번호">
-        <div style="font-size:11px;color:#AAA5C8;margin-top:3px">비워두면 기존 비밀번호 유지</div>
+        <div style="font-size:12px;color:#6E6C78;margin-top:3px">비워두면 기존 비밀번호 유지</div>
       </div>
     </div>
     <div class="mf"><button class="btn-cn" onclick="closeSM()">취소</button><button class="btn-sv" onclick="saveStudent()">저장</button></div>
@@ -816,12 +820,12 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="fg">
         <label class="fl">숙제완성도</label>
         <div class="star-row">
-          <button type="button" class="star-btn" id="ev5" onclick="setEval(5)">★★★★★<br><span style="font-size:10px;font-weight:700">A</span></button>
-          <button type="button" class="star-btn" id="ev4" onclick="setEval(4)">★★★★<br><span style="font-size:10px;font-weight:700">B</span></button>
-          <button type="button" class="star-btn" id="ev3" onclick="setEval(3)">★★★<br><span style="font-size:10px;font-weight:700">C</span></button>
-          <button type="button" class="star-btn" id="ev2" onclick="setEval(2)">★★<br><span style="font-size:10px;font-weight:700">D</span></button>
-          <button type="button" class="star-btn" id="ev1" onclick="setEval(1)">★<br><span style="font-size:10px;font-weight:700">E</span></button>
-          <button type="button" class="star-btn" id="ev0" onclick="setEval(0)">✕<br><span style="font-size:10px;font-weight:700">F(안함)</span></button>
+          <button type="button" class="star-btn" id="ev5" onclick="setEval(5)">★★★★★<br><span style="font-size:12px;font-weight:700">A</span></button>
+          <button type="button" class="star-btn" id="ev4" onclick="setEval(4)">★★★★<br><span style="font-size:12px;font-weight:700">B</span></button>
+          <button type="button" class="star-btn" id="ev3" onclick="setEval(3)">★★★<br><span style="font-size:12px;font-weight:700">C</span></button>
+          <button type="button" class="star-btn" id="ev2" onclick="setEval(2)">★★<br><span style="font-size:12px;font-weight:700">D</span></button>
+          <button type="button" class="star-btn" id="ev1" onclick="setEval(1)">★<br><span style="font-size:12px;font-weight:700">E</span></button>
+          <button type="button" class="star-btn" id="ev0" onclick="setEval(0)">✕<br><span style="font-size:12px;font-weight:700">F(안함)</span></button>
         </div>
         <input type="hidden" id="rmEval" value="3">
       </div>
@@ -834,12 +838,12 @@ textarea.inp{resize:vertical;min-height:68px}
           <input type="checkbox" id="rmLate" style="width:17px;height:17px;accent-color:#f97316;cursor:pointer">
           <span>⏰ 지각</span>
         </label>
-        <span style="font-size:12px;color:#AAA5C8;margin-left:6px">달력에 ⏰으로 표시됩니다</span>
+        <span style="font-size:12px;color:#6E6C78;margin-left:6px">달력에 ⏰으로 표시됩니다</span>
       </div>
       <div class="fg"><label class="fl">지난 시간 숙제 범위</label><input class="inp" id="rmPrevHw" type="text" placeholder="자동 입력 (수정 가능)"></div>
+      <div class="fg"><label class="fl">오늘 숙제</label><input class="inp" id="rmHwC" type="text" placeholder="예: 교재 p.130~145 연습문제 전체"></div>
       <div class="fg"><label class="fl">숙제 코멘트<button type="button" class="btn-aic" onclick="openAic('rmComment','homework')">✨ AI 초안</button></label><textarea class="inp" id="rmComment" placeholder="숙제 관련 코멘트를 적어주세요"></textarea></div>
       <div class="fg"><label class="fl">특이사항</label><textarea class="inp" id="rmSpecial" placeholder="특이사항을 적어주세요"></textarea></div>
-      <div class="fg"><label class="fl">오늘 숙제</label><input class="inp" id="rmHwC" type="text" placeholder="예: 교재 p.130~145 연습문제 전체"></div>
       <div class="fg"><label class="fl">클리닉 내용<button type="button" class="btn-aic" onclick="openAic('rmCli','clinic')">✨ AI 초안</button></label><textarea class="inp" id="rmCli" placeholder="클리닉 시간에 다룬 내용"></textarea></div>
       <div class="fg"><label class="fl">학부모 전달 메모<button type="button" class="btn-aic" onclick="openAic('rmNote','parent')">✨ AI 초안</button></label><textarea class="inp" id="rmNote" placeholder="학부모에게 전달할 사항"></textarea></div>
     </div>
@@ -981,7 +985,7 @@ function loadTextbookData(){
 function renderTbList(){
   var el=document.getElementById('tbList');
   var arr=Object.entries(tbSets).sort(([,a],[,b])=>(b.createdAt||0)-(a.createdAt||0));
-  if(!arr.length){el.innerHTML='<div style="color:#A8A4C0;font-size:13px;padding:8px">등록된 교재가 없습니다</div>';return;}
+  if(!arr.length){el.innerHTML='<div style="color:#6E6C78;font-size:13px;padding:8px">등록된 교재가 없습니다</div>';return;}
   el.innerHTML=arr.map(([tid,tb])=>{
     var probNums=Object.keys(tb.problems||{});
     var pcnt=probNums.length;
@@ -1001,9 +1005,9 @@ function renderTbList(){
     });
     // 교재 상태 색상: 미해결 질문 있으면 빨강, 질문 있고 모두 영상등록 완료면 초록
     var statusColor, statusText, statusBg;
-    if(totalQProb===0){ statusColor='#A8A4C0'; statusText='질문 없음'; statusBg='rgba(168,164,192,.1)'; }
-    else if(pendingCnt>0){ statusColor='#C85F8A'; statusText='질문 '+pendingCnt+'개 대기'; statusBg='rgba(239,68,68,.1)'; }
-    else { statusColor='#56A08A'; statusText='모두 완료'; statusBg='rgba(86,160,138,.12)'; }
+    if(totalQProb===0){ statusColor='#6E6C78'; statusText='질문 없음'; statusBg='rgba(168,164,192,.1)'; }
+    else if(pendingCnt>0){ statusColor='#B03468'; statusText='질문 '+pendingCnt+'개 대기'; statusBg='rgba(239,68,68,.1)'; }
+    else { statusColor='#23705A'; statusText='모두 완료'; statusBg='rgba(86,160,138,.12)'; }
     var collapsed=_tbCollapsed[tid]!==false; // 기본 접힘
     return `<div style="background:#FBFAFF;border-radius:14px;padding:14px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="toggleTbCollapse('${tid}')">
@@ -1011,21 +1015,21 @@ function renderTbList(){
           <span style="font-size:13px;color:#6A6688;transition:.15s;display:inline-block;transform:rotate(${collapsed?'0':'90'}deg)">▶</span>
           <div>
             <div style="font-size:14px;font-weight:600">${tb.title}</div>
-            <div style="font-size:11px;color:#A8A4C0">${pcnt}문제 · 영상 ${ytcnt}개${lockcnt?' (공개 예정 '+lockcnt+'개)':''}</div>
+            <div style="font-size:12px;color:#6E6C78">${pcnt}문제 · 영상 ${ytcnt}개${lockcnt?' (공개 예정 '+lockcnt+'개)':''}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
-          <span style="font-size:11px;font-weight:700;color:${statusColor};background:${statusBg};padding:3px 9px;border-radius:20px">${statusText}</span>
+          <span style="font-size:12px;font-weight:700;color:${statusColor};background:${statusBg};padding:3px 9px;border-radius:20px">${statusText}</span>
         </div>
       </div>
       <div style="display:${collapsed?'none':'block'};margin-top:12px">
         <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
-          <button onclick="event.stopPropagation();openOpenAt('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#8B7FD9;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">영상 공개 시각</button>
-          <button onclick="event.stopPropagation();openVideoBulk('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#E8795A;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">영상 링크 한꺼번에</button>
-          <button onclick="event.stopPropagation();openTbEdit('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#6A6688;font-size:11px;cursor:pointer;font-family:inherit">교재 수정</button>
-          <button onclick="event.stopPropagation();deleteTb('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#C85F8A;font-size:11px;cursor:pointer;font-family:inherit">삭제</button>
+          <button onclick="event.stopPropagation();openOpenAt('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#5443D6;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">영상 공개 시각</button>
+          <button onclick="event.stopPropagation();openVideoBulk('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#B1472A;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">영상 링크 한꺼번에</button>
+          <button onclick="event.stopPropagation();openTbEdit('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#6A6688;font-size:12px;cursor:pointer;font-family:inherit">교재 수정</button>
+          <button onclick="event.stopPropagation();deleteTb('${tid}')" style="padding:5px 10px;border:none;border-radius:8px;background:#fff;color:#B03468;font-size:12px;cursor:pointer;font-family:inherit">삭제</button>
         </div>
-        <div style="font-size:11px;color:#6A6688;margin-bottom:8px"><span style="color:#C85F8A;font-weight:700">●</span> 미해결 질문 · <span style="color:#56A08A;font-weight:700">●</span> 영상등록 완료 · 점선 = 공개 예정 · 클릭하면 상세</div>
+        <div style="font-size:12px;color:#6A6688;margin-bottom:8px"><span style="color:#B03468;font-weight:700">●</span> 미해결 질문 · <span style="color:#23705A;font-weight:700">●</span> 영상등록 완료 · 점선 = 공개 예정 · 클릭하면 상세</div>
         ${tbProbGridHtml(tid,tb,qByProb)}
       </div>
     </div>`;
@@ -1054,23 +1058,23 @@ function tbProbGridHtml(tid,tb,qByProb){
       curGrp=grp; open=true;
       if(grp){
         var pg='';   // 교재 쪽수는 표시하지 않는다 (문제 번호만)
-        html+='<div style="font-size:11px;font-weight:700;color:#8B7FD9;margin:10px 0 5px">'+grp+pg+'</div>';
+        html+='<div style="font-size:12px;font-weight:700;color:#5443D6;margin:10px 0 5px">'+grp+pg+'</div>';
       }
       html+='<div style="display:flex;flex-wrap:wrap;gap:5px">';
     }
     var hasYt=!!p.youtubeUrl;
     var qCnt=((qByProb||{})[key]||[]).length;
     var bc,bg,fc;
-    if(qCnt>0&&!hasYt){ bc='#C85F8A'; bg='rgba(239,68,68,.1)'; fc='#C85F8A'; }
-    else if(qCnt>0&&hasYt){ bc='#56A08A'; bg='rgba(86,160,138,.12)'; fc='#56A08A'; }
-    else if(hasYt){ bc='#E8795A'; bg='rgba(232,121,90,.1)'; fc='#E8795A'; }
+    if(qCnt>0&&!hasYt){ bc='#B03468'; bg='rgba(239,68,68,.1)'; fc='#B03468'; }
+    else if(qCnt>0&&hasYt){ bc='#23705A'; bg='rgba(86,160,138,.12)'; fc='#23705A'; }
+    else if(hasYt){ bc='#B1472A'; bg='rgba(232,121,90,.1)'; fc='#B1472A'; }
     else { bc='rgba(120,100,200,.2)'; bg='#fff'; fc='#6A6688'; }
     var label=(p.num!=null&&p.num!=='')?p.num:key;
     var _lk=p.ytOpenAt&&p.ytOpenAt>Date.now();
-    html+='<button onclick="openProbDetail(\''+tid+'\',\''+key+'\')"'+(_lk?' title="'+fmtOpenAt(p.ytOpenAt)+' 공개"':'')+' style="position:relative;padding:5px 9px;border:1.5px '+(_lk?'dashed':'solid')+' '+bc+';border-radius:8px;background:'+bg+';color:'+fc+';font-size:11px;cursor:pointer;font-family:inherit;font-weight:600">'+label+(hasYt?'▶':'')+(qCnt?' <span style="background:'+fc+';color:#fff;border-radius:10px;padding:0 5px;font-size:9px;margin-left:1px">'+qCnt+'</span>':'')+'</button>';
+    html+='<button onclick="openProbDetail(\''+tid+'\',\''+key+'\')"'+(_lk?' title="'+fmtOpenAt(p.ytOpenAt)+' 공개"':'')+' style="position:relative;padding:5px 9px;border:1.5px '+(_lk?'dashed':'solid')+' '+bc+';border-radius:8px;background:'+bg+';color:'+fc+';font-size:12px;cursor:pointer;font-family:inherit;font-weight:600">'+label+(hasYt?'▶':'')+(qCnt?' <span style="background:'+fc+';color:#fff;border-radius:10px;padding:0 5px;font-size:12px;margin-left:1px">'+qCnt+'</span>':'')+'</button>';
   });
   if(open) html+='</div>';
-  return html||'<div style="font-size:11px;color:#A8A4C0">문제가 없습니다</div>';
+  return html||'<div style="font-size:12px;color:#6E6C78">문제가 없습니다</div>';
 }
 
 var _tbTabMode='manual';
@@ -1095,10 +1099,10 @@ function previewTbJson(){
     var d=JSON.parse(raw);
     var cnt=countJsonProblems(d);
     prev.textContent='✓ 인식됨: '+d.title+' ('+cnt+'문제)';
-    prev.style.color='#56A08A';
+    prev.style.color='#23705A';
   }catch(e){
     prev.textContent='JSON 형식 오류';
-    prev.style.color='#C85F8A';
+    prev.style.color='#B03468';
   }
 }
 function countJsonProblems(d){
@@ -1169,35 +1173,35 @@ function renderFreeQAdmin(rawFQ){
   // 상태 뱃지
   if(total===0){
     statusEl.textContent='질문 없음';
-    statusEl.style.color='#A8A4C0';
+    statusEl.style.color='#6E6C78';
     statusEl.style.background='rgba(168,164,192,.1)';
     subEl.textContent='등록된 질문이 없습니다';
   } else if(pending>0){
     statusEl.textContent='질문 '+pending+'개 대기';
-    statusEl.style.color='#C85F8A';
+    statusEl.style.color='#B03468';
     statusEl.style.background='rgba(239,68,68,.1)';
     subEl.textContent='총 '+total+'건';
   } else {
     statusEl.textContent='모두 완료';
-    statusEl.style.color='#56A08A';
+    statusEl.style.color='#23705A';
     statusEl.style.background='rgba(86,160,138,.12)';
     subEl.textContent='총 '+total+'건 · 모두 영상 등록됨';
   }
-  if(!all.length){listEl.innerHTML='<div style="color:#A8A4C0;font-size:13px;padding:8px">기타 질문이 없습니다</div>';return;}
+  if(!all.length){listEl.innerHTML='<div style="color:#6E6C78;font-size:13px;padding:8px">기타 질문이 없습니다</div>';return;}
   listEl.innerHTML=all.map(q=>{
     var d=new Date(q.createdAt);
     var ds=(d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();
     var hasImg=!!q.hasImage;
     var hasSol=!!(q.youtubeUrl);
-    var bc=hasSol?'#56A08A':'#C85F8A';
+    var bc=hasSol?'#23705A':'#B03468';
     var bg=hasSol?'rgba(86,160,138,.08)':'rgba(239,68,68,.06)';
     return `<div onclick="openFreeQModal(${jsArg(q.sid)},${jsArg(q.pid)},${jsArg(q.stuName||q.sid)},${jsArg(q.bookName||'')},${jsArg(q.page||'')},${jsArg(q.probNum||'')},${jsArg(ds)},${jsArg(String(hasImg))})"
       style="cursor:pointer;background:${bg};border:1.5px solid ${bc}22;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
       <div>
         <div style="font-size:13px;font-weight:600;color:#3D3860">${csEsc(q.stuName||q.sid)} · ${csEsc(q.bookName||(hasImg?'사진 질문':'기타 질문'))}</div>
-        <div style="font-size:11px;color:#6A6688">${q.page?csEsc(q.page)+'p · ':''}${q.probNum?csEsc(q.probNum)+'번 ':''}<span style="color:#B0AACF;margin-left:6px">${ds}</span></div>
+        <div style="font-size:12px;color:#6A6688">${q.page?csEsc(q.page)+'p · ':''}${q.probNum?csEsc(q.probNum)+'번 ':''}<span style="color:#6E6C78;margin-left:6px">${ds}</span></div>
       </div>
-      <span style="font-size:10px;font-weight:700;color:${bc};background:${bg};padding:2px 8px;border-radius:10px;white-space:nowrap">${hasSol?'완료':'대기'}</span>
+      <span style="font-size:12px;font-weight:700;color:${bc};background:${bg};padding:2px 8px;border-radius:10px;white-space:nowrap">${hasSol?'완료':'대기'}</span>
     </div>`;
   }).join('');
 }
@@ -1209,15 +1213,15 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
   var subTxt=(page?page+'p · ':'')+(probNum?probNum+'번  ':'')+' ('+ds+')';
   document.getElementById('ytModalProbLabel').textContent=titleTxt;
   var qHtml='<div style="background:rgba(239,68,68,.06);border:1.5px solid rgba(239,68,68,.2);border-radius:12px;padding:10px 12px;margin-bottom:10px">'+
-    '<div style="font-size:12px;font-weight:600;color:#C85F8A;margin-bottom:4px">질문한 학생</div>'+
+    '<div style="font-size:12px;font-weight:600;color:#B03468;margin-bottom:4px">질문한 학생</div>'+
     '<span style="background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;color:#3D3860">'+csEsc(stuName)+'</span>'+
-    '<div style="font-size:11px;color:#6A6688;margin-top:6px">'+csEsc(subTxt)+'</div>'+
+    '<div style="font-size:12px;color:#6A6688;margin-top:6px">'+csEsc(subTxt)+'</div>'+
     '</div>';
   if(hasImg==='true'){
-    qHtml+='<div id="freeQAdminImg" style="margin-bottom:10px"><div style="font-size:12px;color:#A8A4C0">이미지 로딩 중...</div></div>';
+    qHtml+='<div id="freeQAdminImg" style="margin-bottom:10px"><div style="font-size:12px;color:#6E6C78">이미지 로딩 중...</div></div>';
   }
   qHtml+='<div style="display:flex;justify-content:flex-end">'+
-    '<button onclick="deleteFreeQAdmin()" style="padding:7px 16px;border:none;border-radius:10px;background:rgba(239,68,68,.1);color:#C85F8A;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">질문 삭제</button>'+
+    '<button onclick="deleteFreeQAdmin()" style="padding:7px 16px;border:none;border-radius:10px;background:rgba(239,68,68,.1);color:#B03468;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">질문 삭제</button>'+
     '</div>';
   document.getElementById('probQList').innerHTML=qHtml;
   document.getElementById('ytOpenWrap').style.display='none';   // 교재 밖 질문은 공개 시각 없음
@@ -1253,7 +1257,7 @@ function renderTbAssignList(){
       var assigns=as.val()||{};
       var tbArr=Object.entries(tbSets);
       if(!tbArr.length){
-        document.getElementById('tbAssignList').innerHTML='<div style="color:#A8A4C0;font-size:13px">교재를 먼저 등록하세요</div>';
+        document.getElementById('tbAssignList').innerHTML='<div style="color:#6E6C78;font-size:13px">교재를 먼저 등록하세요</div>';
         return;
       }
       document.getElementById('tbAssignList').innerHTML=
@@ -1451,15 +1455,15 @@ function openProbDetail(tbId,probNum){
   var qHtml;
   if(qList.length){
     qHtml='<div style="background:rgba(239,68,68,.06);border:1.5px solid rgba(239,68,68,.2);border-radius:12px;padding:10px 12px">'+
-      '<div style="font-size:12px;font-weight:600;color:#C85F8A;margin-bottom:6px">질문한 학생 ('+qList.length+'명)</div>'+
+      '<div style="font-size:12px;font-weight:600;color:#B03468;margin-bottom:6px">질문한 학생 ('+qList.length+'명)</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:5px">'+
       qList.map(q=>`<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;color:#3D3860">
         ${q.name}
-        <button onclick="removeTbQuestion('${tbId}','${probNum}','${q.sid}')" style="border:none;background:none;color:#C85F8A;font-size:12px;cursor:pointer;padding:0;line-height:1" title="체크 해제">✕</button>
+        <button onclick="removeTbQuestion('${tbId}','${probNum}','${q.sid}')" style="border:none;background:none;color:#B03468;font-size:12px;cursor:pointer;padding:0;line-height:1" title="체크 해제">✕</button>
       </span>`).join('')+
       '</div></div>';
   }else{
-    qHtml='<div style="background:#FBFAFF;border-radius:12px;padding:10px 12px;font-size:12px;color:#A8A4C0">아직 질문한 학생이 없습니다</div>';
+    qHtml='<div style="background:#FBFAFF;border-radius:12px;padding:10px 12px;font-size:12px;color:#6E6C78">아직 질문한 학생이 없습니다</div>';
   }
   document.getElementById('probQList').innerHTML=qHtml;
   document.getElementById('ytModal').style.display='flex';
@@ -1580,11 +1584,11 @@ function previewVideoBulk(){
   _vbPlan=ok;
   var replace=ok.filter(function(v){var p=(tb.problems||{})[v.key]||{};return p.youtubeUrl&&p.youtubeUrl!==v.url;}).length;
   var h='';
-  if(ok.length) h+='<div style="color:#3F8A72;font-weight:700">연결할 영상 '+ok.length+'개'+(replace?' (그중 '+replace+'개는 기존 영상을 바꿈)':'')+'</div>'+
-    '<div style="color:#A8A4C0">'+ok.slice(0,8).map(function(v){return csEsc(v.n)+'번';}).join(', ')+(ok.length>8?' …':'')+'</div>';
-  if(r.miss.length) h+='<div style="color:#C85F8A;margin-top:4px">교재에 없는 번호 '+r.miss.length+'개: '+r.miss.slice(0,10).map(function(v){return csEsc(v.n);}).join(', ')+'</div>';
-  if(r.dup.length) h+='<div style="color:#C85F8A;margin-top:4px">같은 번호의 문제가 여러 개라 못 정한 줄 '+r.dup.length+'개: '+r.dup.slice(0,10).map(function(v){return csEsc(v.n);}).join(', ')+'</div>';
-  if(pr.bad.length) h+='<div style="color:#C85F8A;margin-top:4px">번호나 주소를 못 읽은 줄 '+pr.bad.length+'개</div>';
+  if(ok.length) h+='<div style="color:#23705A;font-weight:700">연결할 영상 '+ok.length+'개'+(replace?' (그중 '+replace+'개는 기존 영상을 바꿈)':'')+'</div>'+
+    '<div style="color:#6E6C78">'+ok.slice(0,8).map(function(v){return csEsc(v.n)+'번';}).join(', ')+(ok.length>8?' …':'')+'</div>';
+  if(r.miss.length) h+='<div style="color:#B03468;margin-top:4px">교재에 없는 번호 '+r.miss.length+'개: '+r.miss.slice(0,10).map(function(v){return csEsc(v.n);}).join(', ')+'</div>';
+  if(r.dup.length) h+='<div style="color:#B03468;margin-top:4px">같은 번호의 문제가 여러 개라 못 정한 줄 '+r.dup.length+'개: '+r.dup.slice(0,10).map(function(v){return csEsc(v.n);}).join(', ')+'</div>';
+  if(pr.bad.length) h+='<div style="color:#B03468;margin-top:4px">번호나 주소를 못 읽은 줄 '+pr.bad.length+'개</div>';
   document.getElementById('vbPreview').innerHTML=h;
   document.getElementById('vbSaveBtn').disabled=!ok.length;
 }
@@ -2009,9 +2013,10 @@ function renderSidebar(){
   document.getElementById('sbClinic').className='sb-consult'+(mode==='clinic'?' on':'');
   document.getElementById('sbHwMgr').className='sb-consult'+(mode==='hw'?' on':'');
   document.getElementById('sbAns').className='sb-consult'+(mode==='ans'?' on':'');
+  document.getElementById('sbTextbook').className='sb-consult'+(mode==='textbook'?' on':'');
   const el=document.getElementById('sList');
   const arr=Object.entries(students).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
-  if(!arr.length){el.innerHTML='<p style="color:#5C5680;font-size:11px;text-align:center;padding:16px">등록된 학생 없음</p>';return;}
+  if(!arr.length){el.innerHTML='<p style="color:#5C5680;font-size:12px;text-align:center;padding:16px">등록된 학생 없음</p>';return;}
   // 반별 그룹핑
   const groups={};
   arr.forEach(([id,s])=>{
@@ -2022,11 +2027,12 @@ function renderSidebar(){
   let html='';
   Object.entries(groups).sort(([a],[b])=>a.localeCompare(b,'ko')).forEach(([cls,list])=>{
     html+=`<div class="sb-class-head">
-      <span class="sb-class-name" onclick="renameClass('${cls}')" title="반 이름 수정" style="cursor:pointer;flex:1">${cls} ✎<span class="sb-class-days${classDays[cls]?'':' none'}">${classDays[cls]?daysLabel(classDays[cls]):'요일 미설정'}</span></span>
-      <div style="display:flex;gap:3px">
+      <span class="sb-class-name" onclick="renameClass('${cls}')" title="반 이름 수정">${cls}<span class="sb-class-days${classDays[cls]?'':' none'}">${classDays[cls]?daysLabel(classDays[cls]):'요일 미설정'}</span></span>
+      <div class="sb-class-tools">
+        <button class="sb-class-hw" title="이 반 전체에 진도·숙제 한 번에 넣기" onclick="openBM('${cls}')">일괄 입력</button>
+        <button class="sb-class-hw" title="이 반에 학생 추가" onclick="openSMWithClass('${cls}')">학생 추가</button>
         <button class="sb-class-hw" title="수업 요일 (지난 숙제 자동 입력 기준)" onclick="openClassDays('${cls}')">요일</button>
-        <button class="sb-class-hw" title="학생 추가" onclick="openSMWithClass('${cls}')">＋</button>
-        <button class="sb-class-hw" title="반 일괄 숙제" onclick="openBM('${cls}')">✎</button>
+        <button class="sb-class-hw" title="반 이름 수정" onclick="renameClass('${cls}')">이름</button>
       </div>
     </div>`;
     html+=list.map(([id,s])=>{
@@ -2068,13 +2074,13 @@ function renderHwMgrList(){
       var names=(hw.targetStudents||[]).map(function(sid){return(students[sid]&&students[sid].name)||'?';}).filter(Boolean);
       target=names.length?names.join(', '):'학생별';
     }
-    var hwPdfBadge=hw.pdfData?'<span style="background:#FDEDF4;color:#B4527C;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:600;margin-left:6px">PDF</span>':'';
+    var hwPdfBadge=hw.pdfData?'<span style="background:#FDEDF4;color:#B4527C;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-left:6px">PDF</span>':'';
     var div=document.createElement('div');
     div.className='cl-card';
     var resHtml='';
     if(resArr.length){
       resHtml='<div style="margin-top:8px;border-top:1px solid #F2EFFC;padding-top:8px">';
-      resHtml+='<div style="font-size:11px;font-weight:700;color:#3D3860;margin-bottom:6px">채점 결과 ('+resArr.length+'명)</div>';
+      resHtml+='<div style="font-size:12px;font-weight:700;color:#3D3860;margin-bottom:6px">채점 결과 ('+resArr.length+'명)</div>';
       resArr.forEach(function([sid,r]){
         resHtml+='<div class="cl-result-row"><span class="cl-result-name">'+r.name+'</span>';
         resHtml+='<div style="text-align:right"><span class="cl-result-score">'+r.score+'/'+r.total+'점</span></div>';
@@ -2082,7 +2088,7 @@ function renderHwMgrList(){
       });
       resHtml+='</div>';
     }else{
-      resHtml='<div style="font-size:11px;color:#AAA5C8;margin-top:6px">아직 채점 결과가 없습니다</div>';
+      resHtml='<div style="font-size:12px;color:#6E6C78;margin-top:6px">아직 채점 결과가 없습니다</div>';
     }
     div.innerHTML='<div class="cl-card-head"><span class="cl-card-title">'+hw.title+hwPdfBadge+'</span>'
       +'<div style="display:flex;gap:6px;align-items:center">'
@@ -2122,7 +2128,7 @@ function openHwForm(editId){
     var item=document.createElement('div');item.className='cl-form-ans-item';
     if(i===0){
       // 첫 번째 칸: 번호 수정 가능
-      item.innerHTML='<input class="cl-form-ans-inp" id="hwStartNum" type="number" min="1" max="9999" value="'+displayNum+'" style="font-size:10px;color:#6B5FB8;font-weight:700;text-align:center;margin-bottom:2px" placeholder="시작번호">'
+      item.innerHTML='<input class="cl-form-ans-inp" id="hwStartNum" type="number" min="1" max="9999" value="'+displayNum+'" style="font-size:12px;color:#6B5FB8;font-weight:700;text-align:center;margin-bottom:2px" placeholder="시작번호">'
         +'<input class="cl-form-ans-inp" id="hwAns_0" type="text" placeholder="-" maxlength="10" data-idx="0">';
     }else{
       item.innerHTML='<span class="cl-form-ans-num" id="hwNumLbl_'+i+'">'+(displayNum)+'번</span>'
@@ -2271,7 +2277,7 @@ function renderClinicSlots(){
   // 앞으로 열릴 것 먼저(가까운 순), 지난 것은 뒤(최근 순)
   var up=ids.filter(function(id){return csStartTs(csSlots[id])>now;}).sort();
   var past=ids.filter(function(id){return csStartTs(csSlots[id])<=now;}).sort().reverse();
-  if(!up.length&&!past.length){el.innerHTML='<p class="etbl">열린 슬롯이 없습니다</p>';return;}
+  if(!up.length&&!past.length){el.innerHTML='<p class="etbl">열어 둔 신청 시간이 없어요</p>';return;}
   el.innerHTML=up.concat(past).map(function(id){
     var sl=csSlots[id], bk=(csBooks||{})[id]||{}, isPast=csStartTs(sl)<=now;
     var sids=Object.keys(bk).sort(function(a,b){return (bk[a]||0)-(bk[b]||0);});
@@ -2304,13 +2310,13 @@ async function addClinicSlot(){
   var id=date+'_'+start.replace(':','');
   try{
     var ex=await db.ref('smClinicSlots/'+id).get();
-    if(ex.exists()){toast('같은 날짜·시작 시각 슬롯이 이미 있습니다');return;}
+    if(ex.exists()){toast('같은 날짜·시작 시각이 이미 열려 있습니다');return;}
     sl.at=Date.now();
     var _up={}; _up['smClinicSlots/'+id]=sl; _up['smClinicCount/'+id]=0;   // 신청 인원 수(학생 신청 때 규칙이 정원 확인에 씀)
     await db.ref().update(_up);
     document.getElementById('csStart').value='';
     document.getElementById('csEnd').value='';
-    toast(csWhen(sl)+' 슬롯을 열었습니다');
+    toast(csWhen(sl)+' 신청을 열었습니다');
   }catch(e){toast('저장 실패: '+e.message);}
 }
 function csEditCap(id){
@@ -2332,9 +2338,9 @@ function csRemoveBooking(id,sid){
 function csDeleteSlot(id){
   var sl=csSlots[id]; if(!sl) return;
   var n=Object.keys((csBooks||{})[id]||{}).length;
-  if(!confirm(csWhen(sl)+' 슬롯을 삭제합니다.'+(n?'\n신청한 '+n+'명의 신청도 함께 사라집니다.':'')))return;
+  if(!confirm(csWhen(sl)+' 신청 시간을 삭제합니다.'+(n?'\n신청한 '+n+'명의 신청도 함께 사라집니다.':'')))return;
   var up={}; up['smClinicSlots/'+id]=null; up['smClinicBookings/'+id]=null; up['smClinicCount/'+id]=null;
-  db.ref().update(up).then(function(){toast('슬롯 삭제');}).catch(function(e){toast('실패: '+e.message);});
+  db.ref().update(up).then(function(){toast('신청 시간 삭제');}).catch(function(e){toast('실패: '+e.message);});
 }
 
 // 슬롯별 신청 인원 수(smClinicCount)를 실제 신청 목록에 맞춘다.
@@ -2351,7 +2357,7 @@ async function syncClinicCounts(){
 function renderClinicList(){
   var el=document.getElementById('clinicList');
   var arr=Object.entries(clinicSets).sort(function([,a],[,b]){return(b.createdAt||0)-(a.createdAt||0);});
-  if(!arr.length){el.innerHTML='<p class="etbl">등록된 클리닉이 없습니다</p>';return;}
+  if(!arr.length){el.innerHTML='<p class="etbl">아직 클리닉 기록이 없어요. 오른쪽 위 \'클리닉 추가\'로 만들 수 있어요</p>';return;}
   el.innerHTML='';
   arr.forEach(function([cid,cs]){
     var results=clinicResults[cid]||{};
@@ -2371,7 +2377,7 @@ function renderClinicList(){
     var resHtml='';
     if(resArr.length){
       resHtml='<div style="margin-top:8px;border-top:1px solid #F2EFFC;padding-top:8px">';
-      resHtml+='<div style="font-size:11px;font-weight:700;color:#3D3860;margin-bottom:6px">채점 결과 ('+resArr.length+'명)</div>';
+      resHtml+='<div style="font-size:12px;font-weight:700;color:#3D3860;margin-bottom:6px">채점 결과 ('+resArr.length+'명)</div>';
       resArr.forEach(function([sid,r]){
         var wrong=r.wrong&&r.wrong.length?r.wrong.join(', '):'없음';
         var noScore=(r.score===null||r.score===undefined);
@@ -2383,16 +2389,16 @@ function renderClinicList(){
         resHtml+=(r.isText||noScore)?'':'<div class="cl-result-wrong">오답: '+wrong+'번</div>';
         resHtml+='</div>';
         resHtml+='<div style="display:flex;gap:5px">';
-        resHtml+='<button class="lnk le" style="font-size:10px" id="editCr_'+cid+'_'+sid+'">수정</button>';
-        resHtml+='<button class="lnk ld" style="font-size:10px" id="delCr_'+cid+'_'+sid+'">삭제</button>';
+        resHtml+='<button class="lnk le" style="font-size:12px" id="editCr_'+cid+'_'+sid+'">수정</button>';
+        resHtml+='<button class="lnk ld" style="font-size:12px" id="delCr_'+cid+'_'+sid+'">삭제</button>';
         resHtml+='</div></div>';
         resHtml+='<div id="crEdit_'+cid+'_'+sid+'" style="display:none;padding:8px 0"></div>';
       });
       resHtml+='</div>';
     }else{
-      resHtml='<div style="font-size:11px;color:#AAA5C8;margin-top:6px">아직 채점 결과가 없습니다</div>';
+      resHtml='<div style="font-size:12px;color:#6E6C78;margin-top:6px">아직 채점 결과가 없습니다</div>';
     }
-    var clPdfBadge=cs.pdfData?'<span style="background:#FDEDF4;color:#B4527C;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:600;margin-left:6px">PDF</span>':'';
+    var clPdfBadge=cs.pdfData?'<span style="background:#FDEDF4;color:#B4527C;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-left:6px">PDF</span>':'';
     div.innerHTML='<div class="cl-card-head"><span class="cl-card-title">'+cs.title+clPdfBadge+'</span>'
       +'<div style="display:flex;gap:6px;align-items:center">'
       +'<span class="cl-badge '+(cs.active?'cl-active':'cl-closed')+'">'+(cs.active?'활성':'종료')+'</span>'
@@ -2665,12 +2671,12 @@ function openClinicResultEdit(cid, sid){
     var cell=document.createElement('div');
     cell.style.textAlign='center';
     var lbl=document.createElement('div');
-    lbl.style.cssText='font-size:9px;color:#AAA5C8';
+    lbl.style.cssText='font-size:12px;color:#6E6C78';
     lbl.textContent=String(i);
     var inp=document.createElement('input');
     inp.type='text';inp.value=val;inp.maxLength=6;
     inp.id='admEd_'+cid+'_'+sid+'_'+i;
-    inp.style.cssText='width:100%;border:none;border-radius:6px;padding:4px 2px;font-size:11px;text-align:center;outline:none;'+(isOk?'background:#E2F4EC;border:1px solid #9DD9C4;':(isWrong?'background:#FDEDF4;border:1px solid #F0A6C4;':'background:#e4e8f4;box-shadow:inset 1px 1px 3px rgba(145,165,210,.5),inset -1px -1px 3px rgba(255,255,255,.8);'));
+    inp.style.cssText='width:100%;border:none;border-radius:6px;padding:4px 2px;font-size:12px;text-align:center;outline:none;'+(isOk?'background:#E2F4EC;border:1px solid #9DD9C4;':(isWrong?'background:#FDEDF4;border:1px solid #F0A6C4;':'background:#e4e8f4;box-shadow:inset 1px 1px 3px rgba(145,165,210,.5),inset -1px -1px 3px rgba(255,255,255,.8);'));
     (function(id){inp.addEventListener('focus',function(){adminFocused=id;});})(inp.id);
     cell.appendChild(lbl);cell.appendChild(inp);
     gridWrap.appendChild(cell);
@@ -2926,8 +2932,8 @@ function renderOd4pRows(){
     row.className='od4p-row';
     var badgesHtml=graded.map(function(g){
       return'<div class="od4p-ans-badge" style="background:'+(g.ok?'#064e3b':'#450a0a')+';border:1px solid '+(g.ok?'#3F8A72':'#dc2626')+'">'
-        +'<span style="font-size:8px;color:#AAA5C8">'+g.num+'번</span>'
-        +'<span style="font-size:11px;font-weight:700;color:'+(g.ok?'#4ade80':'#DE8FAC')+'">'+(g.ok?'O':'X')+'</span></div>';
+        +'<span style="font-size:12px;color:#6E6C78">'+g.num+'번</span>'
+        +'<span style="font-size:12px;font-weight:700;color:'+(g.ok?'#4ade80':'#DE8FAC')+'">'+(g.ok?'O':'X')+'</span></div>';
     }).join('');
     var scoreColor=probs.length&&score===probs.length?'#F2B36D':score>=probs.length/2?'#3F8A72':'#C85F8A';
     row.innerHTML='<div style="width:32px;height:32px;border-radius:9px;background:#F2EFFC;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"></div>'
@@ -2935,17 +2941,17 @@ function renderOd4pRows(){
       +'<div class="od4p-time">'+new Date(sub.ts||0).toLocaleString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'</div></div>'
       +'<div style="display:flex;gap:4px;flex-wrap:wrap">'+badgesHtml+'</div>'
       +'<div class="od4p-score" style="color:'+scoreColor+'">'+score+'/'+probs.length+'</div>'
-      +'<button class="lnk le" id="od4pEdit_'+subId+'" style="font-size:11px">수정</button>'
-      +'<button class="lnk ld" id="od4pDel_'+subId+'" style="font-size:11px">삭제</button>'
+      +'<button class="lnk le" id="od4pEdit_'+subId+'" style="font-size:12px">수정</button>'
+      +'<button class="lnk ld" id="od4pDel_'+subId+'" style="font-size:12px">삭제</button>'
       +'<div class="od4p-edit-row" id="od4pEditRow_'+subId+'">'
       +'<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%">'
       +graded.map(function(g){
-        return'<div style="text-align:center"><div style="font-size:9px;color:#AAA5C8">'+g.num+'번</div>'
+        return'<div style="text-align:center"><div style="font-size:12px;color:#6E6C78">'+g.num+'번</div>'
           +'<input class="od4p-edit-inp '+(g.ok?'ok':'ng')+'" id="od4pInp_'+subId+'_'+g.num+'" type="text" value="'+g.ua+'" maxlength="6" onfocus="od4pFocused=this.id">'
           +'</div>';
       }).join('')
       +'</div>'
-      +'<button class="btn-sv" onclick="od4pSaveEdit(&quot;"+subId+"&quot;)" style="margin-top:6px;font-size:11px;padding:6px 14px">저장</button>'
+      +'<button class="btn-sv" onclick="od4pSaveEdit(&quot;"+subId+"&quot;)" style="margin-top:6px;font-size:12px;padding:6px 14px">저장</button>'
       +'</div>';
     el.appendChild(row);
     // bind
@@ -2999,19 +3005,28 @@ function renderPsTable(){
   lbl.textContent = parts[0]+'년 '+parseInt(parts[1])+'월 '+parseInt(parts[2])+'일';
   const stuArr = Object.entries(students).sort(([,a],[,b])=>(a.cls||'').localeCompare(b.cls||'','ko')||(a.name||'').localeCompare(b.name||'','ko'));
   if(!stuArr.length){el.innerHTML='<div class="ps-empty">등록된 학생이 없습니다</div>';return;}
-  const table=document.createElement('table');
-  table.className='ps-table';
-  table.innerHTML='<thead><tr><th>이름</th><th>계획 플래너</th><th>✅ 완료 플래너</th></tr></thead>';
-  const tbody=document.createElement('tbody');
+  // 반마다 표 하나, 제목 줄에 낸 인원
+  const box=document.createElement('div');box.className='ps-groups';
+  let tbody=null,cur=null;const cnt={};
+  function groupOf(cls){
+    if(cls===cur) return cnt[cls];
+    cur=cls;cnt[cls]={n:0,plan:0,done:0};
+    const sec=document.createElement('section');sec.className='ps-group';
+    sec.innerHTML='<table class="ps-table"><thead><tr><th>'+csEsc(cls)+'</th><th></th><th></th></tr></thead>';
+    tbody=document.createElement('tbody');sec.firstChild.appendChild(tbody);box.appendChild(sec);
+    cnt[cls].ths=sec.querySelectorAll('th');
+    return cnt[cls];
+  }
   stuArr.forEach(function([sid,stu]){
     const sp=(planners[sid]||{});
     const dayPlanners=Object.entries(sp).map(function([pid,p]){return Object.assign({},p,{_pid:pid});}).filter(function(p){return p.date===_psDate;});
     const planItems=dayPlanners.filter(function(p){return p.type!=='done';});
     const doneItems=dayPlanners.filter(function(p){return p.type==='done';});
+    const g=groupOf(stu.cls||'미지정');g.n++;if(planItems.length)g.plan++;if(doneItems.length)g.done++;
     const tr=document.createElement('tr');
     // Name cell
     const tdName=document.createElement('td');
-    tdName.innerHTML='<span class="ps-name">'+(stu.name||'?')+'</span><span class="ps-cls">'+(stu.cls||'')+'</span>';
+    tdName.innerHTML='<span class="ps-name">'+(stu.name||'?')+'</span>';
     tr.appendChild(tdName);
     // Plan cell
     const tdPlan=document.createElement('td');
@@ -3031,7 +3046,7 @@ function renderPsTable(){
       const badge=document.createElement('span');
       badge.className='ps-badge ps-done clickable';
       badge.textContent='✓ 제출';
-      badge.onclick=(function(name,items,sid){return function(){openPlannerPreview(name,'✅ 완료 플래너',items,sid);};})(stu.name,doneItems,sid);
+      badge.onclick=(function(name,items,sid){return function(){openPlannerPreview(name,'완료 플래너',items,sid);};})(stu.name,doneItems,sid);
       tdDone.appendChild(badge);
     }else{
       tdDone.innerHTML='<span class="ps-badge ps-missing">미제출</span>';
@@ -3039,15 +3054,17 @@ function renderPsTable(){
     tr.appendChild(tdDone);
     tbody.appendChild(tr);
   });
-  table.appendChild(tbody);
+  Object.values(cnt).forEach(function(g){
+    g.ths[1].innerHTML='계획 <b>'+g.plan+'</b>/'+g.n;g.ths[2].innerHTML='완료 <b>'+g.done+'</b>/'+g.n;
+  });
   el.innerHTML='';
-  el.appendChild(table);
+  el.appendChild(box);
 }
 
 async function openPlannerPreview(stuName, type, items, stuId){
   document.getElementById('ppTitle').textContent=stuName+' · '+type;
   const body=document.getElementById('ppBody');
-  body.innerHTML='<div style="text-align:center;padding:20px;color:#AAA5C8;font-size:13px">로딩 중...</div>';
+  body.innerHTML='<div style="text-align:center;padding:20px;color:#6E6C78;font-size:13px">로딩 중...</div>';
   document.getElementById('plannerPreviewOv').classList.add('open');
 
   // Firebase에서 직접 최신 플래너 데이터 fetch
@@ -3061,7 +3078,7 @@ async function openPlannerPreview(stuName, type, items, stuId){
   }).filter(function(p){return p._pid;});
 
   if(!freshItems.length){
-    body.innerHTML='<div style="text-align:center;padding:20px;color:#AAA5C8">이미지가 없습니다</div>';
+    body.innerHTML='<div style="text-align:center;padding:20px;color:#6E6C78">이미지가 없습니다</div>';
     return;
   }
 
@@ -3092,12 +3109,12 @@ async function openPlannerPreview(stuName, type, items, stuId){
         } else {
           // hasImage:true인데 이미지 없음 → 업로드 누락 안내
           imgWrap.textContent='사진 없음 (학생 재업로드 필요)';
-          imgWrap.style.cssText='min-height:40px;background:#fef2f2;color:#C85F8A;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;font-size:12px;font-weight:600';
+          imgWrap.style.cssText='min-height:40px;background:#fef2f2;color:#B03468;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;font-size:12px;font-weight:600';
         }
       });
     }
     const cbox=document.createElement('div');cbox.className='pp-comment-box';
-    const lbl=document.createElement('div');lbl.style.cssText='font-size:11px;font-weight:700;color:#AAA5C8;margin-bottom:8px';
+    const lbl=document.createElement('div');lbl.style.cssText='font-size:12px;font-weight:700;color:#6E6C78;margin-bottom:8px';
     lbl.textContent='코멘트';cbox.appendChild(lbl);
     const ta=document.createElement('textarea');
     (function(){
@@ -3122,7 +3139,7 @@ async function openPlannerPreview(stuName, type, items, stuId){
     };})(ta,p._pid,stuName,p);
     // 날짜 변경
     const dateRow=document.createElement('div');dateRow.style.cssText='margin-top:10px;display:flex;align-items:center;gap:8px;';
-    const dateLbl=document.createElement('span');dateLbl.style.cssText='font-size:11px;font-weight:700;color:#AAA5C8;white-space:nowrap';dateLbl.textContent='날짜';
+    const dateLbl=document.createElement('span');dateLbl.style.cssText='font-size:12px;font-weight:700;color:#6E6C78;white-space:nowrap';dateLbl.textContent='날짜';
     const dateInp=document.createElement('input');dateInp.type='date';dateInp.value=p.date||'';
     dateInp.style.cssText='flex:1;border:1.5px solid #EAE6F5;border-radius:8px;padding:6px 10px;font-size:12px;font-family:inherit;outline:none';
     const dateSaveBtn=document.createElement('button');
@@ -3138,7 +3155,7 @@ async function openPlannerPreview(stuName, type, items, stuId){
 
     // 유형 전환
     const typeRow=document.createElement('div');typeRow.style.cssText='margin-top:8px;display:flex;align-items:center;gap:8px;';
-    const typeLbl=document.createElement('span');typeLbl.style.cssText='font-size:11px;font-weight:700;color:#AAA5C8;white-space:nowrap';typeLbl.textContent='유형';
+    const typeLbl=document.createElement('span');typeLbl.style.cssText='font-size:12px;font-weight:700;color:#6E6C78;white-space:nowrap';typeLbl.textContent='유형';
     const typeBtn=document.createElement('button');
     var isPlan=p.type!=='done';
     typeBtn.style.cssText='flex:1;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;background:'+(isPlan?'#fef9c3':'#E2F4EC')+';color:'+(isPlan?'#854d0e':'#357A63');
@@ -3192,7 +3209,7 @@ function consultItemsHtml(sid,stu,ca,pfx){
   pfx=pfx||'';
   return ca.map(([cid,c,node])=>`
         <div class="ci-item ${c.isRead?'':'unread'}" id="ci_${pfx}${sid}_${cid}">
-          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):'학부모 · '+csEsc(c.name||'학부모')}</span><span class="ci-time">${fmtKDT(c.ts)}</span>${!c.isRead?'<span class="ci-new">NEW</span>':''}</div>
+          <div class="ci-meta"><span class="ci-name">${node==='smStuConsults'?'학생 · '+csEsc(c.name||stu.name||''):'학부모 · '+csEsc(c.name||'학부모')}</span><span class="ci-time">${fmtKDT(c.ts)}</span>${!c.isRead?'<span class="ci-new">새 요청</span>':''}</div>
           <div class="ci-body">${csEsc(c.content||'')}</div>
           ${c.reply?`
             <div class="ci-reply">
@@ -3226,7 +3243,7 @@ function renderConsultView(){
     if(!ca.length)return;
     const u=ca.filter(([,c])=>!c.isRead).length;
     html+=`<div class="cv-card">
-      <div class="cv-stu-head">${csEsc(stu.name||'?')}<span class="cv-stu-sub">${csEsc(stu.grade||'')}</span>${u?`<span class="ub">${u}건 미읽음</span>`:''}</div>
+      <div class="cv-stu-head">${csEsc(stu.name||'?')}<span class="cv-stu-sub">${csEsc(stu.grade||'')}</span>${u?`<span class="ub">안 읽음 ${u}건</span>`:''}</div>
       ${consultItemsHtml(sid,stu,ca,'')}
     </div>`;
   });
@@ -3243,7 +3260,7 @@ function renderStuConsults(force){
   const ca=consultRows(uid_);
   const u=ca.filter(([,c])=>!c.isRead).length;
   const cnt=document.getElementById('dConsultCnt');
-  if(cnt)cnt.innerHTML=ca.length?`${ca.length}건${u?`<span class="ub">${u}건 미읽음</span>`:''}`:'';
+  if(cnt)cnt.innerHTML=ca.length?`${ca.length}건${u?`<span class="ub">안 읽음 ${u}건</span>`:''}`:'';
   el.innerHTML=ca.length?consultItemsHtml(uid_,stu,ca,'d'):'<p class="etbl" style="padding:16px">이 학생·학부모가 보낸 상담 요청이 없습니다</p>';
 }
 var _curSesListenRef=null;
@@ -3268,8 +3285,8 @@ function renderHeader(){
   const pwParts=[];
   if(s.parentPwHash)pwParts.push('학부모');
   if(s.studentPwHash)pwParts.push('학생');
-  if(pwParts.length){el.textContent=pwParts.join(' / ')+' ✓';el.style.color='#3F8A72';}
-  else{el.textContent='미설정';el.style.color='#DE8FAC';}
+  if(pwParts.length){el.textContent=pwParts.join(' / ')+' ✓';el.style.color='#23705A';}
+  else{el.textContent='미설정';el.style.color='#B03468';}
 }
 // 비밀번호 찾기: 비밀번호는 암호화(해시)해서만 보관하므로 관리자도 원래 비밀번호를 볼 수 없다.
 // 잊었을 때는 임시 비밀번호(숫자 6자리)로 바꾸고, 학생·학부모가 로그인 후 '비밀번호 변경'으로 바꾸게 한다.
@@ -3306,7 +3323,7 @@ function changeMonth(dir){
 function starsHtml(n,absent,late){
   if(absent)return`<span class="cal-word abs">결석</span>`;
   if(n==null||n<0)return'';  // 선택 없음
-  if(late)return`<span style="font-size:12px;background:#FEF5EA;border-radius:4px;padding:1px 4px;color:#B9772F;font-weight:700" title="지각">⏰</span>`+(n>0?`<span class="s${n}">${'★'.repeat(n)}</span>`:n===0?`<span class="cal-word">안 함</span>`:'');
+  if(late)return`<span style="font-size:12px;background:#FEF5EA;border-radius:4px;padding:1px 4px;color:#8A5312;font-weight:700" title="지각">⏰</span>`+(n>0?`<span class="s${n}">${'★'.repeat(n)}</span>`:n===0?`<span class="cal-word">안 함</span>`:'');
   if(n===0)return`<span class="cal-word">안 함</span>`;
   return`<span class="s${n}">${'★'.repeat(n)}</span>`;
 }
@@ -3644,7 +3661,7 @@ function loadRmPlanners(date) {
       : '<div class="rm-pno-comment">⏳ 코멘트 없음</div>';
     var btnEdit = p.comment ? '코멘트 수정' : '코멘트 달기';
     html += '<div class="rm-pitem">';
-    html += '<div class="rm-pitem-head"><span>' + badge + '</span><span style="font-size:10px;color:#AAA5C8">' + t + '</span></div>';
+    html += '<div class="rm-pitem-head"><span>' + badge + '</span><span style="font-size:12px;color:#6E6C78">' + t + '</span></div>';
     if(imgSrc){
       if(hasFull){
         html += '<img class="rm-pimg" src="' + imgSrc + '" data-pid="' + pid + '" onclick="rmImgClick(this)" loading="lazy" style="cursor:zoom-in">';
@@ -3661,8 +3678,8 @@ function loadRmPlanners(date) {
     html += '<button class="btn-rpc-cancel" onclick="toggleRpcForm(&quot;' + pid + '&quot;)">취소</button>';
     html += '</div></div>';
     html += '<div style="padding:6px 12px 8px;display:flex;gap:10px">';
-    html += '<button class="lnk le" onclick="toggleRpcForm(&quot;' + pid + '&quot;)" style="font-size:11px">' + btnEdit + '</button>';
-    html += '<button class="lnk ld" onclick="deletePlanner(&quot;' + pid + '&quot;)" style="font-size:11px">삭제</button>';
+    html += '<button class="lnk le" onclick="toggleRpcForm(&quot;' + pid + '&quot;)" style="font-size:12px">' + btnEdit + '</button>';
+    html += '<button class="lnk ld" onclick="deletePlanner(&quot;' + pid + '&quot;)" style="font-size:12px">삭제</button>';
     html += '</div></div>';
   });
   sec.innerHTML = html;
@@ -3787,14 +3804,14 @@ function closeIdleModal(){document.getElementById('idleModal').style.display='no
 function renderIdleModal(){
   const el=document.getElementById('idleList');
   const list=idleClasses.map(x=>({cls:x.cls,last:x.last,n:Object.values(students).filter(v=>v&&(v.cls||'미지정')===x.cls).length})).filter(x=>x.n);
-  if(!list.length){el.innerHTML='<div style="font-size:13px;color:#7B76A8;text-align:center;padding:12px">삭제할 반이 없습니다</div>';return;}
+  if(!list.length){el.innerHTML='<div style="font-size:13px;color:#5F5B85;text-align:center;padding:12px">삭제할 반이 없습니다</div>';return;}
   el.innerHTML=list.map(x=>{
     const d=x.last?new Date(x.last):null;
     const ds=d?d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate():'기록 없음';
     return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #EAE6F5;border-radius:12px;margin-bottom:8px">
       <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:#3D3860">${csEsc(x.cls)}</div>
-      <div style="font-size:12px;color:#7B76A8">학생 ${x.n}명 · 마지막 입력 ${ds}</div></div>
-      <button onclick="delIdleClass(${jsArg(x.cls)})" style="padding:7px 12px;border:none;border-radius:9px;background:#F9E3EC;color:#C0577F;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">삭제</button>
+      <div style="font-size:12px;color:#5F5B85">학생 ${x.n}명 · 마지막 입력 ${ds}</div></div>
+      <button onclick="delIdleClass(${jsArg(x.cls)})" style="padding:7px 12px;border:none;border-radius:9px;background:#F9E3EC;color:#B03468;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">삭제</button>
     </div>`;
   }).join('');
 }
@@ -4206,31 +4223,31 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
   <div id="idleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;align-items:center;justify-content:center">
     <div style="background:#fff;border-radius:20px;padding:28px;width:360px;max-width:92vw;max-height:80vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)">
       <div style="font-size:16px;font-weight:700;color:#3D3860;margin-bottom:8px">93일 넘게 입력이 없는 반</div>
-      <div style="font-size:12px;color:#7B76A8;line-height:1.6;margin-bottom:16px">자동으로 지우지 않습니다. 삭제를 누르고 한 번 더 확인해야 그 반 학생과 기록이 지워집니다.</div>
+      <div style="font-size:12px;color:#5F5B85;line-height:1.6;margin-bottom:16px">자동으로 지우지 않습니다. 삭제를 누르고 한 번 더 확인해야 그 반 학생과 기록이 지워집니다.</div>
       <div id="idleList"></div>
-      <button onclick="closeIdleModal()" style="width:100%;margin-top:6px;padding:11px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">닫기</button>
+      <button onclick="closeIdleModal()" style="width:100%;margin-top:6px;padding:11px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">닫기</button>
     </div>
   </div>
   <div id="dateMoverModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;display:none;align-items:center;justify-content:center">
     <div style="background:#fff;border-radius:20px;padding:28px;width:320px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.18)">
       <div style="font-size:16px;font-weight:700;color:#3D3860;margin-bottom:20px">날짜 일괄 이동</div>
       <div style="margin-bottom:14px">
-        <label style="font-size:12px;color:#7B76A8;display:block;margin-bottom:4px">대상 반</label>
+        <label style="font-size:12px;color:#5F5B85;display:block;margin-bottom:4px">대상 반</label>
         <select id="dmCls" style="width:100%;padding:9px 12px;border:1.5px solid #EAE6F5;border-radius:10px;font-size:14px;font-family:inherit;background:#fff">
           <option value="">전체 학생</option>
         </select>
       </div>
       <div style="margin-bottom:12px">
-        <label style="font-size:12px;color:#7B76A8;display:block;margin-bottom:4px">기존 날짜 (잘못 입력된 날짜)</label>
+        <label style="font-size:12px;color:#5F5B85;display:block;margin-bottom:4px">기존 날짜 (잘못 입력된 날짜)</label>
         <input type="date" id="dmFrom" style="width:100%;padding:9px 12px;border:1.5px solid #EAE6F5;border-radius:10px;font-size:14px;font-family:inherit">
       </div>
       <div style="margin-bottom:20px">
-        <label style="font-size:12px;color:#7B76A8;display:block;margin-bottom:4px">새 날짜 (올바른 날짜)</label>
+        <label style="font-size:12px;color:#5F5B85;display:block;margin-bottom:4px">새 날짜 (올바른 날짜)</label>
         <input type="date" id="dmTo" style="width:100%;padding:9px 12px;border:1.5px solid #EAE6F5;border-radius:10px;font-size:14px;font-family:inherit">
       </div>
-      <div id="dmInfo" style="font-size:12px;color:#8B7FD9;margin-bottom:14px;min-height:18px"></div>
+      <div id="dmInfo" style="font-size:12px;color:#5443D6;margin-bottom:14px;min-height:18px"></div>
       <div style="display:flex;gap:10px">
-        <button onclick="closeDateMover()" style="flex:1;padding:11px;border:none;border-radius:10px;background:#F2EFFC;color:#7B76A8;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
+        <button onclick="closeDateMover()" style="flex:1;padding:11px;border:none;border-radius:10px;background:#F2EFFC;color:#5F5B85;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">취소</button>
         <button onclick="runDateMover()" style="flex:2;padding:11px;border:none;border-radius:10px;background:#8b5cf6;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">이동하기</button>
       </div>
     </div>

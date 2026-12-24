@@ -58,7 +58,7 @@
       var now = serverNow();
       var lock = files.filter(function (f) { return !(f.openAt <= now); }).sort(function (a, b) { return a.openAt - b.openAt; });
       var open = files.filter(function (f) { return f.openAt <= now; }).sort(function (a, b) { return b.openAt - a.openAt; });
-      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">아직 올라온 답지가 없어요</div>'; return; }
+      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">아직 올라온 빠른답안·해설지가 없어요</div>'; return; }
       var h = '';
       lock.forEach(function (f) {
         h += '<div class="sma-row lock"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +
@@ -91,7 +91,7 @@
         files.forEach(function (f) { if (f.openAt > now && f.openAt < next) next = f.openAt; });
         if (next < Infinity) tRefresh = setTimeout(load, Math.min(next - now + 1500, 6 * 3600e3));
       } catch (e) {
-        if (!stopped) el.innerHTML = '<div class="sma-empty">답지 목록을 불러오지 못했어요</div>';
+        if (!stopped) el.innerHTML = '<div class="sma-empty">목록을 불러오지 못했어요</div>';
       }
     }
 

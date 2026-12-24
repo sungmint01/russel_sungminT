@@ -16,18 +16,18 @@ function scEnsureDom() {
   if (document.getElementById('scanView')) return;
   var st = document.createElement('style');
   st.textContent =
-    '.scv-wrap{max-width:860px}' +
-    '.scv-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}' +
-    '.scv-top h2{font-size:17px;font-weight:800;color:#3D3860;margin:0;flex:1}' +
-    '.scv-lead{font-size:12px;color:#7B76A8;background:#F7F5FE;border-radius:12px;padding:9px 12px;line-height:1.6;margin-bottom:14px}' +
+    '.scv-wrap{max-width:none}' +
+    '.scv-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}' +
+    '.scv-top h2{font-size:26px;font-weight:800;letter-spacing:-.035em;color:#1D1C24;margin:0;flex:1}' +
+    '.scv-lead{font-size:12px;color:#5F5B85;background:#F7F5FE;border-radius:12px;padding:9px 12px;line-height:1.6;margin-bottom:14px}' +
     '.scv-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;box-shadow:var(--sh-card);padding:11px 14px;margin-bottom:8px}' +
     '.scv-main{flex:1;min-width:0}' +
     '.scv-t{font-size:13.5px;font-weight:700;color:#3D3860;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.scv-m{font-size:11.5px;color:#8E89B3;margin-top:2px}' +
-    '.scv-pill{font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:8px;background:#F1EFFA;color:#6B6690;flex:none}' +
+    '.scv-m{font-size:12px;color:#6E6C78;margin-top:2px}' +
+    '.scv-pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:#F1EFFA;color:#6B6690;flex:none}' +
     '.scv-pill.done{background:#E7F6EF;color:#127556}.scv-pill.failed{background:#FDEDF3;color:#C0346F}.scv-pill.grading,.scv-pill.regrade{background:#EAF3FC;color:#1F6CB0}.scv-pill.check{background:#FEF3E5;color:#9A5A12}' +
     '.scv-acts{display:flex;gap:6px;flex:none}' +
-    '.scv-empty{font-size:12.5px;color:#A8A4C0;background:#fff;border-radius:14px;padding:14px;text-align:center}';
+    '.scv-empty{font-size:12.5px;color:#6E6C78;background:#fff;border-radius:14px;padding:14px;text-align:center}';
   document.head.appendChild(st);
 
   var main = document.querySelector('.main');
@@ -37,13 +37,13 @@ function scEnsureDom() {
   main.insertBefore(panel, main.firstChild);
   if (typeof SM_PANELS !== 'undefined' && SM_PANELS.indexOf('scanView') < 0) SM_PANELS.push('scanView');
 
-  // 사이드바: 'Claude 초안' 아래 (없으면 '오늘 할 일' 아래)
-  var after = document.getElementById('sbClaude') || document.getElementById('sbToday');
+  // 사이드바: '채점' 묶음 맨 위 ('숙제 채점 관리' 앞)
+  var before = document.getElementById('sbHwMgr');
   var it = document.createElement('div');
   it.className = 'sb-consult'; it.id = 'sbScan';
   it.onclick = function () { showScanView(); };
   it.innerHTML = '<span class="sb-consult-label">스캔 채점</span><span class="rdot" id="scanCnt" style="display:none"></span>';
-  if (after && after.parentNode) after.parentNode.insertBefore(it, after.nextSibling);
+  if (before && before.parentNode) before.parentNode.insertBefore(it, before);
 }
 
 function showScanView() {

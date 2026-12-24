@@ -241,7 +241,7 @@ html .tb-ico{color:#7A7886 !important}
 html .tb-lb{color:#7A7886 !important;font-size:11.5px !important;font-weight:600 !important}
 html .tabbar a.on .tb-ico,html .tabbar a.on .tb-lb{color:var(--accent-ink) !important}
 html .tabbar a.on .tb-lb{font-weight:800 !important}
-html .tb-badge{background:#E23C7A !important;box-shadow:0 0 0 2px #fff;top:4px !important}
+html .tb-badge{background:#DDD7FA !important;color:#3F2FB4 !important;box-shadow:0 0 0 2px #fff;top:4px !important}
 html.preauth .tabbar,#loginPage:not([style*="none"])~.tabbar{display:none !important}
 #app{padding-bottom:120px !important}
 
@@ -356,7 +356,7 @@ html .smt-ti,html .smt-sc{color:var(--ink)}
   html .tabbar a.on{background:rgba(143,130,255,.16)}
   html .tb-ico,html .tb-lb{color:#9896A4 !important}
   html .tabbar a.on .tb-ico,html .tabbar a.on .tb-lb{color:#B3A9FF !important}
-  html .tb-badge{box-shadow:0 0 0 2px #1E1E24}
+  html .tb-badge{background:#443C78 !important;color:#E2DDFF !important;box-shadow:0 0 0 2px #1E1E24}
   #splash i{border-color:#2E2D37 !important;border-top-color:var(--accent) !important}
   .plan-detail-ov{background:rgba(0,0,0,.55) !important}
   .pdm-close,.tl-arrow,.plan-cal-btn,.cal-nav-btn{background:var(--panel) !important;color:#B3A9FF !important}
