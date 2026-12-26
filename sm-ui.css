@@ -431,3 +431,234 @@ html .smui-newver.up{bottom:calc(98px + env(safe-area-inset-bottom))}
 html .tb-item.on{background:#EFECFF !important;box-shadow:inset 0 0 0 1.5px var(--accent,#5B4BE0)}
 html .tb-item.on .tb-name,html .tb-item.on .tb-cnt{color:var(--accent-ink,#4A3BD0) !important}
 @media (prefers-color-scheme:dark){html .tb-item.on{background:#2E2A4A !important}html .tb-item.on .tb-name,html .tb-item.on .tb-cnt{color:#C9C1FF !important}}
+
+/* ── 5차 (2026-12-27): 애플 스타일 ────────────────────────────────────────
+   기준 값은 애플 한국 사이트에서 읽었다: 글자색 #1D1D1F · 보조 글자 #6E6E73 · 바탕 #F5F5F7 ·
+   제목 굵기 600~700 · 알약 단추(모서리 980px) · 반투명 메뉴 막대(blur 20px, 높이 44px).
+   - 연보라 물이 든 면과 선을 무채색으로, 그림자를 걷어 평평한 흰 카드로
+   - 제목은 덜 굵게(800 → 700), 이름은 카드 밖 큰 제목으로 (sm-ui.js 8번이 나머지를 흰 카드로 묶는다)
+   - 강조색은 성민T 보라 하나. 초록·분홍은 뜻이 있는 곳에만 남긴다
+   - 화면 맨 위에만 아주 옅은 색 번짐 하나
+   기능·데이터는 건드리지 않는다. 되돌리려면 이 구역과 sm-ui.js 8번을 지운다. */
+:root{
+  --ground:#F5F5F7;--surface:#FFFFFF;--panel:#F2F2F7;--panel-2:#E8E8ED;
+  --border:rgba(60,60,67,.13);--rule:rgba(60,60,67,.11);--control:#D2D2D7;
+  --ink:#1D1D1F;--muted:#424245;--faint:#6E6E73;
+  --r-card:22px;--r-inner:14px;
+  --sh-card:0 0 0 .5px rgba(0,0,0,.04);
+  --sh-float:0 0 0 .5px rgba(0,0,0,.06),0 22px 50px -14px rgba(0,0,0,.24);
+  --glass:rgba(245,245,247,.8);
+  --fill:rgba(118,118,128,.12);--fill-2:rgba(118,118,128,.2);
+  --wash:radial-gradient(560px 300px at 10% -60px,rgba(94,92,230,.17),transparent 70%),
+    radial-gradient(520px 280px at 94% -40px,rgba(255,55,95,.10),transparent 70%),
+    radial-gradient(640px 300px at 54% -110px,rgba(50,173,230,.13),transparent 70%);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ground:#000000;--surface:#1C1C1E;--panel:#2C2C2E;--panel-2:#3A3A3C;
+    --border:rgba(84,84,88,.65);--rule:rgba(84,84,88,.5);--control:#48484A;
+    --ink:#F5F5F7;--muted:#D1D1D6;--faint:#A1A1A6;
+    --sh-card:0 0 0 .5px rgba(255,255,255,.07);
+    --sh-float:0 0 0 .5px rgba(255,255,255,.1),0 24px 60px -12px rgba(0,0,0,.7);
+    --glass:rgba(22,22,23,.8);
+    --fill:rgba(118,118,128,.24);--fill-2:rgba(118,118,128,.36);
+    --wash:radial-gradient(560px 300px at 10% -60px,rgba(94,92,230,.30),transparent 70%),
+      radial-gradient(520px 280px at 94% -40px,rgba(255,55,95,.16),transparent 70%),
+      radial-gradient(640px 300px at 54% -110px,rgba(50,173,230,.18),transparent 70%);
+  }
+}
+
+/* 바탕: 맨 위에만 옅은 색 번짐 */
+body{background:var(--wash),var(--ground) !important;background-repeat:no-repeat !important}
+#splash{background:var(--ground) !important}
+#splash i{border-color:var(--panel-2) !important;border-top-color:var(--accent-ink) !important}
+
+/* 글자: 덜 굵게, 큰 제목은 크게 */
+.hdr-name{font-size:32px !important;font-weight:700 !important;letter-spacing:-.03em !important;line-height:1.12 !important}
+.hdr-sub,.htag{font-size:15px !important;color:var(--faint) !important;font-weight:400 !important}
+.smui-date{font-size:13px;font-weight:600;color:var(--faint);letter-spacing:0;margin-bottom:3px}
+.pc-title,.cb-title,.card-title,.card-head,.csec h2{font-size:19px !important;font-weight:700 !important;letter-spacing:-.024em !important}
+.tl-dayname,.dc-date{font-weight:700 !important;letter-spacing:-.024em !important}
+.plan-cal-month,.cal-month,.dc-pl-t,.tl-act-lb,.sec-t,.dm-g,.tb-name{font-weight:700 !important}
+.hs-v,.sn{font-size:23px !important;font-weight:700 !important;letter-spacing:-.028em !important}
+.hs-lb,.sl{font-size:12.5px !important;font-weight:500 !important;color:var(--faint) !important}
+.hw-row-v,.dc-v{font-size:15px !important}
+.dc-sec{font-weight:600 !important}
+@media (max-width:380px){.hs-v,.sn{font-size:21px !important}.hdr-name{font-size:29px !important}}
+
+/* 위 막대: 반투명 */
+.app-bar{height:52px !important}
+.app-mark{width:28px !important;height:28px !important;border-radius:8px !important;font-weight:700 !important;box-shadow:none !important}
+.app-name{font-size:16px !important;font-weight:600 !important}
+.app-name span{font-weight:400 !important}
+html.smui-scrolled .app-bar{border-bottom-color:rgba(0,0,0,.1)}
+.smui-acct-btn{background:var(--fill)}
+.smui-acct-btn:hover{background:var(--fill-2)}
+.smui-menu{border-radius:16px}
+
+/* 학생 홈·학부모: 이름은 카드 밖 큰 제목, 그 아래 요약을 흰 카드 하나로 (.smui-sum은 sm-ui.js가 묶은 상자) */
+html[data-smp="student"] .hdr.smui-lt,html[data-smp="view"] .hdr.smui-lt{background:none !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;overflow:visible !important}
+html[data-smp="student"] .hdr.smui-lt::before,html[data-smp="view"] .hdr.smui-lt::before{display:none}
+.hdr.smui-lt>:first-child{padding:10px 4px 18px}
+.smui-sum{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:18px 18px 16px}
+.smui-sum>.hdr-prog{margin-top:0 !important}
+.smui-sum .hdr-stats{background:none !important;border-radius:0 !important;margin-top:14px !important;border-top:.5px solid var(--rule);padding-top:4px}
+.smui-sum .stats{background:none !important;border-radius:0 !important;margin-top:0 !important}
+html[data-smp="view"] .smui-sum{padding:8px 6px}
+.hdr-stat+.hdr-stat,.sc+.sc{border-left:.5px solid var(--rule) !important}
+.hdr.smui-lt .hdr-temp{background:var(--surface) !important;box-shadow:var(--sh-card);border-radius:18px !important}
+.hdr-prog-seg{background:var(--panel-2) !important;height:6px !important}
+.hdr-grass i{background:var(--panel-2) !important}
+.hdr-grass i.one{background:var(--accent-soft) !important}
+.hdr-grass i.both{background:var(--mint-fill) !important}
+.hdr-grass i.future{background:transparent !important;box-shadow:inset 0 0 0 1px var(--panel-2)}
+.hdr-temp-tube{background:var(--panel-2) !important}
+@media(min-width:1024px){
+  html[data-smp="student"] .hdr.smui-lt>:first-child{padding:26px 8px 0}
+  html[data-smp="view"] .hdr.smui-lt{align-items:center}
+  html[data-smp="view"] .hdr.smui-lt>:first-child{padding:10px 8px 10px}
+}
+
+/* 카드 안: 무채색 면, 점선 대신 채운 면, 알약 단추 */
+.dc-pl.none{background:var(--panel) !important;border:none !important}
+.dc-pl-btn{border-radius:980px !important;box-shadow:none !important;font-weight:600 !important}
+.k-plan.none .dc-pl-btn{background:rgba(94,92,230,.13) !important}
+.k-done.none .dc-pl-btn{background:rgba(52,199,89,.16) !important}
+.k-next.none .dc-pl-btn{background:rgba(50,173,230,.12) !important}
+.cmt-read,.cb-cancel,.redo-btn{box-shadow:none !important;border-radius:980px !important}
+.cb-row.full{background:var(--panel) !important}
+.plan-cal-day.other-month .plan-cal-day-num,.cal-day.other-month .cal-day-num{color:#C7C7CC !important}
+.st-off{color:#D1D1D6 !important}
+.prob-cell{box-shadow:0 0 0 1px rgba(60,60,67,.16) inset}
+.myq-row{box-shadow:none !important}
+.plan-cal-day[style*="245, 242, 254"]{background:var(--panel) !important;border-color:transparent !important}
+html .sma-btn{border-radius:980px;box-shadow:none}
+html .sma-btn.pri{box-shadow:none}
+.myq-add{border:none !important;border-radius:980px !important;background:var(--fill) !important;font-weight:600 !important}
+.plan-detail-ov{background:rgba(0,0,0,.32) !important}
+
+/* 입력칸: 흰 바탕에 가는 테두리, 누르면 보라 테두리 */
+.inp,.linp,.sc-inp{background:var(--surface) !important;border:1px solid var(--control) !important;border-radius:12px !important;font-size:16px !important}
+input.inp,.linp,.lbox .inp{height:52px !important}
+.inp:hover,.linp:hover,.sc-inp:hover{background:var(--surface) !important;border-color:#A1A1A6 !important}
+.inp:focus,.linp:focus,.sc-inp:focus{background:var(--surface) !important;border-color:var(--accent) !important;box-shadow:0 0 0 4px rgba(94,92,230,.16) !important}
+.inp::placeholder,.linp::placeholder,.sc-inp::placeholder{color:#86868B !important}
+
+/* 단추: 알약 */
+.btn-pri,.lbtn,.upload-btn,.sc-btn,.sbtn{height:48px !important;border-radius:980px !important;font-size:16px !important;font-weight:600 !important;box-shadow:none !important;letter-spacing:-.01em}
+.btn-pri:disabled,.lbtn:disabled,.upload-btn:disabled,.sc-btn:disabled,.sbtn:disabled{background:var(--panel-2) !important;color:#86868B !important}
+
+/* 로그인: 색 번짐 위 반투명 흰 상자 */
+#loginPage{background:var(--wash),var(--ground) !important;background-repeat:no-repeat !important}
+.lbox{border-radius:34px !important;padding:44px 28px 30px !important;max-width:380px !important;background:rgba(255,255,255,.8) !important;
+  -webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 26px 60px -22px rgba(0,0,0,.2) !important}
+.lbox .ico,.lico{border-radius:16px !important;box-shadow:0 8px 20px -8px rgba(84,67,214,.5),inset 0 1px 0 rgba(255,255,255,.25) !important}
+.lbox .lbox-t{font-size:24px !important;font-weight:700 !important;letter-spacing:-.03em !important}
+.lbox .sub,.lbox .lsub{font-size:14px !important;color:var(--faint) !important}
+.lbox .l-ttl{font-size:24px !important;font-weight:700 !important;letter-spacing:-.03em !important}
+.lbox .l-sub{font-size:14px !important;color:var(--faint) !important}
+.lbox .btn.pri{height:48px !important;border-radius:980px !important;font-size:16px !important;font-weight:600 !important;box-shadow:none !important}
+.back-link,.lback{font-weight:400 !important;color:var(--accent-ink) !important;font-size:14px !important}
+.pw-forgot{color:var(--faint) !important}
+
+/* 아래 탭: 떠 있는 유리 알약 */
+html .tabbar{border-radius:34px;background:rgba(255,255,255,.76) !important;-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.08),inset 0 .5px 0 rgba(255,255,255,.9),0 10px 30px -12px rgba(0,0,0,.24)}
+html .tabbar a{border-radius:28px}
+html .tabbar a.on{background:var(--fill)}
+html .tb-ico,html .tb-lb{color:#6E6E73 !important}
+html .tb-lb{font-weight:500 !important}
+html .tabbar a.on .tb-ico,html .tabbar a.on .tb-lb{color:var(--accent-ink) !important}
+html .tabbar a.on .tb-lb{font-weight:600 !important}
+html .tb-badge{background:var(--accent-ink) !important;color:#fff !important;box-shadow:0 0 0 2px #fff}
+
+/* 첫 화면: 가운데 큰 제목, 평평한 흰 타일 둘, 알약 단추 */
+html[data-smp="main"] body{padding-top:0}
+html[data-smp="main"] .top{position:sticky;top:0;z-index:10;width:auto;max-width:none;margin:0 -16px;height:calc(48px + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(18px,calc(50% - 470px)) 0;background:var(--glass);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid rgba(0,0,0,.08)}
+html[data-smp="main"] .mark{width:24px;height:24px;border-radius:7px;font-size:12.5px;box-shadow:none}
+html[data-smp="main"] .mark-name{font-family:inherit !important;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+html[data-smp="main"] .admin-link,html[data-smp="main"] .clinic-link{height:44px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:400;color:var(--ink);opacity:.8}
+html[data-smp="main"] .admin-link:hover,html[data-smp="main"] .clinic-link:hover{background:none;opacity:1}
+html[data-smp="main"] .wrap{text-align:center;padding:44px 0 28px}
+html[data-smp="main"] .hero{margin-bottom:36px}
+html[data-smp="main"] .logo-text{font-family:inherit !important;font-size:40px;font-weight:700;letter-spacing:-.045em;line-height:1.05;
+  background:linear-gradient(96deg,#2B2880 0%,#4B3FCB 55%,#7466EE 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  padding:0 .06em .14em;margin-bottom:-.14em}
+html[data-smp="main"] .logo-sub{margin-top:12px;font-size:15px;line-height:1.5;font-weight:500;letter-spacing:-.015em;color:var(--faint)}
+html[data-smp="main"] .card-wide{align-items:center;text-align:center;min-height:196px;padding:26px 12px 22px;border-radius:28px;background:var(--surface);
+  box-shadow:none;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+html[data-smp="main"] .card-wide::before{inset:0;height:auto;background:radial-gradient(130% 62% at 50% 0%,rgba(94,92,230,.11),transparent 72%);pointer-events:none}
+html[data-smp="main"] .card-wide.parent::before{background:radial-gradient(130% 62% at 50% 0%,rgba(255,55,95,.09),transparent 72%)}
+html[data-smp="main"] .card-wide>*{position:relative}
+html[data-smp="main"] .card-wide:hover{background:var(--surface);transform:scale(1.015);box-shadow:2px 4px 14px rgba(0,0,0,.08)}
+html[data-smp="main"] .wide-title{font-size:22px;font-weight:700;letter-spacing:-.03em}
+html[data-smp="main"] .wide-desc{margin-top:8px;font-size:14px;line-height:1.5;color:var(--faint)}
+html[data-smp="main"] .wide-go,html[data-smp="main"] .card-wide.parent .wide-go{justify-content:center;margin-top:20px;height:36px;padding:0 16px;border-radius:980px;
+  background:var(--accent-ink);color:#fff;font-size:14px;font-weight:500}
+html[data-smp="main"] .wide-pill,html[data-smp="main"] .card-wide.parent .wide-pill{width:auto;height:auto;margin-left:5px;background:none;font-size:15px;line-height:1;transform:none !important}
+html[data-smp="main"] .brand{opacity:.45}
+@media(min-width:760px){
+  html[data-smp="main"] .wrap{max-width:620px;padding:64px 0 40px}
+  html[data-smp="main"] .hero{margin-bottom:52px}
+  html[data-smp="main"] .logo-text{font-size:52px}
+  html[data-smp="main"] .logo-sub{font-size:17px;margin-top:14px}
+  html[data-smp="main"] .wide-wrap{gap:20px}
+  html[data-smp="main"] .card-wide{min-height:232px;padding:36px 24px 30px;border-radius:30px}
+  html[data-smp="main"] .wide-title{font-size:26px;line-height:1.15}
+  html[data-smp="main"] .wide-desc{font-size:15px;margin-top:10px}
+  html[data-smp="main"] .wide-go,html[data-smp="main"] .card-wide.parent .wide-go{height:40px;padding:0 20px;font-size:15px;margin-top:26px}
+}
+
+/* 어두운 화면 */
+@media (prefers-color-scheme:dark){
+  html[data-smp="main"] .logo-text{background:linear-gradient(96deg,#C9C4FF 0%,#A39BFF 55%,#8E84FF 100%);-webkit-background-clip:text;background-clip:text}
+  html.smui-scrolled .app-bar{border-bottom-color:rgba(255,255,255,.12)}
+  .inp,.linp,.sc-inp{background:var(--surface) !important;border-color:var(--control) !important;color:var(--ink) !important}
+  .inp:hover,.linp:hover,.sc-inp:hover{background:var(--surface) !important;border-color:#6E6E73 !important}
+  .inp:focus,.linp:focus,.sc-inp:focus{background:var(--surface) !important;border-color:var(--accent) !important}
+  .inp::placeholder,.linp::placeholder,.sc-inp::placeholder{color:#8E8E93 !important}
+  .btn-pri:disabled,.lbtn:disabled,.upload-btn:disabled,.sc-btn:disabled,.sbtn:disabled{background:var(--panel) !important;color:#8E8E93 !important}
+  #loginPage{background:var(--wash),var(--ground) !important;background-repeat:no-repeat !important}
+  .lbox{background:rgba(28,28,30,.8) !important;box-shadow:0 0 0 .5px rgba(255,255,255,.1),0 26px 60px -22px rgba(0,0,0,.7) !important}
+  .dc-pl.none{background:var(--panel) !important}
+  .k-plan{--k:#B3A9FF}
+  .k-plan.none .dc-pl-btn{background:rgba(94,92,230,.3) !important}
+  .k-done.none .dc-pl-btn{background:rgba(52,199,89,.2) !important}
+  .k-next.none .dc-pl-btn{background:rgba(50,173,230,.2) !important}
+  .plan-cal-day.other-month .plan-cal-day-num,.cal-day.other-month .cal-day-num{color:#48484A !important}
+  .st-off{color:#3A3A3C !important}
+  .prob-cell{box-shadow:0 0 0 1px rgba(84,84,88,.65) inset}
+  html .tabbar{background:rgba(28,28,30,.78) !important;box-shadow:0 0 0 .5px rgba(255,255,255,.12),inset 0 .5px 0 rgba(255,255,255,.08),0 12px 32px -10px rgba(0,0,0,.8)}
+  html .tb-ico,html .tb-lb{color:#98989D !important}
+  html .tabbar a.on .tb-ico,html .tabbar a.on .tb-lb{color:#B3A9FF !important}
+  html .tb-badge{background:#6A5AE8 !important;color:#fff !important;box-shadow:0 0 0 2px #1C1C1E}
+  html[data-smp="main"] .top{border-bottom-color:rgba(255,255,255,.1)}
+  html[data-smp="main"] .card-wide::before{background:radial-gradient(130% 62% at 50% 0%,rgba(94,92,230,.24),transparent 72%)}
+  html[data-smp="main"] .card-wide.parent::before{background:radial-gradient(130% 62% at 50% 0%,rgba(255,55,95,.16),transparent 72%)}
+  html[data-smp="main"] .wide-go,html[data-smp="main"] .card-wide.parent .wide-go{background:#6A5AE8;color:#fff}
+}
+
+/* ── 날씨 표현 (2026-12-27) ───────────────────────────────────────────────
+   눈·비가 오는 시간에만 sm-ui.js 가 .smui-wx 를 만든다. 화면 맨 위 한 구역에서 약 25초 내리다 사라진다.
+   카드와 글자 뒤에 그려지고(z-index:-1) 누르기를 막지 않는다. 움직임 줄이기를 켠 기기에서는 보이지 않는다.
+   없애려면 이 구역을 지우고 sm-ui.js 의 WX_ON 을 false 로 바꾼다. */
+.smui-wx{--wx-h:460px;position:absolute;top:0;left:0;right:0;height:var(--wx-h);overflow:hidden;pointer-events:none;z-index:-1;
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);
+  animation:smwx-out 3s ease 24s forwards}
+.smui-wx i{position:absolute;top:0;display:block;will-change:transform;animation:smwx-snow 10s linear infinite}
+.smui-wx-snow i{border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(60,60,90,.2),0 1px 4px rgba(60,60,90,.3)}
+.smui-wx-rain i{width:1.5px;height:15px;border-radius:1px;background:rgba(72,100,170,.42);animation-name:smwx-rain}
+@keyframes smwx-snow{0%{transform:translate3d(0,-12px,0)}50%{transform:translate3d(16px,calc(var(--wx-h) / 2),0)}100%{transform:translate3d(-4px,var(--wx-h),0)}}
+@keyframes smwx-rain{0%{transform:translate3d(0,-24px,0) rotate(10deg)}100%{transform:translate3d(-80px,var(--wx-h),0) rotate(10deg)}}
+@keyframes smwx-out{to{opacity:0;visibility:hidden}}
+.smui-wx-credit{margin:22px 0 0;text-align:center;font-size:12px;line-height:1.5;font-weight:500;color:var(--faint)}
+.smui-wx-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+html[data-smp="main"] .smui-wx-credit{margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){.smui-wx{display:none}}
+@media (prefers-color-scheme:dark){
+  .smui-wx-snow i{background:rgba(255,255,255,.82);box-shadow:none}
+  .smui-wx-rain i{background:rgba(170,200,255,.42)}
+}

@@ -272,3 +272,31 @@ html .cv-stu-head{justify-content:flex-start;gap:8px;font-size:15px !important;b
 .cl-card-head .ld+.ld,.cl-card-head .le+.ld,.cs-row-h .le+.ld{margin-left:4px}
 .cs-name button{border-radius:99px}
 .cs-name button:hover{background:#FBE9F0}
+
+/* ── 애플 스타일 (2026-12-27) ─────────────────────────────────────────────
+   학생·학부모 화면(sm-ui.css 5차)과 같은 기준으로 맞춘다: 무채색 글자·면, 평평한 카드, 덜 굵은 제목.
+   배치와 기능은 그대로다. 되돌리려면 이 구역을 지운다. */
+:root{
+  --a-ground:#F5F5F7;--a-side:#EDEDF0;--a-panel:#F2F2F7;
+  --a-ink:#1D1D1F;--a-muted:#424245;--a-faint:#636366;--a-line:rgba(60,60,67,.11);
+  --sh-card:0 0 0 .5px rgba(0,0,0,.05);
+}
+.sb-head h1,.sb-class-name,html .td-t,.ps-date-label,.ps-group .ps-table th:first-child,.ps-group .ps-table th b,.cs-title2{font-weight:700 !important}
+.main [style^="font-size:16px;font-weight:700"]{font-size:28px !important;font-weight:700 !important;letter-spacing:-.03em !important}
+.sb-section{font-weight:600 !important;color:var(--a-faint) !important}
+html .sb-consult.on,html .si.on{box-shadow:none !important}
+.sb-head h1:before{box-shadow:none !important}
+/* 로그인: 옅은 색 번짐 위 반투명 흰 상자, 알약 단추 */
+#loginPage{background:
+  radial-gradient(560px 300px at 10% -60px,rgba(94,92,230,.17),transparent 70%),
+  radial-gradient(520px 280px at 94% -40px,rgba(255,55,95,.10),transparent 70%),
+  radial-gradient(640px 300px at 54% -110px,rgba(50,173,230,.13),transparent 70%),#F5F5F7 !important;background-repeat:no-repeat !important}
+#loginPage .lbox{border-radius:34px !important;max-width:380px !important;background:rgba(255,255,255,.8) !important;
+  -webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 26px 60px -22px rgba(0,0,0,.2) !important}
+#loginPage .lbox .ico{border-radius:16px}
+#loginPage .lbox h1{font-size:28px !important;font-weight:700 !important}
+#loginPage .lbox .sub{font-size:16px !important}
+#loginPage .inp{height:54px;background:#fff !important;border:1px solid #D2D2D7 !important;border-radius:12px !important;font-size:17px !important}
+#loginPage .inp:focus{border-color:var(--a-accent-2) !important;box-shadow:0 0 0 4px rgba(94,92,230,.16) !important}
+#loginPage .btn-pri{height:50px;border-radius:980px !important;box-shadow:none !important;font-size:17px !important;font-weight:600 !important}
