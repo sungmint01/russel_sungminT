@@ -263,3 +263,12 @@ html .cv-stu-head{justify-content:flex-start;gap:8px;font-size:15px !important;b
   #rm .mbd .fl{display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:4px}
   #rm .mbd .btn-aic{margin:0 !important}
 }
+
+/* 카드 머리줄·신청 시간 줄·채점 결과 줄의 글자 단추: 누르는 곳을 넓히고 '삭제'를 옆 단추와 띄운다 (2026-12-27) */
+.cl-card-head .lnk,.cs-row-h .lnk,.cl-result-row .lnk{min-height:30px;padding:0 10px;border-radius:9px}
+.cl-card-head .le,.cs-row-h .le,.cl-result-row .le{background:var(--a-accent-tint)}
+.cl-card-head .le:hover,.cs-row-h .le:hover,.cl-result-row .le:hover{background:#E7E4F3}
+.cl-card-head .ld:hover,.cs-row-h .ld:hover,.cl-result-row .ld:hover{background:#FBE9F0}
+.cl-card-head .ld+.ld,.cl-card-head .le+.ld,.cs-row-h .le+.ld{margin-left:4px}
+.cs-name button{border-radius:99px}
+.cs-name button:hover{background:#FBE9F0}

@@ -650,7 +650,7 @@ function plTiles(list,type,label){
       ?`<div class="dc-pl-c"><b>선생님 코멘트</b>${esc(String(x.comment).trim())}</div>`
       :'<div class="dc-pl-wait">코멘트 대기 중</div>';
     return `<div class="dc-pl ${type}"><div class="dc-pl-h"><span class="dc-pl-t">${label}</span><span class="dc-pl-s">제출${x.ts&&window.smTime?' '+smTime(x.ts):''}</span></div>${c}`
-      +`<button class="dc-pl-btn" id="dcb_${x._pid}" onclick="showPlanImg('${x._pid}',this)">사진 보기</button></div>`;
+      +`<button class="dc-pl-btn" id="dcb_${esc(x._pid)}" data-pid="${esc(x._pid)}" onclick="showPlanImg(this.dataset.pid,this)">사진 보기</button></div>`;
   }).join('');
 }
 // 사진은 눌렀을 때만 불러온다 (대역폭)
