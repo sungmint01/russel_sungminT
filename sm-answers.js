@@ -105,10 +105,13 @@
       var label = t.textContent;
       t.disabled = true; t.textContent = '받는 중…';
       try {
-        var url = URL.createObjectURL(await getBlob(fid));
-        if (act === 'open') {
-          if (win) win.location.href = url; else location.href = url;
+        var blob = await getBlob(fid);
+        var okType = /^(application\/pdf|image\/(png|jpe?g|webp|gif))/.test(blob.type || '');
+        var url = URL.createObjectURL(blob);
+        if (act === 'open' && okType) {
+          if (win) { try { win.opener = null; } catch (e) {} win.location.href = url; } else location.href = url;
         } else {
+          if (win) { try { win.close(); } catch (e) {} }
           var a = document.createElement('a');
           a.href = url; a.download = f.name || 'file';
           document.body.appendChild(a); a.click(); a.remove();

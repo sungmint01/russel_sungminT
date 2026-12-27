@@ -1,6 +1,18 @@
 /* sm-auth.js — 로그인 공용 (모든 페이지가 같은 파일을 쓴다)
    비밀번호는 로그인 서버(Cloudflare Worker)가 확인하고, 통과하면 Firebase 로그인 토큰을 준다.
    firebase-app · firebase-auth 스크립트보다 뒤에 불러야 한다. */
+/* 다른 사이트가 이 화면을 틀(iframe) 안에 넣어, 보이지 않게 덮어 놓고 누르게 하는 것을 막는다.
+   틀 안에서 열렸고 바깥이 우리 사이트가 아니면 화면을 숨기고 바깥 창을 우리 주소로 바꾸려 해 본다. (같은 사이트 안의 틀은 그대로 둔다) */
+(function () {
+  try {
+    if (window.top === window.self) return;
+    var same = false;
+    try { same = window.top.location.origin === window.location.origin; } catch (e) {}
+    if (same) return;
+    document.documentElement.style.display = 'none';
+    try { window.top.location = window.location.href; } catch (e) {}
+  } catch (e) {}
+})();
 var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
 
 (function () {
@@ -298,6 +310,8 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
 
   window.smLogout = function () {
     try { sessionStorage.removeItem('smProfile'); } catch (e) {}
+    try { indexedDB.deleteDatabase('smtPlanner'); } catch (e) {}
+    try { localStorage.removeItem('smui.consultName'); } catch (e) {}
     try { return fbAuth().signOut().catch(function () {}); } catch (e) { return Promise.resolve(); }
   };
 })();

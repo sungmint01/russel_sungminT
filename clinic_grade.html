@@ -421,6 +421,12 @@ const LIB={
   worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
   jspdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
 };
+// 바깥에서 받는 도구 파일의 변조 확인 값(cdnjs가 공개한 값). 받은 파일이 한 글자라도 다르면 브라우저가 실행하지 않는다
+const LIB_SRI={
+  pdf:'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==',
+  worker:'sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==',
+  jspdf:'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA=='
+};
 const WD='일월화수목금토';
 const unfold=new Set();   // 학생 이름을 펼친 반 (다시 그려도 유지)
 let mk=null, ansCache=null;   // mk: 정오 확인 중인 작업 {id,status,tests,dirty}
@@ -609,12 +615,20 @@ function renderFiles(){
 }
 
 /* ── 용량 줄이기 ── */
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('줄이기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));document.head.appendChild(s);});}
+function loadScript(src,sri){return new Promise((ok,no)=>{const s=document.createElement('script');if(sri){s.integrity=sri;s.crossOrigin='anonymous';}s.src=src;s.onload=ok;s.onerror=()=>no(new Error('줄이기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));document.head.appendChild(s);});}
+let _workerUrl='';
 async function libs(){
   if(!_libs) _libs=(async()=>{
-    if(!window.pdfjsLib) await loadScript(LIB.pdf);
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.worker;
-    if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript(LIB.jspdf);
+    if(!window.pdfjsLib) await loadScript(LIB.pdf,LIB_SRI.pdf);
+    // 작업 파일도 변조 확인을 거쳐 받고, 확인을 통과한 내용으로만 실행한다
+    if(!_workerUrl){
+      let r=null;
+      try{r=await fetch(LIB.worker,{integrity:LIB_SRI.worker});}catch(e){}
+      if(!r||!r.ok) throw new Error('줄이기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요');
+      _workerUrl=URL.createObjectURL(new Blob([await r.blob()],{type:'text/javascript'}));
+    }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc=_workerUrl;
+    if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript(LIB.jspdf,LIB_SRI.jspdf);
   })().catch(e=>{_libs=null;throw e;});
   return _libs;
 }
@@ -637,7 +651,7 @@ async function shrinkFile(f,onPage){
   };
   const blank=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);return {cv,ctx};};
   if(f.type==='application/pdf'){
-    const pdf=await window.pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+    const pdf=await window.pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
     for(let p=1;p<=pdf.numPages;p++){
       onPage(p,pdf.numPages);
       const page=await pdf.getPage(p), v1=page.getViewport({scale:1});

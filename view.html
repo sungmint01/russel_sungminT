@@ -454,7 +454,7 @@ function parentLogout(){
 }
 function showErr(title,msg){document.getElementById('load').innerHTML=`<div class="err"><div class="ei"></div><h2>${title}</h2><p>${msg}</p></div>`;}
 
-function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function escBr(t){return esc(t).replace(/\n/g,'<br>');}
 var GRADE_L={5:'A',4:'B',3:'C',2:'D',1:'E',0:'F'};
 // 별 5칸: 채운 별은 등급색, 빈 별은 옅게
@@ -577,9 +577,9 @@ function addDaysStr(ds,n){
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 function buildPlanMap(){
-  var m={};
+  var m=Object.create(null);
   Object.entries(_vPlannerData||{}).forEach(function(e){
-    var p=e[1]; if(!p||!p.date) return;
+    var p=e[1]; if(!p||!p.date||!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) return;
     (m[p.date]=m[p.date]||[]).push(Object.assign({},p,{_pid:e[0]}));
   });
   return m;
@@ -713,7 +713,7 @@ function renderSent(){
     <div class="sent-i">
       <div class="sent-t">
         <span>${(window.smWhen?smWhen(c.ts||0):new Date(c.ts||0).toLocaleString('ko-KR'))} · ${esc(c.name||'')}</span>
-        <button class="btn-del-sent" onclick="delConsult('${cid}')">삭제</button>
+        <button class="btn-del-sent" data-cid="${esc(cid)}" onclick="delConsult(this.dataset.cid)">삭제</button>
       </div>
       <div class="sent-body">${esc(c.content||'')}</div>
       ${c.reply

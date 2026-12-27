@@ -507,8 +507,8 @@ function onTbLoaded(){
   ids.forEach(function(tbId){
     var tb=tbData[tbId];
     var cnt=Object.keys(tb.problems||{}).length;
-    html+='<div class="tb-item" id="tbi_'+tbId+'" onclick="selectTb(\''+tbId+'\')">'+
-      '<div><div class="tb-name">'+tb.title+'</div></div>'+
+    html+='<div class="tb-item" id="tbi_'+escH(tbId)+'" data-tb="'+escH(tbId)+'" onclick="selectTb(this.dataset.tb)">'+
+      '<div><div class="tb-name">'+escH(tb.title)+'</div></div>'+
       '<div class="tb-cnt">'+cnt+'문제<span class="tb-chev" aria-hidden="true"></span></div></div>';
   });
   document.getElementById('tbSelectList').innerHTML=html;
@@ -610,7 +610,7 @@ function renderGrid(tb){
       var qn=part.filter(function(n){return !!myQuestions[n];}).length;
       var inner2='';
       part.forEach(function(n){ inner2+=buildCell(n,problems[n]||{},disp(n)); });
-      var label=disp(part[0])+' ~ '+disp(part[part.length-1]);
+      var label=escH(disp(part[0]))+' ~ '+escH(disp(part[part.length-1]));
       html+=secBox('c'+i,label,part.length+'문항'+(qn?' · <b>질문 '+qn+'</b>':''),inner2,qn>0);
     }
   }
@@ -620,7 +620,7 @@ function renderGrid(tb){
   scheduleOpenRefresh(tb);
 }
 
-function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 var mySeen={}, _myqExpand=false, _freeQAll={};
 function openFreeQSheet(){ document.getElementById('freeQSheet').classList.add('open'); }
 function closeFreeQSheet(e){
@@ -635,7 +635,7 @@ function renderMyQ(tb){
   var fresh=[], waiting=[];
   Object.keys(myQuestions).forEach(function(n){
     var p=problems[n]||{};
-    var lb=(p.section?p.section+' · ':'')+(p.num||n);
+    var lb=(p.section?escH(p.section)+' · ':'')+escH(p.num||n);
     var pg='';   // 교재 쪽수는 표시하지 않는다 (문제 번호만)
     if(ytVisible(p) && isNewVideo(effYtAt(p), mySeen[n])) fresh.push({n:n,lb:lb,pg:pg});
     else if(!ytVisible(p)) waiting.push({n:n,lb:lb,pg:pg,lockAt:ytLocked(p)?p.ytOpenAt:0});
@@ -657,7 +657,7 @@ function renderMyQ(tb){
   var h='<div class="myq-cap">내 질문</div>';
   var shownF = _myqExpand ? fresh : fresh.slice(0,5);
   shownF.forEach(function(q){
-    h+='<div class="myq-row new" onclick="'+(q.fq?'openFreeQDetail(\''+q.fq+'\')':'openYtSheet(\''+q.n+'\')')+'">'+
+    h+='<div class="myq-row new" data-fq="'+escH(q.fq||'')+'" data-n="'+escH(q.n||'')+'" onclick="'+(q.fq?'openFreeQDetail(this.dataset.fq)':'openYtSheet(this.dataset.n)')+'">'+
        '<span class="myq-ico">▶</span><div class="myq-body">'+
        '<div class="myq-t">'+q.lb+'</div>'+
        '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+'영상 도착</div></div></div>';
@@ -667,7 +667,7 @@ function renderMyQ(tb){
   if(waiting.length){
     h+='<div class="myq-cap wait">답변 대기 '+waiting.length+'개</div>';
     waiting.slice(0,3).forEach(function(q){
-      h+='<div class="myq-row" onclick="'+(q.fq?'openFreeQDetail(\''+q.fq+'\')':'toggleProb(\''+q.n+'\')')+'">'+
+      h+='<div class="myq-row" data-fq="'+escH(q.fq||'')+'" data-n="'+escH(q.n||'')+'" onclick="'+(q.fq?'openFreeQDetail(this.dataset.fq)':'toggleProb(this.dataset.n)')+'">'+
          '<span class="myq-ico q">'+(q.img?'▣':'?')+'</span><div class="myq-body">'+
          '<div class="myq-t">'+q.lb+'</div>'+
          '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+(q.lockAt?'영상 '+fmtOpenAt(q.lockAt)+' 공개':'답변 대기')+'</div></div></div>';
@@ -699,9 +699,9 @@ function buildCell(num,p,displayNum){
   var isChecked=!!myQuestions[num];
   var cls='prob-cell'+(isChecked?' checked':'')+(hasYt?' has-yt':'')+(locked?' yt-lock':'');
   // 영상 있으면 클릭=영상, 없으면(공개 전 포함) 클릭=질문 표시. 질문 해제는 선생님만.
-  var action=hasYt?'openYtSheet(\''+num+'\')':'toggleProb(\''+num+'\')';
-  return '<div class="'+cls+'" onclick="'+action+'" data-num="'+num+'"'+(locked?' title="영상 '+fmtOpenAt(p.ytOpenAt)+' 공개"':'')+'>'+
-    '<div class="prob-num">'+displayNum+'</div>'+
+  var action=hasYt?'openYtSheet(this.dataset.num)':'toggleProb(this.dataset.num)';
+  return '<div class="'+cls+'" onclick="'+action+'" data-num="'+escH(num)+'"'+(locked?' title="영상 '+escH(fmtOpenAt(p.ytOpenAt))+' 공개"':'')+'>'+
+    '<div class="prob-num">'+escH(displayNum)+'</div>'+
     '<div class="prob-yt-dot"></div>'+
     '</div>';
 }
@@ -810,12 +810,10 @@ function showYtSheet(num,p,url){
   markVideoSeen(activeTbId, num);
   // 주소 모양(youtu.be, watch?v=…&list=…, shorts)과 상관없이 영상 ID로 embed 주소를 만든다
   var _idm=String(url).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
-  var embedUrl=_idm?'https://www.youtube.com/embed/'+_idm[1]:url.replace('watch?v=','embed/').replace('youtu.be/','www.youtube.com/embed/');
-  if(!_idm&&embedUrl.includes('?')) embedUrl=embedUrl.split('?')[0];
   var _dispNum=((tb.problems||{})[num]||{}).num||num;
   document.getElementById('ytSheetTitle').textContent=(tb.title||'')+' · '+_dispNum+'번 문제';
   document.getElementById('ytSheetSub').textContent=p.title||'풀이 영상';
-  document.getElementById('ytSheetFrame').src=embedUrl;
+  document.getElementById('ytSheetFrame').src=_idm?'https://www.youtube.com/embed/'+_idm[1]:'';
   document.getElementById('ytSheet').classList.add('open');
   updateYtSheetBtn();
 }
@@ -938,11 +936,9 @@ function openFreeQDetail(id){
   var ytWrap=document.getElementById('fqDetailYt');
   var ytFrame=document.getElementById('fqDetailFrame');
   if(q.youtubeUrl){
-    var url=q.youtubeUrl;
-    var embed=url.replace('watch?v=','embed/').replace('youtu.be/','www.youtube.com/embed/');
-    if(embed.includes('?')) embed=embed.split('?')[0];
-    ytFrame.src=embed;
-    ytWrap.style.display='block';
+    var _m=String(q.youtubeUrl).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+    ytFrame.src=_m?'https://www.youtube.com/embed/'+_m[1]:'';
+    ytWrap.style.display=_m?'block':'none';
   }else{
     ytFrame.src='';
     ytWrap.style.display='none';

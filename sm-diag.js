@@ -191,7 +191,7 @@
       var a = -Math.PI / 2 + i * Math.PI / 3;
       h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R * Math.cos(a)).toFixed(1) + '" y2="' + (cy + R * Math.sin(a)).toFixed(1) + '" stroke="#E7E3F5"/>';
       var lx = cx + (R + 18) * Math.cos(a), ly = cy + (R + 18) * Math.sin(a) + 4;
-      var v = six && six[e.k] != null ? six[e.k] : '–';
+      var v = six && isFinite(Number(six[e.k])) ? Number(six[e.k]) : '–';
       h += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#3D3860">' + e.s +
         '<tspan font-size="11" fill="#7C6FD0"> ' + v + '</tspan></text>';
     });
@@ -225,7 +225,7 @@
     }
     h += '<div class="smd-sec">6요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}) + '</div><div class="smd-els">';
     EL.forEach(function (e) {
-      var v = d.six && d.six[e.k] != null ? d.six[e.k] : null;
+      var v = d.six && isFinite(Number(d.six[e.k])) ? Number(d.six[e.k]) : null;
       h += '<div class="smd-el" title="' + esc(e.d) + '"><span class="nm">' + e.f + '</span><span class="bar"><i style="width:' + (v || 0) + '%"></i></span>' +
         '<span class="sc">' + (v == null ? '–' : v) + '</span></div>';
     });

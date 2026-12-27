@@ -2267,7 +2267,7 @@ function csEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g
 function jsArg(t){return csEsc(JSON.stringify(String(t==null?'':t)));}
 function csWhen(sl){
   var d=new Date(sl.date+'T00:00:00');
-  return (d.getMonth()+1)+'/'+d.getDate()+'('+CS_DOW[d.getDay()]+') '+sl.start+'–'+sl.end;
+  return (d.getMonth()+1)+'/'+d.getDate()+'('+CS_DOW[d.getDay()]+') '+csEsc(sl.start)+'–'+csEsc(sl.end);
 }
 function csStartTs(sl){return new Date(sl.date+'T'+sl.start+':00').getTime();}
 function renderClinicSlots(){
@@ -2289,7 +2289,7 @@ function renderClinicSlots(){
     return '<div class="cs-row'+(isPast?' past':'')+'"><div class="cs-row-h">'
       +'<span class="cs-when">'+csWhen(sl)+(isPast?' · 지남':'')+'</span>'
       +'<div style="display:flex;align-items:center;gap:8px">'
-      +'<span class="cs-cnt'+(full?' full':'')+'">'+sids.length+'/'+sl.cap+(full?' 마감':'')+'</span>'
+      +'<span class="cs-cnt'+(full?' full':'')+'">'+sids.length+'/'+(Number(sl.cap)||0)+(full?' 마감':'')+'</span>'
       +(isPast?'':'<button class="lnk le" onclick="csEditCap('+jsArg(id)+')">정원 수정</button>')
       +'<button class="lnk ld" onclick="csDeleteSlot('+jsArg(id)+')">'+(isPast?'삭제':'닫기')+'</button>'
       +'</div></div>'

@@ -8,6 +8,18 @@
    7) 새 버전 안내: 쓰던 내용이 사라지지 않게 바로 새로 열지 않고 물어본다
    8) 큰 제목: 학생 홈·학부모 화면에서 이름을 카드 밖으로 내고 나머지를 흰 카드 하나로 묶는다 (모양만)
    9) 날씨: 눈·비가 오는 시간에 화면 위쪽에 잠깐 눈송이·빗줄기 (재미 요소, 자료와 무관) */
+/* 다른 사이트가 이 화면을 틀(iframe) 안에 넣어, 보이지 않게 덮어 놓고 누르게 하는 것을 막는다.
+   틀 안에서 열렸고 바깥이 우리 사이트가 아니면 화면을 숨기고 바깥 창을 우리 주소로 바꾸려 해 본다. (같은 사이트 안의 틀은 그대로 둔다) */
+(function () {
+  try {
+    if (window.top === window.self) return;
+    var same = false;
+    try { same = window.top.location.origin === window.location.origin; } catch (e) {}
+    if (same) return;
+    document.documentElement.style.display = 'none';
+    try { window.top.location = window.location.href; } catch (e) {}
+  } catch (e) {}
+})();
 (function () {
   var page = (location.pathname.split('/').pop() || 'main.html').replace(/\.html?$/, '') || 'main';
   document.documentElement.setAttribute('data-smp', page);

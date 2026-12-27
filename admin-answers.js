@@ -47,7 +47,7 @@ function ansEnsureDom() {
     '<button type="button" class="bm-class-chip" onclick="ansSetOpen(0)">지금 바로</button>' +
     '<button type="button" class="bm-class-chip" onclick="ansSetOpen(1)">오늘 22:00</button>' +
     '<button type="button" class="bm-class-chip" onclick="ansSetOpen(2)">내일 22:00</button></div></div>' +
-    '<div class="fg"><label class="fl" id="ansFileLabel">파일 * (PDF·사진, 24MB까지)</label><input class="inp" id="ansFile" type="file" accept=".pdf,application/pdf,image/*"></div>' +
+    '<div class="fg"><label class="fl" id="ansFileLabel">파일 * (PDF·사진, 24MB까지)</label><input class="inp" id="ansFile" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"></div>' +
     '<div class="ans-hint" id="ansFormInfo" style="display:none"></div>' +
     '</div><div class="mf"><button class="btn-cn" onclick="ansCloseForm()">취소</button><button class="btn-sv" id="ansSaveBtn" onclick="ansSave()">저장</button></div></div>';
   ov.addEventListener('click', function (e) { if (e.target === ov && !_ansBusy) ansCloseForm(); });
@@ -200,8 +200,10 @@ async function ansView(fid) {
   try {
     var res = await smWorkerFetch('/ans/get?fid=' + encodeURIComponent(fid));
     if (!res.ok) { var d = null; try { d = await res.json(); } catch (e) {} throw new Error((d && d.error) || '파일을 받지 못했어요'); }
-    var url = URL.createObjectURL(await res.blob());
-    if (w) w.location.href = url; else location.href = url;
+    var _b = await res.blob();
+    if (!/^(application\/pdf|image\/(png|jpe?g|webp|gif))/.test(_b.type || '')) { if (w) { try { w.close(); } catch (e) {} } var _a = document.createElement('a'); _a.href = URL.createObjectURL(_b); _a.download = 'answer'; document.body.appendChild(_a); _a.click(); _a.remove(); return; }
+    var url = URL.createObjectURL(_b);
+    if (w) { try { w.opener = null; } catch (e) {} w.location.href = url; } else location.href = url;
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   } catch (e) {
     if (w) w.close();

@@ -919,7 +919,7 @@ function renderPlanSlots() {
     var t = document.getElementById('doneThumb');
     t.textContent = '불러오는 중...';
     loadPlannerImg(sub.pid).then(function (src) {
-      if (src) t.innerHTML = '<img src="' + src + '">';
+      if (src) { var im = document.createElement('img'); im.src = src; im.alt = '플래너 사진'; t.replaceChildren(im); }
       else t.textContent = '사진을 불러오지 못했습니다';
     }).catch(function () { t.textContent = '사진을 불러오지 못했습니다'; });
   } else {
@@ -994,7 +994,7 @@ function shiftDay(n) {
 }
 
 function esc(t) {
-  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 // ── 상담 요청 ──
 async function submitStuConsult() {
@@ -1028,7 +1028,7 @@ function renderStuConsults(data) {
     var cid = x[0], c = x[1];
     return '<div class="sc-item">' +
       '<div class="sc-meta"><span>' + (window.smWhen ? smWhen(c.ts || 0) : new Date(c.ts || 0).toLocaleString('ko-KR')) + '</span>' +
-      '<button class="sc-del" onclick="delStuConsult(\'' + esc(cid) + '\')">삭제</button></div>' +
+      '<button class="sc-del" data-cid="' + esc(cid) + '" onclick="delStuConsult(this.dataset.cid)">삭제</button></div>' +
       '<div class="sc-body">' + esc(c.content || '') + '</div>' +
       (c.reply
         ? '<div class="sc-reply"><div class="sc-reply-hd">선생님 답변' + (c.replyAt ? ' · ' + (window.smWhen?smWhen(c.replyAt):new Date(c.replyAt).toLocaleString('ko-KR')) : '') + '</div>' + esc(c.reply) + '</div>'
@@ -1086,7 +1086,7 @@ function cbDay(sl) {
   var d = new Date(sl.date + 'T00:00:00');
   return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + CB_DOW[d.getDay()] + ')';
 }
-function cbTime(sl) { return sl.start + '–' + sl.end; }
+function cbTime(sl) { return esc(sl.start) + '–' + esc(sl.end); }
 function renderClinicBooking() {
   var card = document.getElementById('cbCard');
   if (!card) return;
@@ -1101,11 +1101,11 @@ function renderClinicBooking() {
     if (bk[stuId]) {
       mine += '<div class="cb-mine"><div><div class="cb-mine-lb">신청 완료</div>'
         + '<div class="cb-mine-v">' + cbDay(sl) + ' ' + cbTime(sl) + '</div></div>'
-        + '<button class="cb-cancel" onclick="cbCancel(\'' + id + '\')">취소</button></div>';
+        + '<button class="cb-cancel" data-sid="' + esc(id) + '" onclick="cbCancel(this.dataset.sid)">취소</button></div>';
       return;
     }
     var left = sl.cap - Object.keys(bk).length;
-    list += '<button class="cb-row' + (left > 0 ? '' : ' full') + '"' + (left > 0 ? ' onclick="cbBook(\'' + id + '\')"' : '') + '>'
+    list += '<button class="cb-row' + (left > 0 ? '' : ' full') + '"' + (left > 0 ? ' data-sid="' + esc(id) + '" onclick="cbBook(this.dataset.sid)"' : '') + '>'
       + '<div><div class="cb-d">' + cbDay(sl) + '</div><div class="cb-t">' + cbTime(sl) + '</div></div>'
       + '<span class="cb-left">' + (left > 0 ? left + '자리 남음' : '마감') + '</span></button>';
   });
@@ -1412,9 +1412,9 @@ function renderPlanCal() {
   var firstDay = new Date(_planCalYear, _planCalMonth, 1).getDay();
   var daysInMonth = new Date(_planCalYear, _planCalMonth + 1, 0).getDate();
   var daysInPrev = new Date(_planCalYear, _planCalMonth, 0).getDate();
-  var dateMap = {};
+  var dateMap = Object.create(null);
   Object.entries(plannerData).forEach(function([pid_,p]) {
-    if (!p.date) return;
+    if (!p.date || !/^\d{4}-\d{2}-\d{2}$/.test(p.date)) return;
     if (!dateMap[p.date]) dateMap[p.date] = [];
     dateMap[p.date].push(Object.assign({},p,{_pid:pid_}));
   });
@@ -1512,16 +1512,16 @@ function openPlanDetail(ds, plans) {
       ? '<span class="plan-type-badge badge-done">완료</span>'
       : '<span class="plan-type-badge badge-plan">계획</span>';
     var commentHtml = p.comment
-      ? '<div class="pdm-comment"><div class="pdm-comment-head">선생님 코멘트</div>' + p.comment.split('\n').join('<br>') + '</div>'
+      ? '<div class="pdm-comment"><div class="pdm-comment-head">선생님 코멘트</div>' + esc(p.comment).split('\n').join('<br>') + '</div>'
       : '<div class="pdm-no-comment">코멘트 대기 중</div>';
     html += '<div class="pdm-item">';
     html += '<div class="pdm-item-head">' + badge + '</div>';
     const thumbSrc = p.thumbData || p.imageData || p.imageUrl || '';
     const pid_ = p._pid || '';
     if(thumbSrc){
-      html += '<img class="pdm-img" src="' + thumbSrc + '" loading="lazy" alt="플래너 사진" onclick="openLightbox(this.src)">';
+      html += '<img class="pdm-img" src="' + esc(thumbSrc) + '" loading="lazy" alt="플래너 사진" onclick="openLightbox(this.src)">';
     } else if(pid_){
-      html += '<div class="pdm-img pdm-loading" id="pdmimg_' + pid_ + '">불러오는 중...</div>';
+      html += '<div class="pdm-img pdm-loading" id="pdmimg_' + esc(pid_) + '">불러오는 중...</div>';
     }
     html += commentHtml + '</div>';
   });
