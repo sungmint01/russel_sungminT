@@ -329,6 +329,8 @@ textarea.inp{resize:vertical;min-height:68px}
 .aic-sub{font-size:12px;color:#6E6C78;margin-bottom:14px}
 .aic-lb{font-size:12px;font-weight:700;color:#5443D6;letter-spacing:.3px;margin:14px 0 7px}
 .aic-chips{display:flex;flex-wrap:wrap;gap:6px}
+.aic-grp{font-size:12px;color:#6E6C78;margin:11px 0 6px}
+.aic-grp:first-child{margin-top:0}
 .aic-chip{border:1px solid rgba(139,127,217,.22);background:#fff;color:#5F5B85;border-radius:99px;
   padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer;transition:.18s}
 .aic-chip:hover{border-color:#A89BEB}
@@ -4104,14 +4106,26 @@ function tuid(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Date.n
 var AIC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx47ZmWUXtLq7NbJ_sPvan37fkYV3hoeCGwliCJzsLLvpahP9aWwLJ_mkQCGWVOgYNR/exec';   // Google Apps Script 중계 (Cloudflare는 홍콩 경유 시 Gemini 거절)
 
 var AIC_PRESET = {
-  planner: ['집중 잘함','계획 충실','분량 적음','계획만 세움','오답정리 필요',
-            '질문 많이 함','꾸준함','밀린 부분 있음','속도 빨라짐','글씨 정성'],
-  homework: ['숙제 완료','일부 미제출','오답 많음','실수 반복','풀이 과정 생략',
-             '난이도 어려워함','복습 필요','성실함','시간 부족','개념 흔들림'],
-  clinic: ['오답 원인 분석','개념 재설명','유형 반복 연습','계산 실수 교정','풀이 과정 점검',
-           '시간 재고 풀기','질문 해결','취약 단원 보완','변형 문제 풀이','다음 클리닉 이어서'],
-  parent: ['수업 태도 좋음','숙제 성실','성적 오름세','집중력 흐트러짐','숙제 미흡',
-           '지각·결석','클리닉 참여 권장','시험 대비 안내','가정에서 확인 부탁','칭찬 부탁']
+  planner: [
+    { g:'잘한 점', items:['계획이 구체적','계획대로 실천','분량 충분','꾸준히 제출','시간 배분 좋음','오답 정리 꼼꼼','복습까지 넣음','스스로 점검함','지난번보다 나아짐'] },
+    { g:'아쉬운 점', items:['분량 적음','계획만 세움','실천율 낮음','계획이 막연함','밀린 부분 있음','한 과목에 치우침','수학 시간 부족','복습 빠짐','제출 늦음','사진이 흐림'] },
+    { g:'다음에 할 일', items:['오답부터 정리','우선순위 정하기','분량 줄여 끝까지','시간 단위로 나누기','숙제 먼저 넣기','주말에 밀린 것 보충','실천 여부 표시하기','시험 대비 계획 세우기'] }
+  ],
+  homework: [
+    { g:'잘한 점', items:['숙제 완료','풀이 과정 꼼꼼','오답 스스로 고침','정답률 높음','어려운 문제 도전','질문 표시해 옴','채점까지 해 옴','지난번보다 나아짐'] },
+    { g:'아쉬운 점', items:['일부 미완성','숙제 안 해 옴','오답 많음','계산 실수 반복','풀이 과정 생략','답만 적음','개념 흔들림','같은 유형 반복 오답','채점 안 함','답지 의존 보임','시간 부족','어려워함'] },
+    { g:'다음에 할 일', items:['오답 다시 풀기','풀이 과정 쓰기','개념 복습 후 다시 풀기','모르는 문제 질문하기','클리닉에서 확인','유형 반복 연습','미완성분 다음 시간까지','매일 나눠 풀기'] }
+  ],
+  clinic: [
+    { g:'다룬 내용', items:['오답 원인 분석','개념 재설명','유형 반복 연습','계산 실수 교정','풀이 과정 점검','질문 해결','취약 단원 보완','변형 문제 풀이','시간 재고 풀기','숙제 오답 풀이','테스트 오답 풀이','재시험 진행','서술형 연습','지난 내용 복습'] },
+    { g:'학생 모습', items:['집중 잘함','이해 빠름','스스로 풀어냄','질문 적극적','설명 후 해결','아직 헷갈려함','시간 더 필요','실수 줄어듦'] },
+    { g:'다음에 할 일', items:['다음 클리닉 이어서','같은 유형 숙제로','오답노트 정리','집에서 한 번 더 풀기','재시험 예정','다음 시간에 확인'] }
+  ],
+  parent: [
+    { g:'좋은 소식', items:['수업 태도 좋음','숙제 성실','성적 오름세','질문 적극적','집중력 좋아짐','클리닉 꾸준히 참여','실수 줄어듦','플래너 꾸준히 제출','어려운 문제 도전'] },
+    { g:'살펴볼 점', items:['집중력 흐트러짐','숙제 미흡','숙제 밀림','지각','결석','성적 주춤','개념 흔들림','계산 실수 잦음','수업 중 졸음','휴대폰 사용','피곤해 보임'] },
+    { g:'안내·부탁', items:['클리닉 참여 권장','시험 대비 안내','보충 일정 안내','재시험 안내','가정에서 숙제 확인 부탁','오답노트 확인 부탁','칭찬 부탁','수면 관리 부탁','상담 요청'] }
+  ]
 };
 var AIC_TITLE = { planner:'코멘트 초안 만들기', homework:'코멘트 초안 만들기',
                   clinic:'클리닉 내용 초안 만들기', parent:'학부모 메모 초안 만들기' };
@@ -4126,8 +4140,10 @@ function openAic(target, kind){
   var tt = document.querySelector('#aicOv .aic-t');
   if(tt) tt.textContent = AIC_TITLE[_aicKind] || AIC_TITLE.planner;
   _aicTone = 'warm';
-  var chips = AIC_PRESET[_aicKind].map(function(k){
-    return '<button class="aic-chip" onclick="toggleAicChip(this)">'+k+'</button>';
+  var chips = AIC_PRESET[_aicKind].map(function(grp){
+    return '<div class="aic-grp">'+grp.g+'</div><div class="aic-chips">'+grp.items.map(function(k){
+      return '<button type="button" class="aic-chip" onclick="toggleAicChip(this)">'+k+'</button>';
+    }).join('')+'</div>';
   }).join('');
   document.getElementById('aicChips').innerHTML = chips;
   document.getElementById('aicKw').value = '';
@@ -4262,7 +4278,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
     <div class="aic-sub">키워드만 보냅니다. 학생 이름·성적은 전송하지 않습니다.</div>
 
     <div class="aic-lb">상황 (눌러서 추가)</div>
-    <div class="aic-chips" id="aicChips"></div>
+    <div id="aicChips"></div>
 
     <div class="aic-lb">직접 메모</div>
     <textarea class="aic-ta" id="aicKw" placeholder="예: 집중 좋았음, 유제 3번 반복 실수, 오답노트 밀림"></textarea>
