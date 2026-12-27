@@ -180,15 +180,15 @@
     bar.querySelector('.go').onclick = function () { openVersion(sv); };
   };
 
-  // 9) 날씨: 학원 근처에 지금 눈·비가 오면 화면 위쪽에 눈송이·빗줄기를 잠깐(약 25초) 흘리고, 날짜 옆에 한마디를 붙인다.
+  // 9) 날씨: 학원 근처에 지금 눈·비가 오면 눈송이(화면 가득 약 45초)·빗줄기(화면 위쪽 약 25초)를 잠깐 흘리고, 날짜 옆에 한마디를 붙인다.
+  //    눈 오는 날에는 첫 화면 로고(sungminT)의 T 옆에 작은 눈사람도 선다(그림과 자리는 sm-ui.css 의 '날씨 표현').
   //    재미 요소일 뿐이고 자료·저장과는 무관하다. 끄려면 WX_ON 을 false 로 바꾼다.
-  //    날씨 정보 ① 서울공항(성남, 대치동에서 약 7km)의 실제 관측. 한 시간마다 새로 나온다. 아이오와 주립대(IEM)가 모아서 무료로 내준다.
-  //             ② 관측을 못 받거나 2시간 넘게 낡았으면 대치동 예보(노르웨이 기상청 MET Norway)로 대신한다.
-  //    기기마다 관측은 15분, 예보는 30분에 한 번만 받아 적어 둔다. 둘 다 못 받으면 아무것도 하지 않고 10분 뒤에 다시 본다.
+  //    날씨는 서울공항(성남, 대치동에서 약 7km)의 실제 관측만 쓴다. 한 시간마다 새로 나온다. 아이오와 주립대(IEM)가 모아서 무료로 내준다(공공 자료).
+  //    화면에 출처 글은 띄우지 않는다. 예보(MET Norway)는 출처 표시가 쓰는 조건이라 쓰지 않는다.
+  //    기기마다 15분에 한 번만 받아 적어 둔다. 관측을 못 받거나 2시간 넘게 낡았으면 아무것도 하지 않고 10분 뒤에 다시 본다.
   //    미리 보기: 주소 끝에 ?wx=snow 또는 ?wx=rain (주소에 이미 ? 가 있으면 &wx=snow)
   var WX_ON = true, WX_KEY = 'smui-wx';
   var WX_OBS = 'https://mesonet.agron.iastate.edu/json/current.py?network=KR__ASOS&station=RKSM';
-  var WX_FC = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=37.49&lon=127.06';
   function wxObs(j) { // 관측(공항 기상 보고의 현재 날씨 기호: -SN, RA, SHSN …) → snow | rain | none. 믿을 수 없으면 null
     var o = j && (j.last_ob || j), t = o && Date.parse(o.utc_valid), w = o && o.presentwx, now = Date.now(), snow = false, rain = false, i, c;
     if (!t || !w || typeof w.length !== 'number' || typeof w === 'string') return null;
@@ -201,34 +201,41 @@
     }
     return snow ? 'snow' : rain ? 'rain' : 'none';
   }
-  function wxFc(j) { // 예보 목록에서 지금 시각이 속한 한 시간의 기호(lightsnow, rainshowers_day …) → snow | rain | none
-    var ts = j && j.properties && j.properties.timeseries, now = Date.now(), pick = null, i, d, s;
-    if (!ts || !ts.length) return 'none';
-    for (i = 0; i < ts.length; i++) { if (Date.parse(ts[i].time) <= now) pick = ts[i]; else break; }
-    d = (pick || ts[0]).data || {};
-    s = String(((d.next_1_hours || d.next_6_hours || {}).summary || {}).symbol_code || '');
-    return /snow|sleet/.test(s) ? 'snow' : /rain|thunder/.test(s) ? 'rain' : 'none';
-  }
-  function wxShow(kind, src) {
+  function wxShow(kind) {
     if ((kind !== 'snow' && kind !== 'rain') || document.querySelector('.smui-wx')) return;
-    var box = document.createElement('div'), n = kind === 'snow' ? 40 : 28, seed = 20261227, i, el, v;
+    var snow = kind === 'snow', box = document.createElement('div'), sky = null, seed = 20261227, i, el, v, s;
+    var n = snow ? Math.min(90, Math.max(56, Math.round((window.innerWidth || 390) / 7))) : 28; // 눈은 화면 너비에 맞춰 56~90송이
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     box.className = 'smui-wx smui-wx-' + kind;
     box.setAttribute('aria-hidden', 'true');
     for (i = 0; i < n; i++) {
       el = document.createElement('i');
       el.style.left = (2 + rnd() * 96).toFixed(1) + '%';
-      el.style.opacity = (0.5 + rnd() * 0.5).toFixed(2);
-      if (kind === 'snow') {
-        v = (3 + rnd() * 4.5).toFixed(1) + 'px'; el.style.width = v; el.style.height = v;
-        v = 8 + rnd() * 7;
-      } else v = 0.8 + rnd() * 0.6;
+      if (snow) { // s: 0 = 먼 눈(작고 느리고 옅다) … 1 = 가까운 눈(크고 빠르고 또렷하다)
+        s = rnd();
+        v = (4 + s * 6.5).toFixed(1) + 'px'; el.style.width = v; el.style.height = v;
+        el.style.opacity = (0.72 + s * 0.28).toFixed(2);
+        v = 16 - s * 7 + rnd() * 2;
+      } else {
+        el.style.opacity = (0.5 + rnd() * 0.5).toFixed(2);
+        v = 0.8 + rnd() * 0.6;
+      }
       el.style.animationDuration = v.toFixed(2) + 's';
       el.style.animationDelay = (-rnd() * v).toFixed(2) + 's'; // 처음부터 떨어지는 중인 것처럼
       box.appendChild(el);
     }
+    if (snow) { // 흰 눈이 밝은 바탕에서도 보이게 옅은 하늘빛을 깔고, 첫 화면 로고 옆 눈사람을 켠다(html.smui-snowing)
+      sky = document.createElement('div');
+      sky.className = 'smui-wx-sky';
+      sky.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(sky);
+      document.documentElement.classList.add('smui-snowing');
+    }
     document.body.appendChild(box);
-    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 28000);
+    setTimeout(function () {
+      if (box.parentNode) box.parentNode.removeChild(box);
+      if (sky && sky.parentNode) sky.parentNode.removeChild(sky);
+    }, snow ? 49000 : 28000);
     var d = document.querySelector('.smui-date'), t;
     if (d && !d.querySelector('.smui-wx-tag')) {
       t = document.createElement('span');
@@ -236,23 +243,13 @@
       t.textContent = kind === 'snow' ? ' · 눈 오는 날' : ' · 비 오는 날';
       d.appendChild(t);
     }
-    // 출처 표시
-    var host = document.getElementById('app') || document.getElementById('wrap') || document.body;
-    if (!document.querySelector('.smui-wx-credit')) {
-      t = document.createElement('p');
-      t.className = 'smui-wx-credit';
-      t.innerHTML = src === 'fc'
-        ? '날씨 정보 <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a> 예보'
-        : '날씨 정보 <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener noreferrer">IEM</a> · 서울공항 관측';
-      host.appendChild(t);
-    }
   }
   function weather() {
     if (!WX_ON || !/^(main|student|view|textbook_q|grades)$/.test(page)) return;
     var m = /[?&]wx=(snow|rain)\b/.exec(location.search), c = null, now = Date.now();
-    if (m) return wxShow(m[1], 'obs');
+    if (m) return wxShow(m[1]);
     try { c = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); } catch (e) {}
-    if (c && c.k && now >= c.t && now < c.x) return wxShow(c.k, c.s);
+    if (c && c.k && c.s !== 'fc' && now >= c.t && now < c.x) return wxShow(c.k);   // 예전에 예보로 적어 둔 것은 쓰지 않는다
     if (!window.fetch) return;
     function keep(k, s, min) { try { localStorage.setItem(WX_KEY, JSON.stringify({ t: Date.now(), x: Date.now() + min * 60000, k: k, s: s })); } catch (e) {} }
     function get(url) { // 6초 안에 답이 없으면 그만둔다. 실패는 모두 null
@@ -264,11 +261,8 @@
     }
     get(WX_OBS).then(function (j) {
       var k = wxObs(j);
-      if (k) { keep(k, 'obs', 15); return wxShow(k, 'obs'); }
-      return get(WX_FC).then(function (f) {
-        if (!f) return keep('none', '', 10);
-        k = wxFc(f); keep(k, 'fc', 30); wxShow(k, 'fc');
-      });
+      if (k) { keep(k, 'obs', 15); wxShow(k); }
+      else keep('none', '', 10);
     });
   }
 

@@ -642,8 +642,12 @@ html[data-smp="main"] .brand{opacity:.45}
 }
 
 /* ── 날씨 표현 (2026-12-27) ───────────────────────────────────────────────
-   눈·비가 오는 시간에만 sm-ui.js 가 .smui-wx 를 만든다. 화면 맨 위 한 구역에서 약 25초 내리다 사라진다.
-   카드와 글자 뒤에 그려지고(z-index:-1) 누르기를 막지 않는다. 움직임 줄이기를 켠 기기에서는 보이지 않는다.
+   눈·비가 오는 시간에만 sm-ui.js 가 .smui-wx 를 만든다. 누르기를 막지 않는다.
+   비: 화면 맨 위 한 구역에서 약 25초 내리다 사라진다. 카드와 글자 뒤에 그려진다(z-index:-1).
+   눈: 화면 가득 약 45초 내리다 사라진다. 흰 눈이 밝은 바탕에서도 보이도록 위쪽에 옅은 하늘빛(.smui-wx-sky)을 깔고 눈송이 둘레를 연보라로 번지게 했다.
+       첫 화면에서는 눈송이가 카드 앞으로 지나가고, 다른 화면에서는 카드와 글자 뒤로 내린다.
+       눈이 오면 html 에 smui-snowing 이 붙고, 첫 화면 로고(sungminT)의 T 옆에 작은 눈사람이 선다(글자 자리는 밀리지 않는다).
+   움직임 줄이기를 켠 기기에서는 눈·비가 보이지 않고 눈사람만 선다.
    없애려면 이 구역을 지우고 sm-ui.js 의 WX_ON 을 false 로 바꾼다. */
 .smui-wx{--wx-h:460px;position:absolute;top:0;left:0;right:0;height:var(--wx-h);overflow:hidden;pointer-events:none;z-index:-1;
   -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);
@@ -651,14 +655,28 @@ html[data-smp="main"] .brand{opacity:.45}
 .smui-wx i{position:absolute;top:0;display:block;will-change:transform;animation:smwx-snow 10s linear infinite}
 .smui-wx-snow i{border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(60,60,90,.2),0 1px 4px rgba(60,60,90,.3)}
 .smui-wx-rain i{width:1.5px;height:15px;border-radius:1px;background:rgba(72,100,170,.42);animation-name:smwx-rain}
+.smui-wx-snow{--wx-h:100vh;position:fixed;-webkit-mask-image:none;mask-image:none;animation:smwx-out 4s ease 44s forwards}
+.smui-wx-snow i{background:#fff;box-shadow:0 0 0 .5px rgba(110,118,215,.28),0 0 5px 1px rgba(88,92,205,.45)}
+html[data-smp="main"] .smui-wx-snow{z-index:5}
+.smui-wx-sky{position:fixed;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:-1;
+  background:linear-gradient(180deg,rgba(118,128,224,.24),rgba(118,128,224,.09) 42%,rgba(118,128,224,0) 78%);animation:smwx-sky 48s ease both}
+html.smui-snowing[data-smp="main"] .logo-text::after{content:"";display:inline-block;width:.62em;height:.8em;margin:0 -.74em 0 .12em;vertical-align:baseline;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 80'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.36' cy='.28' r='.95'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='.6' stop-color='%23F5F6FF'/%3E%3Cstop offset='1' stop-color='%23DCE0FA'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='31' cy='75.6' rx='20.5' ry='3.4' fill='rgba(52,48,130,.16)'/%3E%3Cg fill='none' stroke='%238C7C78' stroke-width='2.56' stroke-linecap='round'%3E%3Cpath d='M14 50 4.5 40.5M8 44 4 46.6'/%3E%3Cpath d='M48 50 57.5 40.5M54 44 58 46.6'/%3E%3C/g%3E%3Ccircle cx='31' cy='54' r='20' fill='url(%23g)' stroke='%23A3A9E4' stroke-width='2.16'/%3E%3Ccircle cx='31' cy='25.5' r='13.5' fill='url(%23g)' stroke='%23A3A9E4' stroke-width='2.16'/%3E%3Cpath d='M18.2 33.2Q31 40.6 43.8 33.2L45.6 38Q31 46 16.4 38Z' fill='%236A5AE8'/%3E%3Cpath d='M37.6 40.4 44 39l2.6 9.8-5.4 1.5Z' fill='%235245D2'/%3E%3Cg fill='%232B2880'%3E%3Ccircle cx='26.3' cy='23.4' r='2.2'/%3E%3Ccircle cx='35.7' cy='23.4' r='2.2'/%3E%3Ccircle cx='31' cy='51.5' r='2.08'/%3E%3Ccircle cx='31' cy='59.5' r='2.08'/%3E%3C/g%3E%3Cpath d='M31.2 26.4 42 28.6 31.2 30.6Z' fill='%23FF9A3D' stroke='%23FF9A3D' stroke-width='1' stroke-linejoin='round'/%3E%3Cg transform='rotate(-9 31 12)'%3E%3Crect x='23.8' y='1.6' width='14.4' height='11.4' rx='2.2' fill='%232B2880'/%3E%3Crect x='23.8' y='8.6' width='14.4' height='2.6' fill='%236A5AE8'/%3E%3Crect x='18.6' y='11.4' width='24.8' height='3.4' rx='1.7' fill='%232B2880'/%3E%3C/g%3E%3C/svg%3E") no-repeat 50% 100%/contain;
+  transform-origin:50% 100%;animation:smwx-pop .7s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes smwx-snow{0%{transform:translate3d(0,-12px,0)}50%{transform:translate3d(16px,calc(var(--wx-h) / 2),0)}100%{transform:translate3d(-4px,var(--wx-h),0)}}
 @keyframes smwx-rain{0%{transform:translate3d(0,-24px,0) rotate(10deg)}100%{transform:translate3d(-80px,var(--wx-h),0) rotate(10deg)}}
 @keyframes smwx-out{to{opacity:0;visibility:hidden}}
+@keyframes smwx-sky{0%{opacity:0}4%{opacity:1}91%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes smwx-pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+/* 출처 글은 이제 만들지 않는다(2026-12-27). 아래 세 줄은 옛 sm-ui.js 가 기기에 잠깐 남아 있을 때 모양이 깨지지 않게 둔 것이고, 지워도 된다 */
 .smui-wx-credit{margin:22px 0 0;text-align:center;font-size:12px;line-height:1.5;font-weight:500;color:var(--faint)}
 .smui-wx-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 html[data-smp="main"] .smui-wx-credit{margin:10px 0 0}
-@media (prefers-reduced-motion:reduce){.smui-wx{display:none}}
+@media (prefers-reduced-motion:reduce){.smui-wx,.smui-wx-sky{display:none}html.smui-snowing[data-smp="main"] .logo-text::after{animation:none}}
+@media print{.smui-wx,.smui-wx-sky{display:none}}
 @media (prefers-color-scheme:dark){
-  .smui-wx-snow i{background:rgba(255,255,255,.82);box-shadow:none}
+  .smui-wx-snow i{background:rgba(255,255,255,.92);box-shadow:0 0 6px rgba(190,196,255,.4)}
   .smui-wx-rain i{background:rgba(170,200,255,.42)}
+  .smui-wx-sky{background:linear-gradient(180deg,rgba(126,134,255,.22),rgba(126,134,255,.07) 45%,rgba(126,134,255,0) 80%)}
+  html.smui-snowing[data-smp="main"] .logo-text::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 80'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.36' cy='.28' r='.95'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='.6' stop-color='%23F1F2FF'/%3E%3Cstop offset='1' stop-color='%23D5D9F6'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='31' cy='75.6' rx='20.5' ry='3.4' fill='rgba(255,255,255,.12)'/%3E%3Cg fill='none' stroke='%23B9ABA6' stroke-width='2.56' stroke-linecap='round'%3E%3Cpath d='M14 50 4.5 40.5M8 44 4 46.6'/%3E%3Cpath d='M48 50 57.5 40.5M54 44 58 46.6'/%3E%3C/g%3E%3Ccircle cx='31' cy='54' r='20' fill='url(%23g)' stroke='%23C9CCF5' stroke-width='2.16'/%3E%3Ccircle cx='31' cy='25.5' r='13.5' fill='url(%23g)' stroke='%23C9CCF5' stroke-width='2.16'/%3E%3Cpath d='M18.2 33.2Q31 40.6 43.8 33.2L45.6 38Q31 46 16.4 38Z' fill='%239A90FF'/%3E%3Cpath d='M37.6 40.4 44 39l2.6 9.8-5.4 1.5Z' fill='%238478F2'/%3E%3Cg fill='%2326245C'%3E%3Ccircle cx='26.3' cy='23.4' r='2.2'/%3E%3Ccircle cx='35.7' cy='23.4' r='2.2'/%3E%3Ccircle cx='31' cy='51.5' r='2.08'/%3E%3Ccircle cx='31' cy='59.5' r='2.08'/%3E%3C/g%3E%3Cpath d='M31.2 26.4 42 28.6 31.2 30.6Z' fill='%23FF9A3D' stroke='%23FF9A3D' stroke-width='1' stroke-linejoin='round'/%3E%3Cg transform='rotate(-9 31 12)'%3E%3Crect x='23.8' y='1.6' width='14.4' height='11.4' rx='2.2' fill='%238E84FF'/%3E%3Crect x='23.8' y='8.6' width='14.4' height='2.6' fill='%23E3E0FF'/%3E%3Crect x='18.6' y='11.4' width='24.8' height='3.4' rx='1.7' fill='%238E84FF'/%3E%3C/g%3E%3C/svg%3E")}
 }
