@@ -30,7 +30,7 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
 
   // 로그인. cred = { pw: '...' } 또는 { token: '학부모 링크 토큰' }
   // 성공: { role, sid, profile, roster }  /  실패: Error(안내 문구), err.code = HTTP 상태
-  window.smLogin = async function (role, cred) {
+  async function loginOnce(role, cred) {
     var res, data = null;
     try {
       res = await fetch(SM_AUTH_ENDPOINT + '/login', {
@@ -65,7 +65,25 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     saveProfile(out);
     out.roster = data.roster || null;
     return out;
+  }
+  // 같은 로그인(역할과 비밀번호가 같은 것)이 아직 끝나지 않았으면 다시 보내지 않고 그 결과를 함께 기다린다.
+  // 전: 로그인 단추를 연달아 누르거나 Enter 를 누르고 있으면 누른 만큼 요청이 나갔다
+  //     → 틀린 비밀번호가 그만큼 세어져 로그인 제한(10분)에 금방 걸렸고, 동의 창도 겹쳐 떴다.
+  var loginWait = {};
+  window.smLogin = function (role, cred) {
+    var key = role + '\n' + JSON.stringify(cred || {});
+    if (loginWait[key]) return loginWait[key];
+    var p = loginOnce(role, cred);
+    loginWait[key] = p;
+    function done() { if (loginWait[key] === p) delete loginWait[key]; }
+    p.then(done, done);
+    return p;
   };
+  // Enter 를 누르고 있을 때 저절로 되풀이되는 Enter 는 비밀번호 칸에서 버린다 (한 번 누르면 한 번만 보낸다)
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key === 'Enter' && e.repeat && t && t.tagName === 'INPUT' && t.type === 'password') { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // 이미 로그인된 상태인지 확인 (새로고침·탭 이동). roles 중 하나일 때만 { role, sid, profile }, 아니면 null
   window.smSession = function (roles) {
