@@ -367,6 +367,7 @@ async function solPublish() {
     await db.ref().update(up);
     _sol.up = sol; q.solAt = at; _sol.orig = document.getElementById('solJson').value;
     toast('학생에게 올렸어요');
+    if (window.smPushTell) smPushTell('answer', [sid]);
     smWorkerJson('/claude/mark', JSON.stringify({ id: solItemId(), status: 'done' }), { 'Content-Type': 'application/json' }).catch(function () {});
     solDropItem(solItemId()); _sol.item = null; _sol.fresh = false;
     solState();

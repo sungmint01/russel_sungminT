@@ -12,6 +12,7 @@
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-auth.js"></script>
+<script src="sm-push.js"></script>
 <script src="sm-grades.js"></script>
 <script src="sm-diag.js"></script>
 <script src="sm-scan-orig.js"></script>
@@ -249,7 +250,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
 </div>
 <div id="load"><div><div class="sp"></div><p class="ld-txt">불러오는 중...</p></div></div>
 <div id="wrap">
-  <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span><button class="sm-acct-btn" style="margin-left:auto" onclick="smOpenPwChange('parent')">비밀번호 변경</button><button class="logout-btn" onclick="parentLogout()">로그아웃</button></div>
+  <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span><button class="sm-acct-btn" style="margin-left:auto" onclick="smPushOpen('parent')">알림</button><button class="sm-acct-btn" style="margin-left:0" onclick="smOpenPwChange('parent')">비밀번호 변경</button><button class="logout-btn" onclick="parentLogout()">로그아웃</button></div>
   <div class="hdr">
     <div>
       <h1 class="hdr-name" id="hName"></h1>

@@ -417,7 +417,7 @@ textarea.inp{resize:vertical;min-height:68px}
         <button class="btn-sv" onclick="openDateMover()" title="날짜 일괄 이동">날짜 이동</button>
         <button class="btn-sv" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button>
         <button class="btn-sv" onclick="unlockLogin()" title="비밀번호를 여러 번 틀려 10분 동안 막힌 학생·학부모·조교 로그인을 바로 풉니다">로그인 제한 풀기</button>
-        <button class="btn-sv" onclick="smPushOpen()" title="학생·학부모가 질문이나 상담을 올리면 이 기기로 바로 알림을 받습니다">폰 알림</button>
+        <button class="btn-sv" onclick="smPushOpen('admin')" title="학생·학부모가 질문이나 상담을 올리면 이 기기로 바로 알림을 받습니다">폰 알림</button>
         <button class="btn-sv" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button>
         <button class="btn-out" onclick="logout()">로그아웃</button>
       </div>
@@ -1537,6 +1537,7 @@ async function saveYtLink(){
     db.ref('smFreeQuestions/'+sid+'/'+pid).update({ytTitle:title,youtubeUrl:url,ytAt:url?Date.now():null}).then(()=>{
       closeYtModal();
       freeQPatch(sid,pid,{ytTitle:title,youtubeUrl:url||null});
+      if(url&&window.smPushTell) smPushTell('answer',[sid]);
       toast(url?'▶ 영상 링크 저장됨':'저장됨');
       loadTextbookData();
     }).catch(function(e){ toast('저장 실패: '+(e&&e.message||e)); });
@@ -1555,6 +1556,10 @@ async function saveYtLink(){
   _up[_pb+'title']=title||''; _up[_pb+'ytAt']=_ytAt; _up[_pb+'ytOpenAt']=_openAt;
   ytPut(_up,tbId,probNum,{youtubeUrl:url,ytOpenAt:_openAt});
   try{ await db.ref().update(_up); }catch(e){ toast('저장 실패: '+e.message); return; }
+  // 새 영상이 지금 바로 보이는 경우: 이 문제를 질문한 학생들에게 알린다 (나중 공개로 잡아 둔 영상은 알리지 않는다)
+  if(url&&_ytAt!==_old.ytAt&&!(_openAt&&_openAt>Date.now())&&window.smPushTell){
+    db.ref('smTbQuestions/'+tbId).get().then(function(s){ var v=s.val()||{}; smPushTell('answer',Object.keys(v).filter(function(k){ return v[k]&&v[k][probNum]; })); }).catch(function(){});
+  }
   if(tbSets[tbId]&&tbSets[tbId].problems&&tbSets[tbId].problems[probNum]){
     var _pp=tbSets[tbId].problems[probNum];
     _pp.title=title; _pp.youtubeUrl=url; _pp.ytAt=_ytAt;
@@ -3843,6 +3848,7 @@ async function saveRecord(){
     await db.ref(`smSessions/${uid_}`).push(pushData);
     toast('기록이 추가되었습니다');
   }
+  if(window.smPushTell) smPushTell('lesson',[uid_]);   // 알림을 켠 학생·학부모에게 (10분에 한 번)
   closeRM();
 }
 async function delCurrentRec(){
@@ -4153,6 +4159,7 @@ async function saveBulkHW(){
         await db.ref('smSessions/'+stuId).push(newSes);
       }
     }));
+    if(window.smPushTell) smPushTell('lesson',targets.map(([id])=>id));
     toast(`${bmSelectedClass} 학생 ${targets.length}명 숙제 등록 완료`+(btN?` · 결과 ${btN}명`:'')+' (기존 기록 유지)');
     closeBM();
   }catch(e){toast('오류: '+e.message);}
@@ -4398,7 +4405,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-today.js"></script>
 <script src="admin-claude.js"></script>
 <script src="admin-sol.js"></script>
-<script src="admin-push.js"></script>
+<script src="sm-push.js"></script>
 <script src="admin-scan.js"></script>
 </body>
 </html>

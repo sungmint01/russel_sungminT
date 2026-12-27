@@ -44,6 +44,7 @@
   var ICON = {
     user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.2 4-4.8 7.2-4.8s5.9 1.6 7.2 4.8"/></svg>',
     key: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="14" r="3.6"/><path d="M10.6 11.4 19 3m-3 3 2.5 2.5M14 8l2 2"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
     out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>',
     eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9.9 6A9.8 9.8 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-3 3.7M14.1 14.2A3 3 0 0 1 9.8 9.9M6.1 7.6A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5c1.5 0 2.8-.4 4-1"/></svg>'
@@ -68,7 +69,7 @@
     btns.forEach(function (b) {
       b.style.marginLeft = '';
       b.setAttribute('role', 'menuitem');
-      b.insertAdjacentHTML('afterbegin', b.classList.contains('logout-btn') ? ICON.out : ICON.key);
+      b.insertAdjacentHTML('afterbegin', b.classList.contains('logout-btn') ? ICON.out : /smPushOpen/.test(b.getAttribute('onclick') || '') ? ICON.bell : ICON.key);
       menu.appendChild(b);
     });
     bar.appendChild(wrap);

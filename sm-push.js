@@ -1,11 +1,20 @@
-/* 관리자 화면: 폰 알림 설정 (웹 푸시)
-   학생·학부모가 질문·상담을 올리면 로그인 서버(Cloudflare Worker /push/…)가 알림을 켜 둔 기기로 바로 알린다.
-   알림은 기기마다 따로 켠다: 알림을 받고 싶은 폰의 브라우저에서 이 창을 열어 '이 기기에서 알림 받기'를 누른다.
-   알림 글에는 종류와 학생 이름만 담긴다. */
+/* 폰 알림 설정 창 (웹 푸시) — 관리자·학생·학부모 화면이 같이 쓴다
+   - 관리자: 학생·학부모가 질문·상담을 올리면 알림
+   - 학생·학부모: 선생님이 질문에 답하거나 수업 기록을 올리면 알림
+   로그인 서버(Cloudflare Worker /push/…)가 알림을 켜 둔 기기로 바로 보낸다.
+   알림은 기기마다 따로 켜고 끈다: 알림을 받고 싶은 폰의 브라우저에서 이 창을 열어 누른다. 언제든 다시 열어 끌 수 있다.
+   smPushOpen('admin' | 'student' | 'parent') */
 (function () {
   'use strict';
   var J = { 'Content-Type': 'application/json' };
-  var st = { reg: null, sub: null, key: '', kinds: [], mine: null, busy: false };
+  var st = { reg: null, sub: null, key: '', kinds: [], mine: null, busy: false, who: 'admin' };
+  var INTRO = {
+    admin: '학생·학부모가 아래 일을 올리면 이 기기로 바로 알려 드려요. 알림에는 종류와 학생 이름만 보여요.',
+    student: '선생님이 질문에 답하거나 수업 기록을 올리면 이 기기로 바로 알려 드려요. 언제든 여기서 끌 수 있어요.',
+    parent: '자녀의 수업 기록이 올라오거나 질문에 답변이 등록되면 이 기기로 바로 알려 드려요. 언제든 여기서 끌 수 있어요.'
+  };
+  var BTN = 'width:100%;margin-bottom:8px;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;';
+  var BTN1 = BTN + 'background:#5443D6;color:#fff;', BTN2 = BTN + 'background:#F2EFFC;color:#453D78;';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
@@ -31,15 +40,15 @@
     var box = $('pushBody'); if (!box) return;
     var on = !!(st.sub && st.mine), h = '';
     var picked = st.mine || st.kinds.map(function (k) { return k.id; });
-    h += '<div style="font-size:13px;line-height:1.65;color:#5F5B85;margin-bottom:14px">학생·학부모가 아래 일을 올리면 이 기기로 바로 알려 드려요. 알림에는 종류와 학생 이름만 보여요.</div>';
+    h += '<div style="font-size:13px;line-height:1.65;color:#5F5B85;margin-bottom:14px">' + INTRO[st.who] + '</div>';
     st.kinds.forEach(function (k) {
       h += '<label style="display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14px;cursor:pointer;border-top:1px solid #EEECF7">' +
         '<input type="checkbox" class="push-kind" value="' + esc(k.id) + '"' + (picked.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#5443D6"> ' + esc(k.name) + '</label>';
     });
     h += '<div style="font-size:12px;color:#7B76A8;margin:10px 0 14px">이 기기: ' + (on ? '알림 켜짐' : '알림 꺼짐') + '</div>';
-    h += '<button type="button" class="btn-sv" id="pushOn" style="width:100%;margin-bottom:8px">' + (on ? '고른 종류 저장' : '이 기기에서 알림 받기') + '</button>';
-    if (on) h += '<button type="button" id="pushTest" style="width:100%;margin-bottom:8px;background:#F2EFFC;color:#453D78;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;">시험 알림 보내기</button>' +
-      '<button type="button" id="pushOff" style="width:100%;margin-bottom:8px;background:#F2EFFC;color:#453D78;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;">이 기기 알림 끄기</button>';
+    h += '<button type="button" id="pushOn" style="' + BTN1 + '">' + (on ? '고른 종류 저장' : '이 기기에서 알림 받기') + '</button>';
+    if (on) h += '<button type="button" id="pushTest" style="' + BTN2 + '">시험 알림 보내기</button>' +
+      '<button type="button" id="pushOff" style="' + BTN2 + '">이 기기 알림 끄기</button>';
     box.innerHTML = h;
     $('pushOn').onclick = turnOn;
     if (on) { $('pushTest').onclick = test; $('pushOff').onclick = turnOff; }
@@ -57,7 +66,7 @@
       st.key = d.key; st.kinds = d.kinds || []; st.mine = st.sub ? d.mine : null;
       draw();
     } catch (e) {
-      box.innerHTML = '<div style="font-size:14px;line-height:1.7">' + (e && e.code === 404 ? '로그인 서버에 알림 기능이 아직 올라가지 않았어요.' : '알림 설정을 불러오지 못했어요. ' + esc((e && e.message) || '')) + '</div>';
+      box.innerHTML = '<div style="font-size:14px;line-height:1.7">' + (e && (e.code === 404 || (e.code === 403 && st.who !== 'admin')) ? (st.who === 'admin' ? '로그인 서버에 알림 기능이 아직 올라가지 않았어요.' : '알림 기능을 준비하는 중이에요. 잠시 뒤 다시 열어 주세요.') : '알림 설정을 불러오지 못했어요. ' + esc((e && e.message) || '')) + '</div>';
     }
   }
   async function turnOn() {
@@ -95,15 +104,16 @@
     } catch (e) { say('끄지 못했어요. ' + ((e && e.message) || ''), true); }
     lock(false);
   }
-  window.smPushOpen = function () {
+  window.smPushOpen = function (who) {
     close();
+    st.who = INTRO[who] ? who : 'admin'; st.sub = null; st.mine = null;
     var ov = document.createElement('div'); ov.id = 'pushOv';
     ov.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div role="dialog" aria-label="폰 알림" style="width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#3D3860;border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(61,56,96,.22)">' +
       '<div style="font-size:18px;font-weight:700;letter-spacing:-.3px;margin-bottom:10px">폰 알림</div>' +
       '<div id="pushBody"><div style="font-size:13px;color:#7B76A8">불러오는 중...</div></div>' +
       '<div id="pushMsg" role="status" style="font-size:12.5px;line-height:1.6;min-height:20px;margin:2px 0 8px"></div>' +
-      '<button type="button" id="pushClose" style="width:100%;background:#F2EFFC;color:#453D78;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;">닫기</button></div>';
+      '<button type="button" id="pushClose" style="' + BTN2 + 'margin-bottom:0">닫기</button></div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     $('pushClose').onclick = close;

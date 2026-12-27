@@ -151,6 +151,13 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
   window.smPushNotify = function (kind) {
     try { window.smWorkerJson('/push/notify', JSON.stringify({ kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
   };
+  // 폰 알림(관리자 → 학생·학부모): 질문에 답했거나('answer') 수업 기록을 올린('lesson') 직후 부른다. sids: 학생 ID 목록
+  window.smPushTell = function (kind, sids) {
+    try {
+      sids = (sids || []).filter(Boolean); if (!sids.length) return;
+      window.smWorkerJson('/push/tell', JSON.stringify({ kind: kind, sids: sids }), { 'Content-Type': 'application/json' }).catch(function () {});
+    } catch (e) {}
+  };
   // JSON 응답을 받는 경우. 실패하면 Error(안내 문구)
   window.smWorkerJson = async function (path, body, headers) {
     var res = await window.smWorkerFetch(path, body, headers), data = null;
