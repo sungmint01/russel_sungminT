@@ -861,28 +861,68 @@ function fqOpenOutside(){
   try{ navigator.clipboard.writeText(url).then(function(){ tqToast('주소를 복사했어요. 사파리에 붙여 넣어 주세요'); },function(){ tqToast('오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요'); }); }
   catch(e){ tqToast('오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요'); }
 }
-// 앱 안 브라우저용: 풀이 사진을 화면에 띄운다(길게 눌러 저장) + 다른 브라우저로 열기
-function fqSaveSheet(blobs){
+function fqIsIos(){
+  var ua=navigator.userAgent||'';
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+}
+// 저장 창: 바로 내려받을 수 없는 곳(아이폰, 카카오톡 같은 앱 안 브라우저)에서 쓴다.
+//  - 아이폰: 만든 파일을 '공유 창'으로 넘겨 '이미지 저장'·'파일에 저장'을 고르게 한다. 공유 창은 단추를 누른 바로 그 순간에만 열 수 있어서, 파일을 다 만든 뒤 이 창의 단추로 연다
+//  - 앱 안 브라우저: 다른 브라우저에서 여는 단추
+//  - 어디서든: 풀이 사진을 띄워 길게 눌러 저장할 수 있게 한다
+function fqSaveSheet(r,kind){
+  r=r||{}; var blobs=r.blobs||[], inApp=fqInApp(), ios=fqIsIos();
   var old=document.getElementById('fqSaveSheet'); if(old) old.remove();
+  var files=[];
+  try{
+    if(kind==='pdf'&&r.pdf) files=[new File([r.pdf],r.pdfName||'풀이.pdf',{type:'application/pdf'})];
+    else files=blobs.map(function(b,i){ return new File([b],(r.names&&r.names[i])||('풀이_'+(i+1)+'.jpg'),{type:'image/jpeg'}); });
+  }catch(e){ files=[]; }
+  var canShare=false;
+  try{ canShare=!!(files.length&&navigator.canShare&&navigator.canShare({files:files})); }catch(e){}
   var ov=document.createElement('div'); ov.id='fqSaveSheet';
   ov.style.cssText='position:fixed;inset:0;z-index:4000;background:rgba(30,27,46,.55);display:flex;align-items:flex-end;justify-content:center';
   var box=document.createElement('div');
   box.style.cssText='width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#1d1b2e);border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))';
-  var h='<div style="font-size:16px;font-weight:700;margin-bottom:6px">이 앱 안에서는 파일을 내려받을 수 없어요</div>'+
-    '<div style="font-size:13px;line-height:1.6;color:var(--ink-soft,#5F5B85);margin-bottom:12px">카카오톡 같은 앱 안의 브라우저는 내려받기를 막아요. 아래 두 가지 중 하나로 저장해 주세요.</div>'+
-    '<button type="button" class="btn-ghost wide" id="fqOutBtn" style="margin-bottom:6px">다른 브라우저(삼성 인터넷·크롬)에서 열기</button>'+
-    '<div style="font-size:12px;color:var(--ink-soft,#5F5B85);margin-bottom:14px">열린 뒤 다시 로그인하고 저장 단추를 누르면 바로 내려받아져요.</div>';
-  if(blobs.length) h+='<div style="font-size:13px;font-weight:700;margin-bottom:6px">또는 아래 사진을 길게 눌러 저장</div><div id="fqSaveImgs"></div>';
+  var soft='font-size:12px;line-height:1.6;color:var(--ink-soft,#5F5B85);';
+  var h='<div style="font-size:16px;font-weight:700;margin-bottom:6px">'+((canShare||!inApp)?'저장할 준비가 됐어요':'이 앱 안에서는 파일을 내려받을 수 없어요')+'</div>';
+  if(canShare){
+    h+='<button type="button" class="btn-ghost wide" id="fqShareBtn" style="margin:6px 0">'+(kind==='pdf'?'PDF 저장하기':'사진 저장하기')+'</button>'+
+       '<div style="'+soft+'margin-bottom:14px">'+(kind==='pdf'?'열리는 창에서 "파일에 저장"을 고르세요.':'열리는 창에서 "이미지 저장"을 고르면 사진 앱에 들어가요.')+'</div>';
+  }else if(ios&&!inApp&&kind==='pdf'&&r.pdf){
+    h+='<button type="button" class="btn-ghost wide" id="fqDlBtn" style="margin:6px 0 14px">PDF 내려받기</button>';
+  }else{
+    h+='<div style="font-size:13px;line-height:1.6;color:var(--ink-soft,#5F5B85);margin-bottom:12px">카카오톡 같은 앱 안의 브라우저는 내려받기를 막아요. 아래 방법으로 저장해 주세요.</div>';
+  }
+  if(inApp){
+    h+='<button type="button" class="btn-ghost wide" id="fqOutBtn" style="margin-bottom:6px">다른 브라우저('+(ios?'사파리':'삼성 인터넷·크롬')+')에서 열기</button>'+
+       '<div style="'+soft+'margin-bottom:14px">열린 뒤 다시 로그인하고 저장 단추를 누르면 돼요.</div>';
+  }
+  if(blobs.length) h+='<div style="font-size:13px;font-weight:700;margin-bottom:6px">'+((canShare||inApp)?'또는 ':'')+'아래 사진을 길게 눌러 저장</div><div id="fqSaveImgs"></div>';
   h+='<button type="button" class="btn-ghost wide" id="fqSaveClose" style="margin-top:10px">닫기</button>';
   box.innerHTML=h; ov.appendChild(box); document.body.appendChild(ov);
   var close=function(){ ov.remove(); };
   ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
   box.querySelector('#fqSaveClose').onclick=close;
-  box.querySelector('#fqOutBtn').onclick=fqOpenOutside;
+  var b1=box.querySelector('#fqShareBtn');
+  if(b1) b1.onclick=function(){
+    try{
+      navigator.share({files:files}).then(function(){ tqToast('저장했어요'); close(); },function(e){
+        if(e&&e.name==='AbortError') return;      // 사용자가 공유 창을 닫음
+        tqToast('저장 창을 열지 못했어요. 아래 사진을 길게 눌러 저장해 주세요');
+      });
+    }catch(e){ tqToast('저장 창을 열지 못했어요. 아래 사진을 길게 눌러 저장해 주세요'); }
+  };
+  var b2=box.querySelector('#fqDlBtn');
+  if(b2) b2.onclick=function(){
+    var a=document.createElement('a'), u=URL.createObjectURL(r.pdf);
+    a.href=u; a.download=r.pdfName||'풀이.pdf'; a.style.display='none'; document.body.appendChild(a); a.click();
+    setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); },30000);
+  };
+  var b3=box.querySelector('#fqOutBtn'); if(b3) b3.onclick=fqOpenOutside;
   var host=box.querySelector('#fqSaveImgs');
   blobs.forEach(function(b){
     var fr=new FileReader();
-    fr.onload=function(){ var im=document.createElement('img'); im.alt='풀이 사진'; im.src=fr.result; im.style.cssText='display:block;width:100%;border:1px solid var(--control,#E3E0F0);border-radius:10px;margin-bottom:8px'; if(host) host.appendChild(im); };
+    fr.onload=function(){ var im=document.createElement('img'); im.alt='풀이 사진'; im.src=fr.result; im.style.cssText='display:block;width:100%;border:1px solid var(--control,#E3E0F0);border-radius:10px;margin-bottom:8px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto'; if(host) host.appendChild(im); };
     fr.readAsDataURL(b);
   });
 }
@@ -895,8 +935,14 @@ function saveFreeQSol(kind){
   var end=function(){ _fqSaving=false; btn.disabled=false; btn.textContent=old; };
   if(!SmSol.save){ end(); if(kind==='pdf') printFreeQSol(); else tqToast('화면을 새로고침한 뒤 다시 눌러 주세요'); return; }
   // 카카오톡·네이버 같은 앱 안의 브라우저는 파일 내려받기를 막는다("지원하지 않는 파일 형식"). 그 안에서는 풀이를 사진으로 띄워 주고, 다른 브라우저로 여는 길을 알려 준다
-  if(fqInApp()){
-    SmSol.save(_fqSol.sol,_fqSol.meta,'img',{keep:true}).then(function(r){ end(); fqSaveSheet(r.blobs); }).catch(function(){ end(); fqSaveSheet([]); });
+  // 아이폰·아이패드도 바로 내려받기가 안 된다(사진은 사진 앱으로 가지 않고, 공유 창은 단추를 누른 순간에만 열린다). 파일을 만든 뒤 저장 창을 띄운다
+  if(fqInApp()||fqIsIos()){
+    SmSol.save(_fqSol.sol,_fqSol.meta,kind,{keep:true}).then(function(r){ end(); fqSaveSheet(r,kind); }).catch(function(){
+      end();
+      if(fqInApp()) fqSaveSheet({},kind);
+      else if(kind==='pdf'){ tqToast('바로 저장이 안 돼서 인쇄 창을 열어요. 미리보기를 두 손가락으로 벌리면 PDF로 저장할 수 있어요'); printFreeQSol(); }
+      else tqToast('이 기기에서는 사진으로 만들지 못했어요');
+    });
     return;
   }
   SmSol.save(_fqSol.sol,_fqSol.meta,kind).then(function(r){

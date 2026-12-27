@@ -689,7 +689,9 @@ function pageToCanvas(page, css, scale) {
     var cx = cv.getContext('2d');
     var drawIt = function (i) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(i, 0, 0, cv.width, cv.height); };
     drawIt(im);
-    return new Promise(function (r) { setTimeout(r, 250); }).then(load).then(function (im2) { drawIt(im2); return cv; });
+    var again = function () { return new Promise(function (r) { setTimeout(r, 300); }).then(load).then(function (im2) { drawIt(im2); return cv; }); };
+    // 아이폰·아이패드(사파리 엔진)는 글씨체가 늦게 붙는 일이 잦아 한 번 더 그린다
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? again().then(again) : again();
   });
 }
 function canvasJpeg(cv) {
@@ -756,7 +758,13 @@ function save(solIn, meta, kind, opt) {
     });
   }).then(function (out) {
     if (box) box.remove();
-    if (opt && opt.keep) return { blobs: out.map(function (o) { return o.blob; }) };
+    if (opt && opt.keep) {
+      var kept = { blobs: out.map(function (o) { return o.blob; }), names: out.map(function (o, i) { return fileName(meta, 'jpg', i, out.length); }) };
+      if (kind !== 'pdf') return kept;
+      return Promise.all(out.map(function (o) { return o.blob.arrayBuffer().then(function (ab) { return { bytes: new Uint8Array(ab), w: o.w, h: o.h }; }); })).then(function (list) {
+        kept.pdf = pdfFromJpegs(list); kept.pdfName = fileName(meta, 'pdf', 0, 1); return kept;
+      });
+    }
     if (kind === 'img') {
       var files = out.map(function (o, i) { return new File([o.blob], fileName(meta, 'jpg', i, out.length), { type: 'image/jpeg' }); });
       // 아이폰은 내려받은 그림이 사진첩으로 가지 않는다. 공유 창을 열어 '이미지 저장'을 고르게 한다
