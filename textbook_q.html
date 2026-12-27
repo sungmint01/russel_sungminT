@@ -136,6 +136,8 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .fq-list{margin-top:18px}
 .fq-list .myq-row{background:var(--panel) !important}   /* 흰 카드 위라서 줄 바탕을 교재 줄과 같은 회색으로 (공통 CSS의 흰 바탕보다 먼저) */
 .fq-wait{margin-left:6px;font-weight:500;color:var(--muted)}
+.fq-left{color:var(--faint)}
+.fq-keep{font-size:12px;line-height:1.55;color:var(--faint);margin-top:10px}
 
 /* 문제 칸 */
 .prob-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
@@ -688,6 +690,14 @@ function renderMyQ(tb){
 // 교재에 없는 질문: 교재를 고르지 않아도 '교재 선택' 칸 아래에 늘 보인다.
 // 새 답변(풀이·영상 도착) → 답변 대기 → 이미 본 답변 순서. 처음에는 5개, 나머지는 '더 보기'
 var _fqListExpand=false;
+// 교재에 없는 질문은 10일 뒤 지운다(질문·사진·풀이 모두). 세는 기준은 마지막으로 무슨 일이 있었던 때: 질문한 때, 풀이·영상이 올라온 때 중 가장 늦은 것
+var FQ_KEEP_DAYS=10;
+function fqLeftDays(q){
+  var base=Math.max(q.createdAt||0, q.solAt||0, q.ytAt||0);
+  if(!base) return FQ_KEEP_DAYS;
+  return Math.ceil((base+FQ_KEEP_DAYS*86400000-nowMs())/86400000);
+}
+function fqLeftText(q){ var d=fqLeftDays(q); return d<=1?'곧 지워져요':d+'일 뒤 지워져요'; }
 function renderFreeQCard(){
   var host=document.getElementById('freeQCard');
   if(!host) return;
@@ -699,9 +709,10 @@ function renderFreeQCard(){
     var pg=q.page?escH(q.page)+'p':'';
     // 손글씨 풀이(solAt)도 영상과 같은 방식으로: 아직 안 본 것은 '도착', 본 것은 다시 볼 수 있게 남긴다
     var vNew=!!(q.youtubeUrl && isNewVideo(q.ytAt, q.seenAt)), sNew=isNewVideo(q.solAt, q.solSeenAt);
-    if(vNew || sNew) fresh.push({id:id,lb:lb,pg:pg,isNew:true,ico:sNew?'✎':'▶',say:sNew?(vNew?'풀이·영상 도착':'풀이 도착'):'영상 도착'});
-    else if(q.youtubeUrl || q.solAt) answered.push({id:id,lb:lb,pg:pg,ico:'✓',say:q.solAt?(q.youtubeUrl?'풀이·영상 보기':'풀이 보기'):'영상 보기'});
-    else waiting.push({id:id,lb:lb,pg:pg,ico:q.hasImage?'▣':'?',say:'답변 대기'});
+    var left=fqLeftText(q);
+    if(vNew || sNew) fresh.push({id:id,lb:lb,pg:pg,left:left,isNew:true,ico:sNew?'✎':'▶',say:sNew?(vNew?'풀이·영상 도착':'풀이 도착'):'영상 도착'});
+    else if(q.youtubeUrl || q.solAt) answered.push({id:id,lb:lb,pg:pg,left:left,ico:'✓',say:q.solAt?(q.youtubeUrl?'풀이·영상 보기':'풀이 보기'):'영상 보기'});
+    else waiting.push({id:id,lb:lb,pg:pg,left:left,ico:q.hasImage?'▣':'?',say:'답변 대기'});
   });
   var all=fresh.concat(waiting, answered);
   if(!all.length){ host.style.display='none'; host.innerHTML=''; return; }
@@ -710,10 +721,11 @@ function renderFreeQCard(){
     h+='<div class="myq-row'+(r.isNew?' new':'')+'" data-fq="'+escH(r.id)+'" onclick="openFreeQDetail(this.dataset.fq)">'+
        '<span class="myq-ico'+(r.isNew?'':' q')+'">'+r.ico+'</span><div class="myq-body">'+
        '<div class="myq-t">'+r.lb+'</div>'+
-       '<div class="myq-sub">'+(r.pg?r.pg+' · ':'')+r.say+'</div></div></div>';
+       '<div class="myq-sub">'+(r.pg?r.pg+' · ':'')+r.say+'<span class="fq-left"> · '+r.left+'</span></div></div></div>';
   });
   if(all.length>5 && !_fqListExpand)
     h+='<button class="myq-more" onclick="_fqListExpand=true;renderFreeQCard()">'+(all.length-5)+'개 더 보기</button>';
+  h+='<div class="fq-keep">질문과 풀이는 '+FQ_KEEP_DAYS+'일 뒤 지워져요. 필요하면 풀이를 PDF나 사진으로 저장해 두세요.</div>';
   host.innerHTML=h; host.style.display='';
 }
 
@@ -1101,6 +1113,18 @@ function loadFreeQList(){
   db.ref('smFreeQuestions/'+currentStuId).orderByChild('createdAt').once('value',function(s){
     var items=s.val()||{};
     _freeQDetailData={}; _freeQAll={};
+    // 10일 지난 질문은 보여 주지 않고 지운다 (질문·사진·풀이)
+    var gone={}, goneIds=[];
+    Object.keys(items).forEach(function(id){
+      var q=items[id];
+      if(q&&typeof q==='object'&&q.createdAt&&fqLeftDays(q)<=0){
+        gone['smFreeQuestions/'+currentStuId+'/'+id]=null; gone['smFreeQImages/'+currentStuId+'/'+id]=null; goneIds.push(id); delete items[id];
+      }
+    });
+    if(goneIds.length){
+      db.ref().update(gone).catch(function(){});
+      goneIds.forEach(function(id){ db.ref('smFreeQSolutions/'+currentStuId+'/'+id).remove().catch(function(){}); });
+    }
     Object.entries(items).sort(function(a,b){return b[1].createdAt-a[1].createdAt;})
       .forEach(function(e){ _freeQDetailData[e[0]]=e[1]; _freeQAll[e[0]]=e[1]; });
     renderFreeQCard();
@@ -1111,7 +1135,7 @@ function openFreeQDetail(id){
   var q=_freeQDetailData[id]||{};
   if(q.youtubeUrl) markFreeQSeen(id);
   document.getElementById('fqDetailTitle').textContent=q.bookName||'사진 질문';
-  document.getElementById('fqDetailInfo').textContent=[q.page?q.page+'p':'',q.probNum?q.probNum+'번':''].filter(Boolean).join(' · ')||(q.solAt?'선생님 풀이가 도착했어요':q.youtubeUrl?'풀이 영상이 도착했어요':'답변 대기 중');
+  document.getElementById('fqDetailInfo').textContent=([q.page?q.page+'p':'',q.probNum?q.probNum+'번':''].filter(Boolean).join(' · ')||(q.solAt?'선생님 풀이가 도착했어요':q.youtubeUrl?'풀이 영상이 도착했어요':'답변 대기 중'))+' · '+fqLeftText(q);
   var ytWrap=document.getElementById('fqDetailYt');
   var ytFrame=document.getElementById('fqDetailFrame');
   if(q.youtubeUrl){

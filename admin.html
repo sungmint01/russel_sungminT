@@ -1195,6 +1195,7 @@ function renderFreeQAdmin(rawFQ){
       all.push({sid,pid,...q});
     });
   });
+  all=all.filter(q=>!(q.createdAt&&fqLeftDays(q)<=0));   // 10일 지난 것은 곧 지워지므로 보여 주지 않는다
   all.sort((a,b)=>b.createdAt-a.createdAt);
   var total=all.length;
   var pending=all.filter(q=>!q.youtubeUrl&&!q.solAt).length;   // 영상이나 손글씨 풀이가 있으면 답한 질문
@@ -1208,12 +1209,12 @@ function renderFreeQAdmin(rawFQ){
     statusEl.textContent='질문 '+pending+'개 대기';
     statusEl.style.color='#B03468';
     statusEl.style.background='rgba(239,68,68,.1)';
-    subEl.textContent='총 '+total+'건';
+    subEl.textContent='총 '+total+'건 · 10일 뒤 자동 삭제';
   } else {
     statusEl.textContent='모두 완료';
     statusEl.style.color='#23705A';
     statusEl.style.background='rgba(86,160,138,.12)';
-    subEl.textContent='총 '+total+'건 · 모두 답함';
+    subEl.textContent='총 '+total+'건 · 모두 답함 · 10일 뒤 자동 삭제';
   }
   if(!all.length){listEl.innerHTML='<div style="color:#6E6C78;font-size:13px;padding:8px">기타 질문이 없습니다</div>';return;}
   listEl.innerHTML=all.map(q=>{
@@ -1227,7 +1228,7 @@ function renderFreeQAdmin(rawFQ){
       style="cursor:pointer;background:${bg};border:1.5px solid ${bc}22;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
       <div>
         <div style="font-size:13px;font-weight:600;color:#3D3860">${csEsc(q.stuName||q.sid)} · ${csEsc(q.bookName||(hasImg?'사진 질문':'기타 질문'))}</div>
-        <div style="font-size:12px;color:#6A6688">${q.page?csEsc(q.page)+'p · ':''}${q.probNum?csEsc(q.probNum)+'번 ':''}<span style="color:#6E6C78;margin-left:6px">${ds}</span></div>
+        <div style="font-size:12px;color:#6A6688">${q.page?csEsc(q.page)+'p · ':''}${q.probNum?csEsc(q.probNum)+'번 ':''}<span style="color:#6E6C78;margin-left:6px">${ds} · ${fqLeftDays(q)<=1?'곧 삭제':fqLeftDays(q)+'일 뒤 삭제'}</span></div>
       </div>
       <span style="font-size:12px;font-weight:700;color:${bc};background:${bg};padding:2px 8px;border-radius:10px;white-space:nowrap">${hasSol?'완료':'대기'}</span>
     </div>`;
@@ -1979,14 +1980,24 @@ async function cleanOldPdfData(){
   }catch(e){}
 }
 
-// 기타 질문 사진: 30일 지난 사진(사진 보관 30일)과, 질문이 지워진 채 남은 사진을 정리
+// 기타 질문: 10일 지난 질문은 통째로(질문·사진·풀이) 지운다. 학생 화면(textbook_q.html)도 같은 기준으로 자기 것을 지운다.
+// 세는 기준은 마지막으로 무슨 일이 있었던 때: 질문한 때, 풀이·영상을 올린 때 중 가장 늦은 것
+const FQ_KEEP_DAYS=10;
+function fqLeftDays(q){
+  var base=Math.max(q.createdAt||0,q.solAt||0,q.ytAt||0);
+  if(!base) return FQ_KEEP_DAYS;
+  return Math.ceil((base+FQ_KEEP_DAYS*86400000-Date.now())/86400000);
+}
+// 그리고 질문이 지워진 채 남은 사진을 정리
 async function cleanOldFreeQImages(){
   try{
-    const limit=Date.now()-30*24*60*60*1000;
     const fq=(await db.ref('smFreeQuestions').get()).val()||{};
     const up={};
     Object.entries(fq).forEach(([sid,qs])=>Object.entries(qs||{}).forEach(([qid,q])=>{
-      if(q&&q.hasImage&&(q.createdAt||0)<limit){ up['smFreeQImages/'+sid+'/'+qid]=null; up['smFreeQuestions/'+sid+'/'+qid+'/hasImage']=false; }
+      if(q&&typeof q==='object'&&q.createdAt&&fqLeftDays(q)<=0){
+        up['smFreeQuestions/'+sid+'/'+qid]=null; up['smFreeQImages/'+sid+'/'+qid]=null; up['smFreeQSolutions/'+sid+'/'+qid]=null;
+        delete fq[sid][qid];
+      }
     }));
     // 질문 없이 남은 사진: 사진 내용은 받지 않고 키만 받는다(shallow 읽기)
     const u=firebase.auth().currentUser;
