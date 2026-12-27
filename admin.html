@@ -416,6 +416,7 @@ textarea.inp{resize:vertical;min-height:68px}
         <div class="sb-section">가끔 쓰는 도구</div>
         <button class="btn-sv" onclick="openDateMover()" title="날짜 일괄 이동">날짜 이동</button>
         <button class="btn-sv" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button>
+        <button class="btn-sv" onclick="unlockLogin()" title="비밀번호를 여러 번 틀려 10분 동안 막힌 학생·학부모·조교 로그인을 바로 풉니다">로그인 제한 풀기</button>
         <button class="btn-sv" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button>
         <button class="btn-out" onclick="logout()">로그아웃</button>
       </div>
@@ -434,7 +435,7 @@ textarea.inp{resize:vertical;min-height:68px}
                   <span class="tag tg" id="dGrade"></span>
                   <span class="tag ts" id="dSubj"></span>
                 </div>
-                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span><span style="color:#8F8D9B">|</span><button class="lnk le" onclick="resetPw('student')">학생 비밀번호 재설정</button><span style="color:#8F8D9B">|</span><button class="lnk le" onclick="resetPw('parent')">학부모 비밀번호 재설정</button></div>
+                <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span><span style="color:#8F8D9B">|</span><button class="lnk le" id="pwBtnS" onclick="resetPw('student')">학생 비밀번호 재설정</button><span style="color:#8F8D9B">|</span><button class="lnk le" id="pwBtnP" onclick="resetPw('parent')">학부모 비밀번호 재설정</button></div>
               </div>
               <div class="hbtns">
                 <button class="btn-sm bo" onclick="openSM(true)">수정</button>
@@ -883,6 +884,21 @@ window.addEventListener('DOMContentLoaded',()=>{
   smSession(['admin']).then(function(ses){ if(ses) showApp(); });
 });
 
+// 로그인 제한 풀기: 비밀번호를 여러 번 틀려 "10분 뒤 다시 시도해 주세요"가 나오는 학생·학부모·조교 로그인을 바로 푼다.
+// 로그인 서버가 틀린 횟수 기록을 지운다 (관리자·선생님 로그인 쪽 기록은 그대로 둔다)
+let _unlockBusy=false;
+async function unlockLogin(){
+  if(_unlockBusy)return;
+  _unlockBusy=true;
+  try{
+    const r=await smWorkerJson('/auth/unlock');
+    toast(r.blocked?'막혀 있던 로그인 제한 '+r.blocked+'건을 풀었습니다':'지금 막힌 로그인은 없습니다'+(r.cleared?' (틀린 횟수 기록 '+r.cleared+'건은 지웠습니다)':''));
+  }catch(e){
+    if(e.code===404)alert('로그인 서버가 아직 이 기능을 모릅니다.\nCloudflare에 새 서버 코드를 붙여 넣은 뒤 다시 눌러 주세요.\n\n그동안에도 제한은 10분이 지나면 저절로 풀립니다.');
+    else alert('풀지 못했습니다: '+e.message);
+  }
+  _unlockBusy=false;
+}
 async function notifyDeploy(){
   if(!confirm('GitHub Pages에 파일을 모두 올린 후 누르세요.\n\n누르면 열려 있는 학생/학부모/조교 화면에 새 버전 안내가 뜹니다.\n쓰던 내용은 사라지지 않고, 안 쓰던 화면은 바로 새 버전으로 바뀝니다.')) return;
   const v='v'+Date.now();
@@ -3302,31 +3318,72 @@ function renderHeader(){
   if(s.studentPwHash)pwParts.push('학생');
   if(pwParts.length){el.textContent=pwParts.join(' / ')+' ✓';el.style.color='#23705A';}
   else{el.textContent='미설정';el.style.color='#B03468';}
+  document.getElementById('pwBtnS').textContent='학생 비밀번호 재설정';
+  document.getElementById('pwBtnP').textContent='학부모 비밀번호 재설정';
+  pwTempMark(uid_,s);
 }
 // 비밀번호 찾기: 비밀번호는 암호화(해시)해서만 보관하므로 관리자도 원래 비밀번호를 볼 수 없다.
 // 잊었을 때는 임시 비밀번호(숫자 6자리)로 바꾸고, 학생·학부모가 로그인 후 '비밀번호 변경'으로 바꾸게 한다.
+// 임시 비밀번호는 학생·학부모가 직접 바꿀 때까지 그대로 쓴다 (2026-12-27).
+//   전: 단추를 누를 때마다 새 번호를 만들었다 → 한 번 더 누르면 먼저 알려 준 번호로는 로그인이 안 됐다.
+//   지금: 만든 번호를 학생 정보에 적어 두고(studentPwTemp·parentPwTemp. 학생 정보는 관리자만 읽을 수 있다),
+//         단추를 다시 누르면 새로 만들지 않고 그 번호를 다시 보여 준다.
+//         적어 둔 번호는 지금 비밀번호와 맞을 때만(= 아직 바꾸지 않았을 때만) 쓴다.
+//         학생·학부모가 비밀번호를 바꾸면 로그인 서버가 그 칸을 지우고, [수정]에서 직접 정해도 지운다.
+const pwHashOf=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');};
+// 아직 쓸 수 있는 임시 비밀번호 (없거나 이미 바꿨으면 '')
+async function pwTempOf(s,role){
+  const t=s&&s[role+'PwTemp'];
+  if(!t||typeof t!=='string')return '';
+  try{return (await pwHashOf(t))===s[role==='student'?'studentPwHash':'parentPwHash']?t:'';}catch(e){return '';}
+}
+// 임시 비밀번호를 아직 안 바꾼 쪽은 그렇다고 적고, 단추 글도 '임시 번호 보기'로 바꾼다 (눌러도 번호가 바뀌지 않는다는 것이 보이게)
+async function pwTempMark(id,s){
+  const ts=await pwTempOf(s,'student'),tp=await pwTempOf(s,'parent');
+  if(id!==uid_||students[id]!==s)return; // 그 사이 다른 학생을 골랐거나 정보가 바뀌었으면 그만둔다 (바뀐 쪽이 다시 부른다)
+  if(ts)document.getElementById('pwBtnS').textContent='학생 임시 번호 보기';
+  if(tp)document.getElementById('pwBtnP').textContent='학부모 임시 번호 보기';
+  if(ts||tp){
+    const parts=[];
+    if(s.parentPwHash)parts.push('학부모'+(tp?'(임시 번호)':''));
+    if(s.studentPwHash)parts.push('학생'+(ts?'(임시 번호)':''));
+    document.getElementById('dPwStatus').textContent=parts.join(' / ')+' ✓';
+  }
+}
+let _pwBusy=false; // 한 번 누른 일이 끝나기 전에 또 눌러도 한 번만 한다
 async function resetPw(role){
-  const s=students[uid_];if(!uid_||!s)return;
-  const who=role==='student'?'학생':'학부모';
+  const id=uid_,s=students[id];if(!id||!s||_pwBusy)return;
+  _pwBusy=true;
+  try{await resetPwRun(id,s,role);}finally{_pwBusy=false;}
+}
+async function resetPwRun(id,s,role){
+  const who=role==='student'?'학생':'학부모',ga=role==='student'?'이':'가';
   const field=role==='student'?'studentPwHash':'parentPwHash';
   const plain=role==='student'?'studentPw':'parentPw';
+  // 이미 만든 임시 비밀번호를 아직 안 바꿨으면 새로 만들지 않고 그 번호를 다시 보여 준다
+  const cur=await pwTempOf(s,role);
+  if(cur){
+    const t=Number(s[role+'PwResetAt'])||0,d=new Date(t);
+    const when=t?`${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}에 만듦 · `:'';
+    prompt(`${s.name||''} ${who} 임시 비밀번호입니다 (${when}아직 바꾸지 않음).\n${who}${ga} 직접 바꿀 때까지 이 번호로 로그인할 수 있고, 이 단추를 다시 눌러도 번호는 바뀌지 않습니다.\n다른 번호를 쓰려면 [수정]에서 ${who} 비밀번호를 직접 정해 주세요.`,cur);
+    return;
+  }
   if(!confirm(`${s.name||''} ${who} 비밀번호를 새 임시 비밀번호로 바꿉니다.\n지금 비밀번호로는 더 이상 로그인할 수 없습니다. 계속할까요?`))return;
-  const hashOf=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');};
   // 비밀번호만으로 로그인하므로 다른 계정과 겹치지 않는 번호를 고른다
   const used=new Set();
   Object.values(students).forEach(x=>{if(x){if(x.studentPwHash)used.add(x.studentPwHash);if(x.parentPwHash)used.add(x.parentPwHash);}});
   let pw='',h='';
   for(let i=0;i<50;i++){
     const r=new Uint32Array(1);crypto.getRandomValues(r);
-    pw=String(100000+(r[0]%900000));h=await hashOf(pw);
+    pw=String(100000+(r[0]%900000));h=await pwHashOf(pw);
     if(!used.has(h))break;
     pw='';
   }
   if(!pw){alert('임시 비밀번호를 만들지 못했습니다. 다시 눌러 주세요.');return;}
-  const up={};up[field]=h;up[plain]=null;up[role==='student'?'studentPwAt':'parentPwAt']=Date.now();up[role+'PwResetAt']=Date.now();
-  try{await db.ref('smStudents/'+uid_).update(up);}
+  const up={};up[field]=h;up[plain]=null;up[role+'PwTemp']=pw;up[role==='student'?'studentPwAt':'parentPwAt']=Date.now();up[role+'PwResetAt']=Date.now();
+  try{await db.ref('smStudents/'+id).update(up);}
   catch(e){alert('바꾸지 못했습니다: '+e.message);return;}
-  prompt(`${s.name||''} ${who} 임시 비밀번호입니다. ${who}에게 알려 주세요.\n로그인한 뒤 '비밀번호 변경'에서 새 비밀번호로 바꾸도록 안내해 주세요.\n이 창을 닫으면 다시 볼 수 없습니다.`,pw);
+  prompt(`${s.name||''} ${who} 임시 비밀번호입니다. ${who}에게 알려 주세요.\n${who}${ga} 직접 바꿀 때까지 이 번호로 로그인할 수 있습니다 (로그인한 뒤 '비밀번호 변경'에서 바꾸도록 안내해 주세요).\n이 단추를 다시 누르면 번호를 바꾸지 않고 같은 번호를 다시 보여 줍니다.`,pw);
   renderHeader();
 }
 function changeMonth(dir){
@@ -3444,10 +3501,12 @@ async function saveStudent(){
   if(parentPw){
     const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(parentPw));
     data.parentPwHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    if(eid)data.parentPwTemp=null; // 직접 정했으므로 적어 둔 임시 비밀번호는 지운다
   }
   if(studentPw){
     const buf2=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(studentPw));
     data.studentPwHash=[...new Uint8Array(buf2)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    if(eid)data.studentPwTemp=null;
   }
   // 비밀번호만으로 로그인하므로 다른 학생과 같은 비밀번호는 쓸 수 없다
   const dup=f=>data[f]&&Object.keys(students).some(k=>k!==eid&&students[k]&&students[k][f]===data[f]);
