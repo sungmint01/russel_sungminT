@@ -370,6 +370,7 @@ async function solPublish() {
     smWorkerJson('/claude/mark', JSON.stringify({ id: solItemId(), status: 'done' }), { 'Content-Type': 'application/json' }).catch(function () {});
     solDropItem(solItemId()); _sol.item = null; _sol.fresh = false;
     solState();
+    if (typeof freeQPatch === 'function') freeQPatch(sid, pid, { solAt: at });   // 목록의 '대기'를 바로 '완료'로
     if (typeof loadTextbookData === 'function') loadTextbookData();
   } catch (e) { toast('올리지 못했어요: ' + (e.message || e)); }
   finally { btn.disabled = !_sol || !_sol.ok; }
@@ -384,6 +385,7 @@ async function solUnpublish() {
     await db.ref().update(up);
     _sol.up = null; _sol.q.solAt = null; _sol.fresh = false;
     toast('풀이를 내렸어요'); solState();
+    if (typeof freeQPatch === 'function') freeQPatch(_sol.sid, _sol.pid, { solAt: null });
     if (typeof loadTextbookData === 'function') loadTextbookData();
   } catch (e) { toast('내리지 못했어요: ' + (e.message || e)); }
 }

@@ -75,7 +75,7 @@ var CSS = [
 '.ss-sup .ss-fr>span,.ss-sub .ss-fr>span{height:' + P(17) + '}.ss-sup .ss-fr .ss-g,.ss-sub .ss-fr .ss-g{line-height:' + P(17) + '}',
 '.ss-sup .ss-sup,.ss-sub .ss-sub,.ss-sup .ss-sub,.ss-sub .ss-sup{font-size:.8em}',
 // log: 손글씨체의 l·o·g 는 크고 벌어져 있어 한 낱말로 안 보인다. 붙여 쓰고 o 를 줄인다. 밑은 g 의 꼬리에 겹치지 않게 띄우고, 더 작게 더 아래에 쓴다
-'.ss-fn{margin-right:-.07em}.ss-sub.ss-lb{font-size:.52em;margin-left:1.5px;transform:translateY(' + P(11) + ')}',
+'.ss-fn{margin-right:-.12em}.ss-sub.ss-lb{font-size:.55em;margin-left:2px;transform:translateY(' + P(12) + ')}',
 '.ss-note{display:flex;align-items:flex-end;font-size:.74em;margin-left:1.4em}.ss-note .ss-g{-webkit-text-stroke:0.2px #141414}',
 '.ss-sq{display:flex;align-items:flex-end}',
 '.ss-rd{display:flex;align-items:flex-end;position:relative;padding-left:.5em;margin:0 1px}',
@@ -249,7 +249,8 @@ function put(box, ns, C, lv, marks) {
       if (s >= 0 && 'log'.charAt(j) === n.c && [0, 1, 2].every(function (q) { return ns[s + q] && ns[s + q].k === 'ch' && ns[s + q].c === 'log'.charAt(q); }) && !isAz(ns[s - 1]) && !isAz(ns[s + 3])) fn = j + 1;
     });
     if (fn) {
-      e = glyph(n.c, C, lift); e.className += ' ss-fn';
+      e = glyph(n.c, C, lift); e.className += ' ss-fn'; e.style.marginRight = fn === 3 ? '0' : '-0.1em';
+      if (fn === 1) { e.style.transformOrigin = '50% 72%'; e.style.transform += ' scale(1.05,1.3)'; }   // l 은 길게
       if (fn === 2) { e.style.transformOrigin = '50% 72%'; e.style.transform += ' scale(.78)'; }
       box.appendChild(e);
     }

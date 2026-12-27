@@ -1174,7 +1174,17 @@ function toggleFreeQCollapse(){
   document.getElementById('freeQAdminList').style.display=_freeQCollapsed?'none':'block';
   document.getElementById('freeQCollapseIcon').style.transform=_freeQCollapsed?'rotate(0deg)':'rotate(90deg)';
 }
+// 질문에 답을 달면(영상 링크 저장·손글씨 풀이 올리기·내리기) 목록을 바로 고쳐 그린다.
+// 전체를 다시 받아 오는 loadTextbookData 는 몇 초 걸려서, 그동안 '대기'로 남아 보였다
+var _fqRaw={};
+function freeQPatch(sid,pid,ch){
+  var q=(_fqRaw[sid]||{})[pid];
+  if(!q) return;
+  Object.keys(ch).forEach(function(k){ if(ch[k]==null) delete q[k]; else q[k]=ch[k]; });
+  renderFreeQAdmin(_fqRaw);
+}
 function renderFreeQAdmin(rawFQ){
+  _fqRaw=rawFQ||{};
   var listEl=document.getElementById('freeQAdminList');
   var statusEl=document.getElementById('freeQAdminStatus');
   var subEl=document.getElementById('freeQAdminSub');
@@ -1523,8 +1533,11 @@ async function saveYtLink(){
     var title=document.getElementById('ytTitleInp').value.trim();
     var url=document.getElementById('ytUrlInp').value.trim();
     db.ref('smFreeQuestions/'+sid+'/'+pid).update({ytTitle:title,youtubeUrl:url,ytAt:url?Date.now():null}).then(()=>{
-      closeYtModal();loadTextbookData();
-    });
+      closeYtModal();
+      freeQPatch(sid,pid,{ytTitle:title,youtubeUrl:url||null});
+      toast(url?'▶ 영상 링크 저장됨':'저장됨');
+      loadTextbookData();
+    }).catch(function(e){ toast('저장 실패: '+(e&&e.message||e)); });
     return;
   }
   var tbId=document.getElementById('ytTbId').value;
