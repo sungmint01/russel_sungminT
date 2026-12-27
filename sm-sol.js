@@ -11,7 +11,7 @@ var KX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 var KX_CSS = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+';
 var KX_JS = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
 var GFONT = 'https://fonts.googleapis.com/css2?family=Single+Day&family=Noto+Serif+KR:wght@400;600&display=swap';
-var FONT_URL = 'fonts/SungminHand.otf';
+var FONT_URL = 'fonts/SungminHand2.otf';
 // 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 7.5pt와 같은 크기로 보이게 12px
 // (손글씨체는 같은 숫자여도 작게 보인다. 한글 높이가 문제 글씨체의 0.83배). 줄 간격 ROW, 선 굵기 LW
 var ROW = 14, FS = 12, LW = 0.9, QFS = 12, FOOT = 56, K = ROW / 36;
@@ -23,6 +23,9 @@ var OTH = "!\"%'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]abcdefghijkl
 var ALT = {"0":[57344,57345],"1":[57346,57347],"2":[57348,57349],"3":[57350,57351],"4":[57352,57353],"5":[57354,57355],"6":[57356,57357],"7":[57358,57359],"8":[57360,57361],"9":[57362,57363],"n":[57364],"m":[57365],"a":[57366],"b":[57367],"k":[57368],"f":[57369],"y":[57370],"t":[57371]};
 var COV = {};
 Array.from(HAN + OTH + ' ').forEach(function (c) { COV[c] = 1; });
+// 폰의 '기기 글꼴'이 웹 글씨체를 덮어쓰는 브라우저(삼성 인터넷)가 있다. 글씨체 파일에는 같은 글자가 기기 글꼴에 없는 코드(U+E100~)로도 들어 있어, 그 코드로 그리면 덮어쓰지 못한다
+var PUA = {};
+Array.from(HAN + OTH).forEach(function (c, i) { PUA[c] = 0xE100 + i; });
 
 var CSS = [
 '.ss-view{position:relative;overflow:auto;-webkit-overflow-scrolling:touch;background:#ECEAF4;border-radius:12px}',
@@ -206,6 +209,7 @@ function plant(t, marks, warn) {
 function glyph(c, C, dy) {
   var out = c, v = ALT[c];
   if (v && C.alt) { var n = v.length + 1, k = Math.floor(C.R() * n); if (k === C.last[c]) k = (k + 1) % n; C.last[c] = k; if (k) out = String.fromCharCode(v[k - 1]); }
+  if (out === c && C.alt && PUA[c]) out = String.fromCharCode(PUA[c]);
   if (!COV[c]) C.miss[c] = 1;
   var e = el('span', 'ss-g', out);
   e.style.transform = (dy ? 'translateY(' + dy + 'px) ' : '') + 'translateY(' + (C.R() * 0.6 - 0.3).toFixed(1) + 'px) rotate(' + (C.R() * 2 - 1).toFixed(1) + 'deg)';
