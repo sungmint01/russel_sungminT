@@ -606,7 +606,7 @@ async function updateTbBadge() {
     }
     // 교재 외 질문도 합산
     var fq = (await db.ref('smFreeQuestions/' + stuId).get()).val() || {};
-    pending += Object.values(fq).filter(function (q) { return q && !q.youtubeUrl; }).length;
+    pending += Object.values(fq).filter(function (q) { return q && !q.youtubeUrl && !q.solAt; }).length;   // 손글씨 풀이를 받은 질문은 대기가 아니다
 
     if (pending > 0) { el.textContent = pending > 99 ? '99+' : pending; el.style.display = 'block'; }
     else el.style.display = 'none';

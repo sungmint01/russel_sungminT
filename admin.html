@@ -1171,7 +1171,7 @@ function renderFreeQAdmin(rawFQ){
   });
   all.sort((a,b)=>b.createdAt-a.createdAt);
   var total=all.length;
-  var pending=all.filter(q=>!q.youtubeUrl).length;
+  var pending=all.filter(q=>!q.youtubeUrl&&!q.solAt).length;   // 영상이나 손글씨 풀이가 있으면 답한 질문
   // 상태 뱃지
   if(total===0){
     statusEl.textContent='질문 없음';
@@ -1187,14 +1187,14 @@ function renderFreeQAdmin(rawFQ){
     statusEl.textContent='모두 완료';
     statusEl.style.color='#23705A';
     statusEl.style.background='rgba(86,160,138,.12)';
-    subEl.textContent='총 '+total+'건 · 모두 영상 등록됨';
+    subEl.textContent='총 '+total+'건 · 모두 답함';
   }
   if(!all.length){listEl.innerHTML='<div style="color:#6E6C78;font-size:13px;padding:8px">기타 질문이 없습니다</div>';return;}
   listEl.innerHTML=all.map(q=>{
     var d=new Date(q.createdAt);
     var ds=(d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();
     var hasImg=!!q.hasImage;
-    var hasSol=!!(q.youtubeUrl);
+    var hasSol=!!(q.youtubeUrl||q.solAt);
     var bc=hasSol?'#23705A':'#B03468';
     var bg=hasSol?'rgba(86,160,138,.08)':'rgba(239,68,68,.06)';
     return `<div onclick="openFreeQModal(${jsArg(q.sid)},${jsArg(q.pid)},${jsArg(q.stuName||q.sid)},${jsArg(q.bookName||'')},${jsArg(q.page||'')},${jsArg(q.probNum||'')},${jsArg(ds)},${jsArg(String(hasImg))})"
@@ -1222,6 +1222,12 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
   if(hasImg==='true'){
     qHtml+='<div id="freeQAdminImg" style="margin-bottom:10px"><div style="font-size:12px;color:#6E6C78">이미지 로딩 중...</div></div>';
   }
+  // 손글씨 풀이: 풀이지 창(admin-sol.js)에서 미리 보고, 올리기를 눌러야 학생에게 간다
+  qHtml+='<div style="background:#F1F9F6;border:1.5px solid rgba(86,160,138,.25);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px">'+
+    '<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600;color:#23705A">손글씨 풀이</div>'+
+    '<div id="freeQSolState" style="font-size:12px;color:#6A6688;margin-top:2px">확인 중...</div></div>'+
+    '<button onclick="solOpen(_freeQTarget.sid,_freeQTarget.pid)" style="padding:7px 12px;border:none;border-radius:10px;background:#2F8F72;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">풀이지 열기</button>'+
+    '</div>';
   qHtml+='<div style="display:flex;justify-content:flex-end">'+
     '<button onclick="deleteFreeQAdmin()" style="padding:7px 16px;border:none;border-radius:10px;background:rgba(239,68,68,.1);color:#B03468;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">질문 삭제</button>'+
     '</div>';
@@ -1232,6 +1238,8 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
     var q=s.val()||{};
     document.getElementById('ytTitleInp').value=q.ytTitle||'';
     document.getElementById('ytUrlInp').value=q.youtubeUrl||'';
+    var se=document.getElementById('freeQSolState');
+    if(se){ var sd=q.solAt?new Date(q.solAt):null; se.textContent=sd?'학생에게 올림 · '+(sd.getMonth()+1)+'/'+sd.getDate()+' '+String(sd.getHours()).padStart(2,'0')+':'+String(sd.getMinutes()).padStart(2,'0'):'아직 올리지 않았어요'; }
   });
   // 이미지 로드
   if(hasImg==='true'){
@@ -1248,6 +1256,7 @@ function deleteFreeQAdmin(){
   if(!sid||!pid) return;
   db.ref('smFreeQuestions/'+sid+'/'+pid).remove();
   db.ref('smFreeQImages/'+sid+'/'+pid).remove();
+  db.ref('smFreeQSolutions/'+sid+'/'+pid).remove();   // 손글씨 풀이도 함께 지운다
   closeYtModal();
   loadTextbookData();
 }
@@ -3512,7 +3521,7 @@ async function purgeTbQuestionsForStudent(uid){
 
 // 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제 공용).
 // 영상이 등록된 문제의 교재 질문 체크만 기존 방침대로 남긴다(purgeTbQuestionsForStudent).
-const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smGrades','smDiag'];
+const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smFreeQSolutions','smGrades','smDiag'];
 async function purgeStudents(ids){
   ids=(ids||[]).filter(Boolean);
   if(!ids.length) return;
@@ -4300,6 +4309,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="sm-today.js"></script>
 <script src="admin-today.js"></script>
 <script src="admin-claude.js"></script>
+<script src="admin-sol.js"></script>
 <script src="admin-scan.js"></script>
 </body>
 </html>

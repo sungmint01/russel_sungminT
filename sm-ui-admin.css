@@ -13,7 +13,7 @@
 }
 
 /* 글꼴: 전부 Pretendard (고정폭 입력칸은 그대로) */
-html body,html body :is(button,input,textarea,select,th,td,h1,h2,h3,h4,p,span,div,label,a):not([style*="monospace"]){
+html body,html body :is(button,input,textarea,select,th,td,h1,h2,h3,h4,p,span,div,label,a):not([style*="monospace"]):not(.ss-page *){
   font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important}
 body{letter-spacing:-.01em;color:var(--a-ink) !important;background:var(--a-ground) !important;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid rgba(106,90,232,.45) !important;outline-offset:2px}

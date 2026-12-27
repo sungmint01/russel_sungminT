@@ -94,7 +94,7 @@ function smTodayCompute(d, now) {
     books.push({ tid: tid, title: String(tb.title || '교재'), wait: wait, newNums: nn, newStudents: Object.keys(newStu).length });
   });
   books.sort(function (a, b) { return b.newNums.length - a.newNums.length || b.wait - a.wait; });
-  // 자유 질문: 영상 링크가 없는 것
+  // 자유 질문: 영상 링크도 손글씨 풀이(solAt)도 없는 것
   var free = [];
   var fq = obj(d.freeQuestions);
   Object.keys(fq).forEach(function (sid) {
@@ -102,7 +102,7 @@ function smTodayCompute(d, now) {
     var n = 0, nNew = 0;
     Object.keys(obj(fq[sid])).forEach(function (pid) {
       var q = fq[sid][pid];
-      if (!q || typeof q !== 'object' || txt(q.youtubeUrl)) return;
+      if (!q || typeof q !== 'object' || txt(q.youtubeUrl) || q.solAt) return;
       n++;
       if ((q.createdAt || 0) >= since) nNew++;
     });

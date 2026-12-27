@@ -10,7 +10,7 @@ var CL_KIND = {
   consult: { t: '상담 답장', d: '답이 없는 상담 요청에 대한 답장 초안이에요. 고친 뒤 저장하면 학생·학부모 화면에 답변으로 올라가요.' },
   student: { t: '살펴볼 학생', d: '플래너·결석·지각·숙제 완성도·시험 점수에서 평소와 다른 점이 보인 학생이에요.' },
   weekly: { t: '주간 요약 문장', d: '학부모님께 보낼 한 주 요약 문장이에요. 복사해서 카톡에 직접 보내 주세요.' },
-  question: { t: '질문 풀이 메모', d: '영상을 찍기 전에 보는 풀이 메모예요. 학생에게는 가지 않아요.' },
+  question: { t: '질문 손글씨 풀이', d: '학생이 사진으로 올린 질문의 풀이 초안이에요. 풀이지를 열어 확인하고 올리기를 눌러야 학생에게 가요.' },
   planner: { t: '플래너 코멘트', d: '어제·오늘 플래너 사진을 보고 쓴 코멘트 초안이에요. 저장하면 학생 화면에 코멘트로 올라가요.' }
 };
 var CL_ORDER = ['consult', 'student', 'weekly', 'question', 'planner'];
@@ -38,6 +38,8 @@ function clEnsureDom() {
     '.cdr-src .cdr-k{font-size:12px;font-weight:700;color:#6E6C78;display:block;margin-bottom:2px}' +
     '.cdr-ta{width:100%;min-height:96px;border:1.5px solid #E4DFF6;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical;color:#3D3860;box-sizing:border-box}' +
     '.cdr-note{font-size:12px;color:#9A5F1F;background:#FDF6EC;border-radius:8px;padding:6px 9px;margin-top:6px}' +
+    '.cdr-sol{font-size:13px;line-height:1.6;color:#3D3860;background:#F1F9F6;border-radius:10px;padding:9px 11px;margin-top:8px}' +
+    '.cdr-sol small{display:block;font-size:12px;color:#23705A;margin-top:2px}' +
     '.cdr-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:flex-end}' +
     '.cdr-pri{background:#5443D6;color:#fff}' +
     '.cdr-wait{font-size:12px;color:#6E6C78;padding:2px 2px 8px}' +
@@ -125,19 +127,34 @@ function clSource(x) {
   return '';
 }
 
+// 질문 풀이 초안(JSON)을 카드에서는 한두 줄로 줄여 보여 준다. JSON이 아니면(옛 풀이 메모) null
+function clSolBrief(t) {
+  var o;
+  try { o = JSON.parse(String(t || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '')); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  if (o.readable === false) return '사진을 읽지 못했어요' + (o.reason ? ' — ' + clEsc(String(o.reason).slice(0, 120)) : '');
+  if (!Array.isArray(o.lines)) return null;
+  var p = String(o.problem || '').replace(/\$/g, '').replace(/\s+/g, ' ').trim();
+  return (p ? clEsc(p.slice(0, 90)) + (p.length > 90 ? '…' : '') : '문제 글 없음') +
+    '<small>' + (o.answer ? '답 ' + clEsc(String(o.answer).slice(0, 40)) + ' · ' : '') + '풀이 ' + o.lines.length + '줄' + (o.figureNeeded ? ' · 그림 문제' : '') + '</small>';
+}
+
 function clCard(x) {
   var k = clKey(x.id);
+  var brief = x.kind === 'question' ? clSolBrief(x.draft) : null;
   var acts = [];
   if (x.kind === 'consult') acts.push('<button class="btn-sm cdr-pri" onclick="clSave(clIdOf(this))">답변으로 저장</button>');
   if (x.kind === 'planner') acts.push('<button class="btn-sm cdr-pri" onclick="clSave(clIdOf(this))">코멘트로 저장</button>');
-  if (x.kind === 'weekly' || x.kind === 'question' || x.kind === 'student') acts.push('<button class="btn-sm bo" onclick="clCopy(clIdOf(this))">복사</button>');
+  if (x.kind === 'question') acts.push('<button class="btn-sm cdr-pri" onclick="clSolOpen(clIdOf(this))">풀이지 열기</button>');
+  if (x.kind === 'weekly' || (x.kind === 'question' && !brief) || x.kind === 'student') acts.push('<button class="btn-sm bo" onclick="clCopy(clIdOf(this))">복사</button>');
   if (x.sid && students[x.sid]) acts.push('<button class="btn-sm bo" onclick="clOpenStu(clFind(clIdOf(this)).sid)">학생 보기</button>');
   acts.push('<button class="btn-sm bo" onclick="clMark(clIdOf(this),\'done\')">다 봤어요</button>');
   acts.push('<button class="btn-sm bo" onclick="clMark(clIdOf(this),\'skipped\')">안 씀</button>');
   return '<div class="cdr-card" id="' + k + '" data-id="' + clEsc(x.id) + '">' +
     '<div class="cdr-h">' + clEsc(x.who || '') + '<small>초안 ' + clEsc(clWhen(x.drafted_at)) + '</small></div>' +
     clSource(x) +
-    '<textarea class="cdr-ta" id="' + k + '_ta" spellcheck="false">' + clEsc(x.draft || '') + '</textarea>' +
+    (brief ? '<div class="cdr-sol">' + brief + '</div>' : '') +
+    '<textarea class="cdr-ta" id="' + k + '_ta" spellcheck="false"' + (brief ? ' style="display:none"' : '') + '>' + clEsc(x.draft || '') + '</textarea>' +
     (x.note ? '<div class="cdr-note">Claude 메모: ' + clEsc(x.note) + '</div>' : '') +
     '<div class="cdr-acts">' + acts.join('') + '</div></div>';
 }
@@ -173,6 +190,13 @@ async function clCopy(id) {
   try { await navigator.clipboard.writeText(t); }
   catch (e) { var ta = document.getElementById(clKey(id) + '_ta'); ta.select(); document.execCommand('copy'); }
   toast('복사했어요');
+}
+
+// 질문 손글씨 풀이: 풀이지 창(admin-sol.js)을 연다. 카드에서 고친 글이 있으면 그 글로 연다
+function clSolOpen(id) {
+  var x = clFind(id), m = x && /^smFreeQuestions\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)$/.exec(x.ref || '');
+  if (!m || typeof solOpen !== 'function') { toast('풀이지를 열 수 없어요'); return; }
+  solOpen(m[1], m[2], clText(id));
 }
 
 function clOpenStu(sid) { if (typeof selectStu === 'function') selectStu(sid); }

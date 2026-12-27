@@ -129,6 +129,9 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .myq-add{width:100%;height:46px;margin-top:12px;border:1px dashed var(--control);background:var(--surface);color:var(--accent-ink);
   border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;transition:border-color .2s}
 .myq-add:hover{border-color:var(--accent)}
+.fq-sol-host{margin:0 0 12px;min-height:60px}
+.fq-sol-msg{font-size:13px;color:var(--faint);padding:22px 0;text-align:center;line-height:1.6}
+.fq-sol-host .ss-view{border-radius:14px}
 
 /* 문제 칸 */
 .prob-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
@@ -343,6 +346,11 @@ html.preauth #splash{display:flex}
     <div id="fqDetailYt" style="display:none">
       <div class="sheet-label">풀이 영상</div>
       <iframe id="fqDetailFrame" class="yt-embed" allowfullscreen></iframe>
+    </div>
+    <div id="fqDetailSol" style="display:none">
+      <div class="sheet-label">선생님 풀이</div>
+      <div id="fqSolHost" class="fq-sol-host"></div>
+      <button id="fqSolPdf" class="btn-ghost wide" onclick="printFreeQSol()" style="display:none;margin-bottom:10px">PDF로 저장</button>
     </div>
     <button class="btn-ghost danger wide" onclick="deleteFreeQFromSheet()">질문 삭제</button>
   </div>
@@ -632,7 +640,7 @@ function renderMyQ(tb){
   var problems=tb.problems||{};
   var host=document.getElementById('myQCard');
   if(!host) return;
-  var fresh=[], waiting=[];
+  var fresh=[], waiting=[], answered=[];
   Object.keys(myQuestions).forEach(function(n){
     var p=problems[n]||{};
     var lb=(p.section?escH(p.section)+' · ':'')+escH(p.num||n);
@@ -646,11 +654,14 @@ function renderMyQ(tb){
     var lb=escH(q.bookName||'사진 질문');
     if(q.probNum) lb+=' · '+escH(q.probNum)+'번';
     var pg=q.page?escH(q.page)+'p':'';
-    if(q.youtubeUrl && isNewVideo(q.ytAt, q.seenAt)) fresh.push({fq:id,lb:lb,pg:pg});
-    else if(!q.youtubeUrl) waiting.push({fq:id,lb:lb,pg:pg,img:!!q.hasImage});
+    // 손글씨 풀이(solAt)도 영상과 같은 방식으로: 아직 안 본 것은 '도착', 본 것은 '답변 받은 질문'
+    var vNew=!!(q.youtubeUrl && isNewVideo(q.ytAt, q.seenAt)), sNew=isNewVideo(q.solAt, q.solSeenAt);
+    if(vNew || sNew) fresh.push({fq:id,lb:lb,pg:pg,sol:sNew,say:sNew?(vNew?'풀이·영상 도착':'풀이 도착'):'영상 도착'});
+    else if(q.youtubeUrl || q.solAt) answered.push({fq:id,lb:lb,pg:pg,say:q.solAt?(q.youtubeUrl?'풀이·영상 보기':'풀이 보기'):'영상 보기'});
+    else waiting.push({fq:id,lb:lb,pg:pg,img:!!q.hasImage});
   });
   var addBtn='';   // '교재에 없는 문제 질문하기'는 교재 선택 칸으로 옮김
-  if(!fresh.length && !waiting.length){
+  if(!fresh.length && !waiting.length && !answered.length){
     host.innerHTML='<div class="myq-cap">내 질문</div><div class="myq-empty">아직 표시한 문제가 없어요. 아래에서 모르는 문제를 눌러 보세요.</div>'+addBtn;
     return;
   }
@@ -658,12 +669,12 @@ function renderMyQ(tb){
   var shownF = _myqExpand ? fresh : fresh.slice(0,5);
   shownF.forEach(function(q){
     h+='<div class="myq-row new" data-fq="'+escH(q.fq||'')+'" data-n="'+escH(q.n||'')+'" onclick="'+(q.fq?'openFreeQDetail(this.dataset.fq)':'openYtSheet(this.dataset.n)')+'">'+
-       '<span class="myq-ico">▶</span><div class="myq-body">'+
+       '<span class="myq-ico">'+(q.sol?'✎':'▶')+'</span><div class="myq-body">'+
        '<div class="myq-t">'+q.lb+'</div>'+
-       '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+'영상 도착</div></div></div>';
+       '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+(q.say||'영상 도착')+'</div></div></div>';
   });
   if(fresh.length>5 && !_myqExpand)
-    h+='<button class="myq-more" onclick="_myqExpand=true;renderMyQ(tbData[activeTbId])">영상 '+(fresh.length-5)+'개 더 보기</button>';
+    h+='<button class="myq-more" onclick="_myqExpand=true;renderMyQ(tbData[activeTbId])">새 답변 '+(fresh.length-5)+'개 더 보기</button>';
   if(waiting.length){
     h+='<div class="myq-cap wait">답변 대기 '+waiting.length+'개</div>';
     waiting.slice(0,3).forEach(function(q){
@@ -674,6 +685,18 @@ function renderMyQ(tb){
     });
     if(waiting.length>3)
       h+='<div class="myq-empty">나머지 '+(waiting.length-3)+'개는 아래 단원에서 보라색으로 표시돼요</div>';
+  }
+  // 이미 본 답변(교재에 없는 질문)도 다시 열 수 있게
+  if(answered.length){
+    h+='<div class="myq-cap wait">답변 받은 질문 '+answered.length+'개</div>';
+    (_myqDoneExpand?answered:answered.slice(0,3)).forEach(function(q){
+      h+='<div class="myq-row" data-fq="'+escH(q.fq)+'" onclick="openFreeQDetail(this.dataset.fq)">'+
+         '<span class="myq-ico q">✓</span><div class="myq-body">'+
+         '<div class="myq-t">'+q.lb+'</div>'+
+         '<div class="myq-sub">'+(q.pg?q.pg+' · ':'')+q.say+'</div></div></div>';
+    });
+    if(answered.length>3 && !_myqDoneExpand)
+      h+='<button class="myq-more" onclick="_myqDoneExpand=true;renderMyQ(tbData[activeTbId])">'+(answered.length-3)+'개 더 보기</button>';
   }
   host.innerHTML=h+addBtn;
 }
@@ -775,6 +798,42 @@ function markVideoSeen(tbId, num){
     if(sn.val()===null) return;   // 질문 체크가 없으면 기록하지 않음
     db.ref('smTbSeen/'+currentStuId+'/'+tbId+'/'+num).set(Date.now()).catch(function(){});
   }).catch(function(){});
+}
+var _myqDoneExpand=false;
+// 손글씨 풀이: 풀이지를 그리는 프로그램(sm-sol.js)과 풀이 내용은 풀이를 열 때만 받는다
+var _fqSol=null;
+function loadSolLib(){
+  if(window.SmSol) return Promise.resolve();
+  return new Promise(function(res,rej){
+    var s=document.createElement('script'); s.src='sm-sol.js';
+    s.onload=function(){res();}; s.onerror=function(){rej(new Error('lib'));};
+    document.head.appendChild(s);
+  });
+}
+function freeQSolMeta(q){ return {name:currentStuName||q.stuName||'',book:q.bookName||'',page:q.page||'',num:q.probNum||'',date:q.solAt||0}; }
+function showFreeQSol(id,q){
+  var host=document.getElementById('fqSolHost'), pdf=document.getElementById('fqSolPdf');
+  _fqSol=null; pdf.style.display='none';
+  host.innerHTML='<div class="fq-sol-msg">풀이를 여는 중...</div>';
+  // 열자마자 '봤음'으로 적는다 (기기 시계가 늦어도 다시 새것으로 뜨지 않게 올린 시각보다 작지 않게)
+  var seen=Math.max(nowMs(), q.solAt||0);
+  q.solSeenAt=seen;
+  db.ref('smFreeQuestions/'+currentStuId+'/'+id+'/solSeenAt').set(seen).catch(function(){});
+  Promise.all([loadSolLib(), db.ref('smFreeQSolutions/'+currentStuId+'/'+id).once('value')]).then(function(r){
+    if(_freeQDetailId!==id) return;
+    var sol=r[1].val();
+    if(!sol){ host.innerHTML='<div class="fq-sol-msg">풀이를 찾지 못했어요. 선생님이 고치는 중일 수 있어요.</div>'; return; }
+    return SmSol.render(host, sol, freeQSolMeta(q)).then(function(){
+      if(_freeQDetailId!==id){ host.textContent=''; return; }
+      _fqSol={sol:sol,meta:freeQSolMeta(q)}; pdf.style.display='';
+    });
+  }).catch(function(){
+    if(_freeQDetailId===id) host.innerHTML='<div class="fq-sol-msg">풀이를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+  });
+}
+function printFreeQSol(){
+  if(!_fqSol||!window.SmSol) return;
+  SmSol.print(_fqSol.sol,_fqSol.meta).catch(function(){ tqToast('PDF를 만들지 못했어요'); });
 }
 function markFreeQSeen(id){
   if(!id || !currentStuId) return;
@@ -932,7 +991,7 @@ function openFreeQDetail(id){
   var q=_freeQDetailData[id]||{};
   if(q.youtubeUrl) markFreeQSeen(id);
   document.getElementById('fqDetailTitle').textContent=q.bookName||'사진 질문';
-  document.getElementById('fqDetailInfo').textContent=[q.page?q.page+'p':'',q.probNum?q.probNum+'번':''].filter(Boolean).join(' · ')||(q.youtubeUrl?'풀이 영상이 도착했어요':'답변 대기 중');
+  document.getElementById('fqDetailInfo').textContent=[q.page?q.page+'p':'',q.probNum?q.probNum+'번':''].filter(Boolean).join(' · ')||(q.solAt?'선생님 풀이가 도착했어요':q.youtubeUrl?'풀이 영상이 도착했어요':'답변 대기 중');
   var ytWrap=document.getElementById('fqDetailYt');
   var ytFrame=document.getElementById('fqDetailFrame');
   if(q.youtubeUrl){
@@ -943,18 +1002,26 @@ function openFreeQDetail(id){
     ytFrame.src='';
     ytWrap.style.display='none';
   }
+  document.getElementById('fqDetailSol').style.display=q.solAt?'block':'none';
   document.getElementById('freeQDetailSheet').classList.add('open');
+  if(q.solAt) showFreeQSol(id,q);
+  else { document.getElementById('fqSolHost').textContent=''; _fqSol=null; }
 }
 function closeFreeQDetailSheet(e){
   if(!e||e.target===document.querySelector('#freeQDetailSheet .yt-overlay')){
     document.getElementById('freeQDetailSheet').classList.remove('open');
     document.getElementById('fqDetailFrame').src='';
+    document.getElementById('fqSolHost').textContent=''; _fqSol=null; _freeQDetailId=null;
+    if(activeTbId && tbData[activeTbId]){ renderMyQ(tbData[activeTbId]); updateQCnt(); }   // '풀이 도착' 표시를 바로 내린다
   }
 }
 function deleteFreeQFromSheet(){
   if(!_freeQDetailId) return;
-  var _up={}; _up['smFreeQuestions/'+currentStuId+'/'+_freeQDetailId]=null; _up['smFreeQImages/'+currentStuId+'/'+_freeQDetailId]=null;
+  var _delId=_freeQDetailId;
+  var _up={}; _up['smFreeQuestions/'+currentStuId+'/'+_delId]=null; _up['smFreeQImages/'+currentStuId+'/'+_delId]=null;
   db.ref().update(_up).then(function(){
+    db.ref('smFreeQSolutions/'+currentStuId+'/'+_delId).remove().catch(function(){});   // 손글씨 풀이도 함께 지운다
+    document.getElementById('fqSolHost').textContent=''; _fqSol=null;
     document.getElementById('freeQDetailSheet').classList.remove('open');
     loadFreeQList();
   });
@@ -969,7 +1036,7 @@ function updateQCnt(){
     if(!ytVisible(problems[n]||{})) cnt++;
   });
   Object.keys(_freeQAll).forEach(function(id){
-    if(!(_freeQAll[id]||{}).youtubeUrl) cnt++;
+    var fq=_freeQAll[id]||{}; if(!fq.youtubeUrl && !fq.solAt) cnt++;
   });
   document.getElementById('qCntBadge').textContent = cnt ? (cnt+'개 대기') : '대기 없음';
 }
