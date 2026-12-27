@@ -3,6 +3,7 @@
    SmSol.norm(값)                 풀이 JSON을 검사해서 { ok, sol, err } 로 돌려준다
    SmSol.render(칸, 풀이, 정보)    풀이지를 그린다 → Promise<{ pages, warns, missing }>
    SmSol.print(풀이, 정보)         A4 쪽으로 다시 그려 인쇄(PDF로 저장) 창을 연다
+   SmSol.save(풀이, 정보, 'pdf'|'img')  A4 쪽을 그림으로 바꿔 PDF 파일·사진 파일로 바로 내려 준다 (인쇄 앱이 없어도 된다)
    서버·DB로 보내는 것은 없다. */
 (function () {
 'use strict';
@@ -612,5 +613,162 @@ function print(solIn, meta) {
   });
 }
 
-window.SmSol = { norm: norm, render: render, print: print, ensure: ensure, han: HAN };   // han: 선생님 글씨체에 들어 있는 한글
+/* ── 파일로 바로 저장 (PDF · 사진) ──
+   인쇄 창(window.print)은 폰에 인쇄 앱이 있어야 PDF로 저장할 수 있다. 그래서 풀이지를 그림으로 바꿔 파일로 내려 준다.
+   방법: A4 쪽을 SVG 안에 그대로 넣어(foreignObject) 그림으로 그린 뒤 JPEG 로 만든다. 그 그림 안에서는 바깥 파일을 못 쓰므로 글씨체를 글자로 바꿔 함께 넣는다.
+   PDF 는 그 JPEG 를 쪽마다 한 장씩 담은 파일이다(글자를 긁을 수는 없다). 브라우저가 이 방법을 막으면 실패로 돌려주고, 부르는 쪽이 인쇄 창으로 넘어간다. */
+var _b64 = {};
+function fetchB64(url) {
+  if (_b64[url]) return _b64[url];
+  return (_b64[url] = fetch(url, { mode: 'cors' }).then(function (r) {
+    if (!r.ok) throw new Error('font');
+    return r.blob();
+  }).then(function (b) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(b); });
+  }).catch(function (e) { delete _b64[url]; throw e; }));
+}
+var _cssTxt = {};
+function fetchTxt(url) { return _cssTxt[url] || (_cssTxt[url] = fetch(url, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('css'); return r.text(); }).catch(function (e) { delete _cssTxt[url]; throw e; })); }
+function inRange(rangeTxt, cps) {
+  if (!rangeTxt) return true;
+  var rs = rangeTxt.split(',').map(function (s) {
+    var m = s.trim().replace(/^U\+/i, '').split('-');
+    if (m[0].indexOf('?') >= 0) return [parseInt(m[0].replace(/\?/g, '0'), 16), parseInt(m[0].replace(/\?/g, 'F'), 16)];
+    var a = parseInt(m[0], 16); return [a, m[1] ? parseInt(m[1], 16) : a];
+  });
+  return cps.some(function (c) { return rs.some(function (r) { return c >= r[0] && c <= r[1]; }); });
+}
+// 글씨체 묶음(CSS)에서 이 쪽에 실제로 쓰인 것만 골라, 파일을 글자(data:)로 바꿔 돌려준다
+function embedFaces(cssUrl, pick) {
+  return fetchTxt(cssUrl).then(function (css) {
+    var blocks = (css.match(/@font-face\s*\{[^}]*\}/g) || []).filter(pick);
+    return Promise.all(blocks.map(function (b) {
+      var m = /url\(([^)]+\.woff2)\)/.exec(b) || /url\(([^)]+)\)/.exec(b);
+      if (!m) return '';
+      var u = new URL(m[1].replace(/["']/g, ''), cssUrl).href;
+      return fetchB64(u).then(function (d) { return b.replace(/src\s*:[^;}]*/, 'src:url(' + d + ')'); }, function () { return ''; });
+    }));
+  }).then(function (a) { return a.join('\n'); }, function () { return ''; });
+}
+function faceProp(b, name) { var m = new RegExp(name + '\\s*:\\s*([^;}]+)').exec(b); return m ? m[1].trim().replace(/["']/g, '') : ''; }
+function embedCss(pages) {
+  var qTxt = '', hwTxt = '', kx = {};
+  pages.forEach(function (p) {
+    Array.prototype.forEach.call(p.querySelectorAll('.ss-q'), function (e) { qTxt += e.textContent; });
+    Array.prototype.forEach.call(p.querySelectorAll('.ss-hwz'), function (e) { hwTxt += e.textContent; });
+    Array.prototype.forEach.call(p.querySelectorAll('.katex *'), function (e) { getComputedStyle(e).fontFamily.split(',').forEach(function (f) { f = f.trim().replace(/["']/g, ''); if (/^KaTeX_/.test(f)) kx[f] = 1; }); });
+  });
+  var cps = function (s) { var o = {}; Array.from(s).forEach(function (c) { o[c.codePointAt(0)] = 1; }); return Object.keys(o).map(Number); };
+  var qC = cps(qTxt), lackC = cps(hwTxt).filter(function (c) { return c > 127 && !(c >= 0xE000 && c <= 0xF8FF) && !COV[String.fromCodePoint(c)]; });
+  var jobs = [
+    fetchB64(new URL(FONT_URL, location.href).href).then(function (d) { return '@font-face{font-family:"SungminHand";src:url(' + d + ')}'; }, function () { return ''; }),
+    embedFaces(GFONT, function (b) {
+      var fam = faceProp(b, 'font-family'), rg = faceProp(b, 'unicode-range');
+      if (fam === 'Noto Serif KR') return faceProp(b, 'font-weight') === '400' && qC.length && inRange(rg, qC);
+      if (fam === 'Single Day') return lackC.length && inRange(rg, lackC);
+      return false;
+    }),
+    Object.keys(kx).length ? fetchTxt(KX + 'katex.min.css').then(function (css) {
+      var rest = css.replace(/@font-face\s*\{[^}]*\}/g, '');
+      return embedFaces(KX + 'katex.min.css', function (b) { return kx[faceProp(b, 'font-family')]; }).then(function (f) { return f + '\n' + rest; });
+    }, function () { return ''; }) : Promise.resolve('')
+  ];
+  return Promise.all(jobs).then(function (a) { return a.join('\n') + '\n' + CSS; });
+}
+function pageToCanvas(page, css, scale) {
+  var W = page.offsetWidth, H = page.offsetHeight;
+  var xml = new XMLSerializer().serializeToString(page);
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(W * scale) + '" height="' + Math.round(H * scale) + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+    '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '"><div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;width:' + W + 'px;height:' + H + 'px"><style>' +
+    css.replace(/]]>/g, '') + '</style>' + xml + '</div></foreignObject></svg>';
+  var url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  function load() { return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('svg')); }; im.src = url; }); }
+  // 처음 그릴 때는 안에 넣은 글씨체가 아직 준비되지 않은 브라우저가 있어(사파리) 한 번 그려 보고 잠깐 뒤에 다시 그린다
+  return load().then(function (im) {
+    var cv = document.createElement('canvas'); cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+    var cx = cv.getContext('2d');
+    var drawIt = function (i) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(i, 0, 0, cv.width, cv.height); };
+    drawIt(im);
+    return new Promise(function (r) { setTimeout(r, 250); }).then(load).then(function (im2) { drawIt(im2); return cv; });
+  });
+}
+function canvasJpeg(cv) {
+  return new Promise(function (res, rej) {
+    try { cv.toBlob(function (b) { if (b) res(b); else rej(new Error('blob')); }, 'image/jpeg', 0.9); } catch (e) { rej(e); }   // 브라우저가 막으면(SecurityError) 여기서 실패
+  });
+}
+function pdfFromJpegs(list) {   // list: [{ bytes: Uint8Array, w, h }] → A4 쪽마다 그림 한 장
+  var enc = new TextEncoder(), parts = [], offs = [], len = 0;
+  function push(x) { var u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; }
+  function obj(n, body) { offs[n] = len; push(n + ' 0 obj\n'); body(); push('\nendobj\n'); }
+  var PW = 595.28, PH = 841.89, n = list.length, kids = [];
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+  obj(1, function () { push('<< /Type /Catalog /Pages 2 0 R >>'); });
+  obj(2, function () { push('<< /Type /Pages /Count ' + n + ' /Kids [' + kids.join(' ') + '] >>'); });
+  list.forEach(function (im, i) {
+    var p = 3 + i * 3, c = p + 1, x = p + 2, cs = 'q ' + PW + ' 0 0 ' + PH + ' 0 0 cm /Im0 Do Q';
+    obj(p, function () { push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /XObject << /Im0 ' + x + ' 0 R >> >> /Contents ' + c + ' 0 R >>'); });
+    obj(c, function () { push('<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream'); });
+    obj(x, function () { push('<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>\nstream\n'); push(im.bytes); push('\nendstream'); });
+  });
+  var total = 3 + n * 3, xref = len, s = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (var k = 1; k < total; k++) s += ('0000000000' + offs[k]).slice(-10) + ' 00000 n \n';
+  push(s + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function fileName(meta, ext, i, n) {
+  var base = ['풀이', meta.book, meta.page ? meta.page + 'p' : '', meta.num ? meta.num + '번' : ''].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
+  return base + (n > 1 ? '_' + (i + 1) : '') + '.' + ext;
+}
+function giveFile(blob, name) {
+  var a = document.createElement('a'), u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click();
+  setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 30000);
+}
+// kind: 'pdf' | 'img'. 돌려주는 값: { files: 내려 준 파일 수, shared: 공유 창으로 넘겼는지 }
+function save(solIn, meta, kind) {
+  meta = Object.assign({}, meta || {});
+  var n = norm(solIn);
+  if (!n.ok) return Promise.reject(new Error(n.err));
+  var sol = n.sol, box;
+  return prep(sol, meta).then(function () {
+    box = el('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;pointer-events:none';
+    document.body.appendChild(box);
+    figSize(meta, 420, 200);
+    var seed = hash(JSON.stringify(sol.lines) + '|' + sol.problem);
+    function draw() { box.textContent = ''; paint(box, sol, meta, { R: rng(seed), last: {}, miss: {}, warns: [], alt: _fontOk }, 0); }
+    draw();
+    return wait(document.fonts.ready, 2500).then(function () {
+      if (!fitsAll(box)) draw();
+      var pages = Array.prototype.slice.call(box.querySelectorAll('.ss-page'));
+      if (!pages.length) throw new Error('쪽이 없어요');
+      return embedCss(pages).then(function (css) {
+        var out = [], chain = Promise.resolve();
+        pages.forEach(function (p) {
+          chain = chain.then(function () { return pageToCanvas(p, css, 2); }).then(function (cv) {
+            return canvasJpeg(cv).then(function (b) { out.push({ blob: b, w: cv.width, h: cv.height }); cv.width = cv.height = 0; });
+          });
+        });
+        return chain.then(function () { return out; });
+      });
+    });
+  }).then(function (out) {
+    if (box) box.remove();
+    if (kind === 'img') {
+      var files = out.map(function (o, i) { return new File([o.blob], fileName(meta, 'jpg', i, out.length), { type: 'image/jpeg' }); });
+      // 아이폰은 내려받은 그림이 사진첩으로 가지 않는다. 공유 창을 열어 '이미지 저장'을 고르게 한다
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: files }))
+        return navigator.share({ files: files }).then(function () { return { files: files.length, shared: true }; }, function () { return { files: 0, shared: true }; });
+      files.forEach(function (f, i) { setTimeout(function () { giveFile(f, f.name); }, i * 400); });
+      return { files: files.length, shared: false };
+    }
+    return Promise.all(out.map(function (o) { return o.blob.arrayBuffer().then(function (ab) { return { bytes: new Uint8Array(ab), w: o.w, h: o.h }; }); })).then(function (list) {
+      giveFile(pdfFromJpegs(list), fileName(meta, 'pdf', 0, 1));
+      return { files: 1, shared: false };
+    });
+  }, function (e) { if (box) box.remove(); throw e; });
+}
+
+window.SmSol = { norm: norm, render: render, print: print, save: save, ensure: ensure, han: HAN };   // han: 선생님 글씨체에 들어 있는 한글
 })();
