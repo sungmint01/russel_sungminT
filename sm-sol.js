@@ -54,6 +54,8 @@ var CSS = [
 '.ss-sol:after{content:"";position:absolute;top:0;bottom:0;left:5px;width:1px;background:rgba(240,166,196,.45)}',
 '.ss-hwz{font-family:"SungminHand","Single Day",cursive;font-size:' + FS + 'px;line-height:' + ROW + 'px;color:#141414;transform:translateY(' + P(5) + ')}',
 '.ss-b{position:relative}',
+// 풀이 줄이 짧으면 두 단으로 나눠 쓴다 (오른쪽이 비지 않게)
+'.ss-hwz.ss-cols{display:flex;align-items:flex-start}.ss-col{flex:0 0 50%;width:50%;min-width:0;position:relative}.ss-col+.ss-col{padding-left:14px}.ss-col+.ss-col:before{content:"";position:absolute;top:' + P(-5) + ';bottom:0;left:4px;width:1px;background:rgba(240,166,196,.45)}',
 '.ss-ln{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:' + ROW + 'px;white-space:nowrap}',
 '.ss-ln.ss-nw{flex-wrap:nowrap}',
 '.ss-w{display:flex;align-items:flex-end;height:' + ROW + 'px;flex:none}',
@@ -64,10 +66,15 @@ var CSS = [
 '.ss-fr>i{display:block;width:120%;height:' + LW + 'px;background:#141414;border-radius:2px;margin:0}',
 '.ss-frm{font-size:.84em;margin:0 4px;transform:translateY(' + P(6) + ')}.ss-frm>span{height:' + P(25) + '}.ss-frm .ss-g{line-height:' + P(25) + '}',
 '.ss-ul,.ss-circ,.ss-an{position:relative;display:flex;align-items:flex-end}',
-'.ss-ul:after{content:"";position:absolute;left:-2px;right:-2px;bottom:0;height:' + LW + 'px;border-radius:2px;background:#141414}',
-'.ss-circ{padding:0 ' + P(13) + '}',
-'.ss-circ>svg{position:absolute;left:-2px;top:' + P(-7) + ';width:calc(100% + 4px);height:' + P(47) + ';overflow:visible}',
-'.ss-tall .ss-circ>svg{top:auto;bottom:' + P(-4) + '}',
+// 밑줄·동그라미가 글자를 가리지 않게: 밑줄은 글자 꼬리(g·y, 아래첨자, 분모)보다 아래에 긋고, 동그라미는 안의 글보다 넉넉하게 두른다(분수가 들어 있으면 두 줄 높이로)
+'.ss-ul:after{content:"";position:absolute;left:-2px;right:-2px;bottom:' + P(-2) + ';height:' + LW + 'px;border-radius:2px;background:#141414}',
+'.ss-ul.ss-lo:after{bottom:' + P(-5) + '}.ss-tall .ss-ul:after,.ss-ul.ss-hasfr:after{bottom:' + P(-3) + '}',
+'.ss-circ{padding:0 ' + P(9) + ';margin:0 ' + P(3) + '}',
+'.ss-circ>svg{position:absolute;left:-1px;top:' + P(2) + ';width:calc(100% + 2px);height:' + P(35) + ';overflow:visible}',
+'.ss-circ.ss-lo>svg{height:' + P(38) + '}',
+'.ss-tall .ss-circ>svg,.ss-circ.ss-hasfr>svg{top:auto;bottom:' + P(-12) + ';height:' + P(68) + '}',
+'.ss-circ.ss-hasfr{padding:0 ' + P(10) + '}',
+'.ss-circ.ss-rnd{padding:0 ' + P(11) + '}.ss-circ.ss-rnd>svg{left:50%;width:' + P(38) + ';height:' + P(38) + ';margin-left:' + P(-19) + ';top:' + P(0) + '}.ss-circ>svg circle{fill:none;stroke:#141414;stroke-width:' + LW + 'px}',
 '.ss-hwz svg path{fill:none;stroke:#141414;stroke-width:' + LW + ';stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}',
 '.ss-sup,.ss-sub{display:flex;align-items:flex-end;font-size:.6em;transform:translateY(' + P(-13) + ');margin-left:-1px}',
 '.ss-sub{transform:translateY(' + P(7) + ')}',
@@ -232,11 +239,20 @@ function tick() {
   s.setAttribute('viewBox', '0 0 10 20'); s.setAttribute('preserveAspectRatio', 'none'); p.setAttribute('d', 'M0.6 11.5 L3 9.8 L5.9 19 L10 1'); s.appendChild(p); return s;
 }
 function hasFr(ns) { return ns.some(function (n) { return n.k === 'fr' || (n.kids && hasFr(n.kids)); }); }
-var RING = 'M52 3 C 20 1, 2 12, 3 26 C 4 42, 28 48, 52 47 C 82 46, 98 38, 97 23 C 96 8, 74 2, 44 4';
-function ring() {
-  var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  s.setAttribute('viewBox', '0 0 100 50'); s.setAttribute('preserveAspectRatio', 'none'); p.setAttribute('d', RING); s.appendChild(p); return s;
+// 강조 테두리: 각진 네모(글자를 깎지 않는다). 글자 한두 개짜리는 반듯한 동그라미(round)
+function ring(round) {
+  var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p;
+  if (round) {
+    s.setAttribute('viewBox', '0 0 100 100'); p = document.createElementNS(NS, 'circle');
+    p.setAttribute('cx', 50); p.setAttribute('cy', 50); p.setAttribute('r', 48); p.setAttribute('vector-effect', 'non-scaling-stroke');
+  } else {
+    s.setAttribute('viewBox', '0 0 100 50'); s.setAttribute('preserveAspectRatio', 'none'); p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M1 1 H99 V49 H1 Z');
+  }
+  s.appendChild(p); return s;
 }
+// 글자 하나면 동그라미로 두른다 (둘 이상은 네모)
+function isShort(ns) { return ns.length === 1 && ns.every(function (n) { return n.k === 'ch'; }); }
 // lv: 0 = 본문 크기, 1 = 지수·아래첨자 안
 function put(box, ns, C, lv, marks) {
   var lift = lv && ns.some(function (n) { return n.k === 'fr'; }) ? Math.round(-14 * K * 10) / 10 : 0;
@@ -279,7 +295,10 @@ function put(box, ns, C, lv, marks) {
       e = el('span', m.type === 'circle' ? 'ss-circ' : m.type === 'underline' ? 'ss-ul' : 'ss-an');
       if (m.type === 'note') e.setAttribute('data-m', n.m);
       put(e, n.kids, C, lv, marks);
-      if (m.type === 'circle') e.appendChild(ring());
+      // 안에 분수가 있으면 두 줄 높이, 아래첨자·꼬리 긴 글자(g j p q y)가 있으면 조금 더 아래까지
+      if (hasFr(n.kids)) e.className += ' ss-hasfr';
+      else if (e.querySelector('.ss-sub') || /[gjpqy,]/.test(n.kids.map(function (x) { return x.k === 'ch' ? x.c : ''; }).join(''))) e.className += ' ss-lo';
+      if (m.type === 'circle') { if (isShort(n.kids)) { e.className += ' ss-rnd'; e.appendChild(ring(true)); } else e.appendChild(ring()); }
       box.appendChild(e);
     }
   });
@@ -309,6 +328,8 @@ function mkLine(L, no, C) {
     var w2 = el('span', 'ss-w'), nt = el('span', 'ss-note');
     put(nt, parse(String(L.aside)), C, 0, []); w2.appendChild(nt); ln.appendChild(w2);
   }
+  // 분수를 두른 네모는 줄 아래로 내려오므로, 그 줄 아래에 한 줄을 비워 다음 줄 글자를 건드리지 않게 한다
+  if (ln.querySelector('.ss-circ.ss-hasfr')) ln.style.paddingBottom = ROW + 'px';
   var out = { el: b, ln: ln, no: no };
   if (notes.length) {
     out.notes = notes.map(function (i) { return { i: i, m: marks[i] }; });
@@ -329,7 +350,7 @@ function placeNotes(b, C) {
     var box = el('span', 'ss-nt'), inner = box;
     if (nt.m.circle) { inner = el('span', 'ss-circ'); box.appendChild(inner); }
     put(inner, parse(String(nt.m.text)), C, 0, []);
-    if (nt.m.circle) inner.appendChild(ring());
+    if (nt.m.circle) { inner.appendChild(ring()); if (inner.querySelector('.ss-fr')) inner.className += ' ss-hasfr'; else if (inner.querySelector('.ss-sub')) inner.className += ' ss-lo'; }
     b.nrow.appendChild(box);
     var w = box.offsetWidth, cx = as.reduce(function (s, x) { return s + x; }, 0) / as.length;
     var left = Math.max(0, Math.min(W - w, cx - w / 2));
@@ -399,34 +420,53 @@ function mkPage(first, sol, meta, flowW) {
   pg.appendChild(ft);
   return { el: pg, tag: tag, sol: so, hwz: hw, mid: mid };
 }
-function paint(stage, sol, meta, C, flowW) {
-  var pages = [], pg, cap, used;
+// cols: 단 수(기본 1). 2단이면 왼쪽 단을 채운 뒤 오른쪽 단, 그다음 새 쪽. C.total(전체 줄 수)이 한 쪽에 들어가면 두 단 높이를 비슷하게 맞춘다
+function paint(stage, sol, meta, C, flowW, cols) {
+  var pages = [], pg, cap, capCol, used, col, colEl;
+  cols = cols || 1; C.rows = 0; C.maxW = 0;
+  function newCol() { colEl = cols > 1 ? pg.hwz.appendChild(el('div', 'ss-col')) : pg.hwz; used = 0; }
   function start(first) {
     pg = mkPage(first, sol, meta, flowW); stage.appendChild(pg.el); pages.push(pg);
-    used = 0;
-    if (flowW) { cap = 1e9; return; }
+    if (cols > 1) pg.hwz.className += ' ss-cols';
+    col = 0; pg.most = 0; newCol();
+    if (flowW) { cap = capCol = 1e9; return; }
     cap = Math.floor((pg.el.clientHeight - FOOT - pg.sol.offsetTop) / ROW);
     if (first && cap < 8) { pg.tag.style.display = 'none'; pg.sol.style.display = 'none'; start(false); return; }
+    capCol = cap;
+    if (cols > 1 && C.total && pages.length === 1 && C.total <= 2 * cap - 4) capCol = Math.min(cap, Math.max(8, Math.ceil(C.total / 2) + 2));
     pg.sol.style.height = (cap * ROW) + 'px';
   }
   start(true);
   (sol.lines || []).forEach(function (L, i) {
     var b = mkLine(L, i, C);
     if (b.blank && used === 0) return;
-    pg.hwz.appendChild(b.el); placeNotes(b, C);
+    colEl.appendChild(b.el); placeNotes(b, C);
     var rows = Math.max(1, Math.round(b.el.offsetHeight / ROW));
-    if (used + rows > cap && used > 0) {
-      pg.hwz.removeChild(b.el); start(false);
+    // 단을 비슷한 높이로 나눌 때는 빈 줄(풀이 단계 사이)에서 끊는다. 한 단계가 두 단에 걸치지 않게
+    var full = used + rows > capCol, soft = cols > 1 && col < cols - 1 && capCol < cap && b.blank && used >= capCol - 5;
+    if ((full || soft) && used > 0) {
+      colEl.removeChild(b.el);
+      if (cols > 1 && col < cols - 1) { col++; newCol(); capCol = cap; } else start(false);
       if (b.blank) return;
-      pg.hwz.appendChild(b.el);
+      colEl.appendChild(b.el);
+      if (b.notes) { b.placed = false; b.nrow.textContent = ''; placeNotes(b, C); }
     }
-    used += rows;
+    used += rows; C.rows += rows; if (used > pg.most) pg.most = used;
+    if (b.ln) [].forEach.call(b.el.querySelectorAll('.ss-ln>*,.ss-nt'), function (x) { var r = x.offsetLeft + x.offsetWidth; if (r > C.maxW) C.maxW = r; });
     if (b.ln && b.ln.scrollWidth > b.ln.clientWidth + 3) C.warns.push((i + 1) + '번째 줄: 너무 길어서 종이 밖으로 나가요. 둘로 나눠 주세요');
   });
-  if (flowW) pg.sol.style.height = ((used + 2) * ROW) + 'px';
-  else if (pg.sol.style.display !== 'none') pg.sol.style.height = (Math.min(cap, Math.max(used + 4, 20)) * ROW) + 'px';   // 마지막 쪽은 쓴 만큼만 줄을 긋는다
+  if (flowW) pg.sol.style.height = ((pg.most + 2) * ROW) + 'px';
+  else if (pg.sol.style.display !== 'none') pg.sol.style.height = (Math.min(cap, Math.max(pg.most + 4, cols > 1 ? 12 : 20)) * ROW) + 'px';   // 마지막 쪽은 쓴 만큼만 줄을 긋는다
   if (pages.length > 1) pages.forEach(function (p, i) { p.mid.textContent = (i + 1) + ' / ' + pages.length; });
   return pages.length;
+}
+
+// A4 쪽으로 그리기(인쇄·저장용): 풀이 줄이 모두 반 폭 안에 들어가면 두 단으로 쓴다
+function paintA4(box, sol, meta, seed) {
+  var mk = function (total) { return { R: rng(seed), last: {}, miss: {}, warns: [], alt: _fontOk, total: total }; }, C = mk(0);
+  box.textContent = ''; paint(box, sol, meta, C, 0);
+  var hz = box.querySelector('.ss-hwz');
+  if (hz && C.rows >= 16 && C.maxW <= hz.clientWidth / 2 - 18) { C = mk(C.rows); box.textContent = ''; paint(box, sol, meta, C, 0, 2); }
 }
 
 /* ── 글씨체·수식 받기 (풀이를 처음 열 때 한 번) ── */
@@ -551,6 +591,13 @@ function render(host, solIn, meta, opts) {
       C = { R: rng(seed), last: {}, miss: {}, warns: [], alt: _fontOk }; stage.textContent = '';
       _texBad = {};
       pages = paint(stage, sol, meta, C, W0);
+      // A4 쪽: 풀이 줄이 모두 반 폭 안에 들어가고 줄 수가 넉넉하면 두 단으로 다시 쓴다 (오른쪽 여백을 줄이고 쪽 수도 줄인다)
+      var hz = a4 && stage.querySelector('.ss-hwz');
+      if (hz && C.rows >= 16 && C.maxW <= hz.clientWidth / 2 - 18) {
+        var total = C.rows;
+        C = { R: rng(seed), last: {}, miss: {}, warns: [], alt: _fontOk, total: total }; stage.textContent = '';
+        pages = paint(stage, sol, meta, C, W0, 2);
+      }
       C.tex = Object.keys(_texBad);
     }
     function fit() {
@@ -599,7 +646,7 @@ function print(solIn, meta) {
     document.body.appendChild(box);
     figSize(meta, 420, 200);
     var seed = hash(JSON.stringify(sol.lines) + '|' + sol.problem);
-    function draw() { box.textContent = ''; paint(box, sol, meta, { R: rng(seed), last: {}, miss: {}, warns: [], alt: _fontOk }, 0); }
+    function draw() { paintA4(box, sol, meta, seed); }
     draw();
     return wait(document.fonts.ready, 2500).then(function () {
       if (!fitsAll(box)) draw();
@@ -740,7 +787,7 @@ function save(solIn, meta, kind, opt) {
     document.body.appendChild(box);
     figSize(meta, 420, 200);
     var seed = hash(JSON.stringify(sol.lines) + '|' + sol.problem);
-    function draw() { box.textContent = ''; paint(box, sol, meta, { R: rng(seed), last: {}, miss: {}, warns: [], alt: _fontOk }, 0); }
+    function draw() { paintA4(box, sol, meta, seed); }
     draw();
     return wait(document.fonts.ready, 2500).then(function () {
       if (!fitsAll(box)) draw();
