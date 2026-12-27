@@ -74,6 +74,8 @@ var CSS = [
 '.ss-sup .ss-fr,.ss-sub .ss-fr{transform:translateY(' + P(-6) + ');font-size:1em;margin:0 1px}',
 '.ss-sup .ss-fr>span,.ss-sub .ss-fr>span{height:' + P(17) + '}.ss-sup .ss-fr .ss-g,.ss-sub .ss-fr .ss-g{line-height:' + P(17) + '}',
 '.ss-sup .ss-sup,.ss-sub .ss-sub,.ss-sup .ss-sub,.ss-sub .ss-sup{font-size:.8em}',
+// log: 손글씨체의 l·o·g 는 크고 벌어져 있어 한 낱말로 안 보인다. 붙여 쓰고 o 를 줄인다. 밑은 g 의 꼬리에 겹치지 않게 띄우고, 더 작게 더 아래에 쓴다
+'.ss-fn{margin-right:-.07em}.ss-sub.ss-lb{font-size:.52em;margin-left:1.5px;transform:translateY(' + P(11) + ')}',
 '.ss-note{display:flex;align-items:flex-end;font-size:.74em;margin-left:1.4em}.ss-note .ss-g{-webkit-text-stroke:0.2px #141414}',
 '.ss-sq{display:flex;align-items:flex-end}',
 '.ss-rd{display:flex;align-items:flex-end;position:relative;padding-left:.5em;margin:0 1px}',
@@ -212,7 +214,14 @@ function glyph(c, C, dy) {
   if (out === c && C.alt && PUA[c]) out = String.fromCharCode(PUA[c]);
   if (!COV[c]) C.miss[c] = 1;
   var e = el('span', 'ss-g', out);
-  e.style.transform = (dy ? 'translateY(' + dy + 'px) ' : '') + 'translateY(' + (C.R() * 0.6 - 0.3).toFixed(1) + 'px) rotate(' + (C.R() * 2 - 1).toFixed(1) + 'deg)';
+  // 손으로 쓴 것처럼: 같은 글자도 쓸 때마다 조금씩 다르게. 글자 하나하나를 조금 돌리고·기울이고·크기를 바꾼다.
+  // 줄 높이(by)와 기울기(sk)는 앞 글자에서 조금씩 이어지며 흔들린다(손이 서서히 오르내리고 기우는 모양). 같은 풀이는 늘 같은 모양으로 나온다(seed)
+  C.by = Math.max(-0.9, Math.min(0.9, (C.by || 0) * 0.82 + (C.R() - 0.5) * 0.7));
+  C.sk = Math.max(-4, Math.min(4, (C.sk || 0) * 0.88 + (C.R() - 0.5) * 2.6));
+  var rot = (C.R() * 2 - 1) * 2.4, sx = 1 + (C.R() - 0.5) * 0.09, sy = 1 + (C.R() - 0.5) * 0.1;
+  e.style.transformOrigin = '50% 72%';
+  e.style.transform = (dy ? 'translateY(' + dy + 'px) ' : '') + 'translateY(' + (C.by + (C.R() - 0.5) * 0.4).toFixed(2) + 'px) rotate(' + rot.toFixed(1) + 'deg) skewX(' + (C.sk + (C.R() - 0.5) * 2).toFixed(1) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+  e.style.marginRight = ((C.R() - 0.5) * 0.05).toFixed(3) + 'em';
   return e;
 }
 function space(C, w) { var e = el('span', 'ss-sp'); e.style.width = (w || (0.26 + C.R() * 0.08)).toFixed(2) + 'em'; return e; }
@@ -230,11 +239,27 @@ function ring() {
 // lv: 0 = 본문 크기, 1 = 지수·아래첨자 안
 function put(box, ns, C, lv, marks) {
   var lift = lv && ns.some(function (n) { return n.k === 'fr'; }) ? Math.round(-14 * K * 10) / 10 : 0;
-  ns.forEach(function (n) {
+  var isAz = function (n) { return !!n && n.k === 'ch' && /[A-Za-z]/.test(n.c); };
+  ns.forEach(function (n, i) {
     var e, a, b;
-    if (n.k === 'ch') box.appendChild(glyph(n.c, C, lift));
+    // 'log' 낱말의 몇 번째 글자인가 (1~3, 아니면 0). 앞뒤에 다른 영문자가 붙어 있으면 낱말이 아니다
+    var fn = 0;
+    if (n.k === 'ch') [0, 1, 2].forEach(function (j) {
+      var s = i - j;
+      if (s >= 0 && 'log'.charAt(j) === n.c && [0, 1, 2].every(function (q) { return ns[s + q] && ns[s + q].k === 'ch' && ns[s + q].c === 'log'.charAt(q); }) && !isAz(ns[s - 1]) && !isAz(ns[s + 3])) fn = j + 1;
+    });
+    if (fn) {
+      e = glyph(n.c, C, lift); e.className += ' ss-fn';
+      if (fn === 2) { e.style.transformOrigin = '50% 72%'; e.style.transform += ' scale(.78)'; }
+      box.appendChild(e);
+    }
+    else if (n.k === 'ch') box.appendChild(glyph(n.c, C, lift));
     else if (n.k === 'sp') box.appendChild(space(C, n.n > 1 ? 0.3 + Math.min(4, n.n - 1) * 0.55 : 0));
-    else if (n.k === 'sup' || n.k === 'sub') { e = el('span', n.k === 'sup' ? 'ss-sup' : 'ss-sub'); put(e, n.kids, C, 1, marks); box.appendChild(e); }
+    else if (n.k === 'sup' || n.k === 'sub') {
+      e = el('span', n.k === 'sup' ? 'ss-sup' : 'ss-sub');
+      if (n.k === 'sub' && i >= 3 && ns[i - 1].k === 'ch' && ns[i - 1].c === 'g' && ns[i - 2].k === 'ch' && ns[i - 2].c === 'o' && ns[i - 3].k === 'ch' && ns[i - 3].c === 'l' && !isAz(ns[i - 4])) e.className += ' ss-lb';
+      put(e, n.kids, C, 1, marks); box.appendChild(e);
+    }
     else if (n.k === 'fr') {
       e = el('span', lv ? 'ss-fr' : 'ss-fr ss-frm'); a = el('span'); b = el('span');
       put(a, n.num, C, lv, marks); put(b, n.den, C, lv, marks);
