@@ -743,7 +743,7 @@ function renderJobs(){
     const sub=x.status==='failed'?(x.msg||'채점하지 못했어요')+' · 정오표에 직접 적거나 다시 올려 주세요'
       :x.status==='check'?(x.unsure?'애매한 문항 '+x.unsure+'개 · O나 X로 골라 주세요':(x.msg||'다시 채점하지 못했어요')+' · 정오를 확인하고 다시 맡겨 주세요')
       :x.status==='regrade'?(x.retry?'같은 반 학생들 시험으로 골라 다시 채점하는 중 (5분 안)':'고친 정오 저장함 · 채점 중')
-      :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':(x.status==='done'&&x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':x.guess?'시험 이름을 못 읽어 같은 반 학생들 시험으로 골라 채점함 · ':'')+"정오는 '정오 확인' 칸에서 고쳐요":''));
+      :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':x.status==='done'?[x.msg&&!x.guess?x.msg:'',x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':x.guess?'시험 이름을 못 읽어 같은 반 학생들 시험으로 골라 채점함 · ':'')+"정오는 '정오 확인' 칸에서 고쳐요":''].filter(Boolean).join(' · '):'');
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'시험지')}</div><div class="job-m">${esc(meta)}${sub?'<br>'+esc(sub):''}</div></div>${right}</div>`;
   }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>';
 }
@@ -816,7 +816,7 @@ function renderMarks(){
   if(mk.load) return;
   let h='';
   if(mk.status==='regrade'&&!mk.dirty) h+='<div class="hint" style="margin-bottom:10px">고친 정오는 저장됐고 채점 중이에요. 끝나면 채점 결과에 결과 받기가 생겨요. 그 전에 또 고쳐도 돼요.</div>';
-  else if(job.msg&&(mk.status==='check'||mk.status==='failed')) h+='<div class="mk-msg">안내: '+esc(job.msg)+'</div>';
+  else if(job.msg&&(mk.status==='check'||mk.status==='failed'||(mk.status==='done'&&!job.guess))) h+='<div class="mk-msg">안내: '+esc(job.msg)+'</div>';
   if(make){
     const pf=mk.tests.some(t=>t.peer), pl=(mk.peers||[]).filter(p=>!mk.tests.some(t=>t.kind===p.kind&&t.title===p.title));
     h+=`<div class="mk-new"><div class="hint">${pf?'시험 이름을 못 읽어서, 같은 반 학생들이 오늘 본 시험을 미리 넣었어요. O·X만 고르면 돼요. 다른 시험이면 빼고 아래에서 추가해 주세요.':'이 시험지는 정오를 못 매겼어요. 시험 이름과 문항 수를 넣고 O·X를 고르면 그걸로 결과를 만들어요. 다시 올려도 돼요.'}</div>`+
