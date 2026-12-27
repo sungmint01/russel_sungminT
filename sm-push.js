@@ -34,7 +34,7 @@
   }
   function call(path, body) { return smWorkerJson(path, JSON.stringify(body || {}), J); }
   // 이 기기에서 알림이 켜져 있는지 (종 모양 단추의 점). 브라우저에 적어 둔 값이라 서버에 묻지 않고 바로 그린다
-  var LS_ON = 'smPushOn', LS_ASKED = 'smPushAsked';
+  var LS_ON = 'smPushOn', LS_ASKED = 'smPushChoice';   // LS_ASKED: 처음 묻는 창에서 받기·받지 않기를 직접 고른 적이 있는가
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function mark(on) {
@@ -131,9 +131,9 @@
     lock(false);
   }
   window.smPushOpen = function (who) {
+    if ($('pushAsk')) return;   // 처음 묻는 창이 떠 있으면 그 창에서 먼저 고른다
     close();
     st.who = INTRO[who] ? who : 'admin'; st.sub = null; st.mine = null;
-    lsSet(LS_ASKED, '1');   // 알림 창을 직접 열어 봤으면 처음 묻는 창은 띄우지 않는다
     var ov = document.createElement('div'); ov.id = 'pushOv';
     ov.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div role="dialog" aria-label="폰 알림" style="width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#3D3860;border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(61,56,96,.22)">' +
@@ -155,7 +155,9 @@
   }
   function signedIn() { try { return !!(window.firebase && firebase.auth && firebase.auth().currentUser); } catch (e) { return false; } }
   function askFirst(who) {
-    if ($('pushOv') || $('pushAsk')) return;
+    if ($('pushAsk')) return;
+    close();
+    // 받기·받지 않기 중 하나를 눌러야만 닫힌다 (바깥을 눌러도, Esc 를 눌러도 닫히지 않는다)
     var ov = document.createElement('div'); ov.id = 'pushAsk';
     ov.style.cssText = 'position:fixed;inset:0;z-index:4900;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div role="dialog" aria-label="알림 받기" style="width:100%;max-width:400px;background:#fff;color:#3D3860;border-radius:20px;padding:22px 20px 16px;box-shadow:0 20px 50px rgba(61,56,96,.22)">' +
@@ -186,17 +188,16 @@
     var who = whoHere();
     if ((who !== 'student' && who !== 'parent') || !supported()) return;
     if (lsGet(LS_ASKED) === '1') return;
-    if (Notification.permission === 'denied') return;   // 이미 브라우저에서 막아 둔 사람에게는 묻지 않는다
     var tries = 0;
     var t = setInterval(async function () {
-      if (++tries > 60) { clearInterval(t); return; }
+      if (++tries > 800) { clearInterval(t); return; }   // 로그인 화면에 오래 머물러도 기다린다 (20분)
       // 로그인이 끝나고, 다른 창(동의 창 등)이 떠 있지 않을 때까지 기다린다
-      if (!signedIn() || document.querySelector('.sm-ov') || $('pushOv')) return;
+      if (!signedIn() || document.querySelector('.sm-ov')) return;
       clearInterval(t);
       if (lsGet(LS_ASKED) === '1') return;
       try {
         st.who = who; await prepare();
-        if (st.sub && st.mine) { lsSet(LS_ASKED, '1'); return; }   // 이미 켜져 있다
+        if (st.sub && st.mine) { lsSet(LS_ASKED, '1'); return; }   // 이 기기는 이미 알림을 켜 두었다
         if (!st.kinds.length) return;
         askFirst(who);
       } catch (e) {}   // 서버가 아직 준비되지 않았으면 다음에 다시 묻는다
