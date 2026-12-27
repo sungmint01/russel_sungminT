@@ -162,7 +162,26 @@
   function openVersion(sv) {
     var u = new URL(location.href);
     u.searchParams.set('_v', sv);      // 학부모 링크의 token 등은 그대로 둔다
-    location.replace(u.toString());
+    // 주소만 바꿔 다시 열면 화면(html)만 새것이고, 같이 쓰는 파일(js·css)은 브라우저에 남은 옛것(최대 10분)이 쓰인다.
+    // 그래서 이 화면이 쓰는 우리 사이트 파일을 먼저 새로 받아 둔 다음에 연다. 못 받아도 4초 뒤에는 그냥 연다.
+    var done = false;
+    function go() { if (done) return; done = true; location.replace(u.toString()); }
+    try {
+      var seen = {}, list = [];
+      var add = function (h) {
+        try {
+          var x = new URL(h, location.href);
+          if (x.origin !== location.origin || !/\.(js|css)$/.test(x.pathname)) return;
+          x.search = ''; x.hash = '';
+          if (!seen[x.href]) { seen[x.href] = 1; list.push(x.href); }
+        } catch (e) {}
+      };
+      document.querySelectorAll('script[src],link[rel~="stylesheet"][href]').forEach(function (e) { add(e.src || e.href); });
+      if (window.performance && performance.getEntriesByType) performance.getEntriesByType('resource').forEach(function (e) { add(e.name); });
+      if (!window.fetch || !list.length) { go(); return; }
+      setTimeout(go, 4000);
+      Promise.all(list.slice(0, 40).map(function (h) { return fetch(h, { cache: 'reload' }).catch(function () {}); })).then(go, go);
+    } catch (e) { go(); }
   }
   window.smNewVersion = function (sv) {
     if (!touched) { openVersion(sv); return; }
