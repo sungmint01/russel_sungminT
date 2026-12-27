@@ -157,6 +157,15 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
       '.sm-terms dd{margin:2px 0 0;color:var(--muted,#5C5680)}' +
       '.sm-chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:14px;font-weight:700;cursor:pointer;line-height:1.5}' +
       '.sm-chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent-ink,#5B4FA8)}' +
+      '.sm-gate{align-items:flex-start;overflow-y:auto}' +
+      '.sm-gate .sm-md{margin:auto;max-height:calc(100dvh - 32px)}' +
+      '.sm-md-c{flex:none;padding:0 20px}' +
+      '.sm-md-c .sm-chk{margin:12px 0 0;padding:11px 12px;border-radius:var(--r-inner,14px);background:var(--panel,#F4F2FC);transition:box-shadow .2s}' +
+      '.sm-md-c .sm-err{margin-top:8px}' +
+      '.sm-chk.nudge{box-shadow:0 0 0 2px var(--accent,#6B5FB8);animation:smGateNudge .45s ease}' +
+      '@keyframes smGateNudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}' +
+      '@media (prefers-reduced-motion:reduce){.sm-chk.nudge{animation:none}}' +
+      '.sm-bt.pri.off{background:var(--panel-2,#EEEBFA);color:var(--faint,#6B6690)}' +
       '.sm-lb{display:block;font-size:13px;font-weight:700;color:var(--muted,#5C5680);margin:12px 0 6px}' +
       '.sm-in{width:100%;box-sizing:border-box;height:48px;border:1px solid var(--control,#D9D3F0);border-radius:var(--r-inner,14px);padding:0 14px;' +
         'font-size:15px;font-family:inherit;outline:none;background:var(--surface,#fff);color:var(--ink,#3D3860)}' +
@@ -197,51 +206,112 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
   }
 
   // 동의하면 true, 동의하지 않으면 false
+  // 꼭 받아야 하는 동의다. 창 바깥을 누르거나 Esc 를 눌러도 닫히지 않고, 닫히는 길은 단추 둘뿐이다
+  // (동의 칸에 체크하고 '동의하고 시작하기' → true / '동의하지 않음' → false, 로그아웃된다).
+  var gateWait = null; // 창이 떠 있는 동안 또 부르면 같은 창의 답을 기다린다 (창이 겹쳐 뜨지 않게)
   function consentGate(role) {
+    if (gateWait) return gateWait;
     ensureStyle();
-    return new Promise(function (resolve) {
-      var ov = el('div', 'sm-ov');
+    gateWait = new Promise(function (resolve) {
+      var ov = el('div', 'sm-ov sm-gate');
       var md = el('div', 'sm-md');
       md.setAttribute('role', 'dialog');
       md.setAttribute('aria-modal', 'true');
+      md.setAttribute('aria-label', '개인정보 수집·이용 동의 (필수)');
+      md.tabIndex = -1;
+      md.style.outline = 'none';
       md.appendChild(el('div', 'sm-md-h', '개인정보 수집·이용 동의 (필수)'));
       md.appendChild(el('div', 'sm-md-sub', '처음 한 번만 확인합니다. 아래 내용을 읽고 동의해 주세요.'));
-      var bd = el('div', 'sm-md-b', consentHtml(role));
+      md.appendChild(el('div', 'sm-md-b', consentHtml(role)));
+      // 체크 칸은 긴 안내문과 함께 밀려 내려가지 않게 단추 바로 위에 따로 둔다 (작은 화면에서도 늘 보인다)
+      var ck = el('div', 'sm-md-c');
       var lab = el('label', 'sm-chk');
       var cb = document.createElement('input');
       cb.type = 'checkbox';
       lab.appendChild(cb);
       lab.appendChild(el('span', '', '위 내용을 읽었으며, 개인정보 수집·이용에 동의합니다. (필수)'));
-      bd.appendChild(lab);
+      ck.appendChild(lab);
       var er = el('div', 'sm-err');
-      bd.appendChild(er);
-      md.appendChild(bd);
+      er.setAttribute('role', 'status');
+      ck.appendChild(er);
+      md.appendChild(ck);
       var ft = el('div', 'sm-md-f');
       var no = el('button', 'sm-bt', '동의하지 않음');
-      var yes = el('button', 'sm-bt pri', '동의하고 시작하기');
+      var yes = el('button', 'sm-bt pri off', '동의하고 시작하기');
       no.type = 'button'; yes.type = 'button';
-      yes.disabled = true;
-      cb.onchange = function () { yes.disabled = !cb.checked; };
+      yes.setAttribute('aria-disabled', 'true');
       ft.appendChild(no); ft.appendChild(yes);
       md.appendChild(ft);
       ov.appendChild(md);
-      document.body.appendChild(ov);
-      function close(v) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve(v); }
-      no.onclick = function () { close(false); };
+
+      var busy = false, nudgeT = null, held = [], kids = document.body.children, i, n;
+      function setYes() {
+        var on = cb.checked && !busy;
+        yes.classList.toggle('off', !on);
+        yes.setAttribute('aria-disabled', on ? 'false' : 'true');
+      }
+      // 체크하지 않고 지나가려 할 때: 창을 닫지 않고 무엇을 해야 하는지 알려 준다
+      function nudge() {
+        if (busy) return;
+        er.textContent = cb.checked ? "'동의하고 시작하기'를 눌러 주세요." : "동의 칸에 체크한 뒤 '동의하고 시작하기'를 눌러 주세요.";
+        lab.classList.remove('nudge'); void lab.offsetWidth; lab.classList.add('nudge');
+        clearTimeout(nudgeT);
+        nudgeT = setTimeout(function () { lab.classList.remove('nudge'); }, 900);
+        try { (cb.checked ? yes : cb).focus(); } catch (e) {}
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); nudge(); return; }
+        if (ov.contains(e.target)) {
+          if (e.key !== 'Tab') return;
+          // Tab 은 창 안에서만 돈다
+          var f = [cb, no, yes], at = f.indexOf(document.activeElement);
+          at = e.shiftKey ? (at <= 0 ? f.length - 1 : at - 1) : (at + 1) % f.length;
+          e.preventDefault();
+          try { f[at].focus(); } catch (e2) {}
+          return;
+        }
+        // 뒤 화면으로 가는 글쇠는 뒤 화면이 받지 못하게 한다 (비밀번호 칸에서 Enter 를 또 눌러 로그인이 다시 나가지 않게)
+        e.stopPropagation();
+        if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); try { cb.focus(); } catch (e3) {} }
+      }
+      function close(v) {
+        document.removeEventListener('keydown', onKey, true);
+        clearTimeout(nudgeT);
+        for (var k = 0; k < held.length; k++) held[k].removeAttribute('inert');
+        if (ov.parentNode) ov.parentNode.removeChild(ov);
+        gateWait = null;
+        resolve(v);
+      }
+      cb.onchange = function () { if (cb.checked) er.textContent = ''; setYes(); };
+      ov.addEventListener('click', function (e) { if (e.target === ov) nudge(); });
+      no.onclick = function () { if (!busy) close(false); };
       yes.onclick = async function () {
-        if (!cb.checked) return;
-        yes.disabled = true; no.disabled = true; er.textContent = '';
+        if (busy) return;
+        if (!cb.checked) { nudge(); return; }
+        busy = true; no.disabled = true; cb.disabled = true; er.textContent = ''; setYes();
         yes.textContent = '저장 중...';
         try {
           await authedPost('/consent', { agree: true });
           close(true);
         } catch (e) {
+          busy = false; no.disabled = false; cb.disabled = false; setYes();
           er.textContent = e.message;
-          yes.disabled = false; no.disabled = false;
           yes.textContent = '동의하고 시작하기';
         }
       };
+      // 창이 떠 있는 동안 뒤 화면은 누르거나 글쇠로 건드릴 수 없게 한다 (닫을 때 되돌린다)
+      for (i = 0; i < kids.length; i++) {
+        n = kids[i];
+        if (!/^(SCRIPT|STYLE|LINK)$/.test(n.tagName) && !n.hasAttribute('inert')) { n.setAttribute('inert', ''); held.push(n); }
+      }
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(ov);
+      try {
+        if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+        md.focus();
+      } catch (e) {}
     });
+    return gateWait;
   }
 
   // 비밀번호 변경 창. role: 'student' 는 지금 비밀번호도 확인한다
