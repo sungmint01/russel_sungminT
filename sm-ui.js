@@ -199,6 +199,48 @@
     bar.querySelector('.go').onclick = function () { openVersion(sv); };
   };
 
+  // 8) 첫 화면은 '배포 완료' 알림을 듣지 못한다(로그인 전이라 DB를 쓰지 않는다). 그래서 스스로 확인한다:
+  //    이 화면이 쓰는 파일(html·js·css)을 '브라우저에 남은 것'과 '서버에 지금 있는 것'으로 견줘, 다르면 한 번 다시 연다.
+  //    서버 확인은 '바뀌었으면 주세요' 방식이라 바뀐 게 없으면 받는 것이 거의 없고, 확인하면서 남은 것도 새것으로 바뀐다.
+  //    입력하던 중이면 다시 열지 않는다. 같은 판을 두 번 다시 열지 않는다(되풀이 방지).
+  var SELF_KEY = 'smui-selfver', selfAt = 0, selfBusy = false;
+  function selfTag(r) { return r && r.ok ? (r.headers.get('ETag') || r.headers.get('Last-Modified') || '') : ''; }
+  function selfCheck() {
+    if (page !== 'main' || !window.fetch || selfBusy || touched || Date.now() - selfAt < 60000) return;
+    selfAt = Date.now(); selfBusy = true;
+    var seen = {}, list = [];
+    var add = function (h) {
+      try {
+        var x = new URL(h, location.href);
+        if (x.origin !== location.origin || !/\.(js|css|html)$/.test(x.pathname)) return;
+        x.search = ''; x.hash = '';
+        if (!seen[x.href]) { seen[x.href] = 1; list.push(x.href); }
+      } catch (e) {}
+    };
+    add(location.pathname.replace(/\/$/, '/main.html'));
+    document.querySelectorAll('script[src],link[rel~="stylesheet"][href]').forEach(function (e) { add(e.src || e.href); });
+    Promise.all(list.slice(0, 20).map(function (h) {
+      return fetch(h, { cache: 'force-cache' }).then(selfTag, function () { return ''; }).then(function (old) {
+        return fetch(h, { cache: 'no-cache' }).then(selfTag, function () { return ''; }).then(function (now) {
+          return { changed: !!(old && now && old !== now), now: now };
+        });
+      });
+    })).then(function (rs) {
+      selfBusy = false;
+      if (!rs.some(function (r) { return r.changed; }) || touched) return;
+      var sig = rs.map(function (r) { return r.now; }).join('|'), last = '';
+      try { last = sessionStorage.getItem(SELF_KEY) || ''; } catch (e) { return; }   // 적어 둘 수 없으면 되풀이를 막을 수 없으니 다시 열지 않는다
+      if (last === sig) return;
+      try { sessionStorage.setItem(SELF_KEY, sig); } catch (e) { return; }
+      location.reload();
+    }, function () { selfBusy = false; });
+  }
+  if (page === 'main') {
+    setTimeout(selfCheck, 1200);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') selfCheck(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) selfCheck(); });
+  }
+
   // 9) 날씨: 학원 근처에 지금 눈·비가 오면 눈송이(화면 가득 약 45초)·빗줄기(화면 위쪽 약 25초)를 잠깐 흘리고, 날짜 옆에 한마디를 붙인다.
   //    눈 오는 날에는 첫 화면 로고(sungminT)의 T 옆에 작은 눈사람도 선다(그림과 자리는 sm-ui.css 의 '날씨 표현').
   //    재미 요소일 뿐이고 자료·저장과는 무관하다. 끄려면 WX_ON 을 false 로 바꾼다.
