@@ -45,7 +45,9 @@
       h += '<label style="display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14px;cursor:pointer;border-top:1px solid #EEECF7">' +
         '<input type="checkbox" class="push-kind" value="' + esc(k.id) + '"' + (picked.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#5443D6"> ' + esc(k.name) + '</label>';
     });
-    h += '<div style="font-size:12px;color:#7B76A8;margin:10px 0 14px">이 기기: ' + (on ? '알림 켜짐' : '알림 꺼짐') + '</div>';
+    h += '<div style="font-size:12px;color:#7B76A8;margin:10px 0 8px">이 기기: ' + (on ? '알림 켜짐' : '알림 꺼짐') + '</div>';
+    // 로그아웃해도 알림은 계속 온다는 점을 미리 알린다 (같이 쓰는 기기에서 남이 보게 되지 않도록)
+    h += '<div style="font-size:12px;line-height:1.6;color:#5F5B85;background:#F6F4FC;border-radius:10px;padding:9px 11px;margin-bottom:14px">로그아웃해도 이 기기에는 알림이 계속 와요. 그만 받으려면 여기서 "이 기기 알림 끄기"를 눌러 주세요.</div>';
     h += '<button type="button" id="pushOn" style="' + BTN1 + '">' + (on ? '고른 종류 저장' : '이 기기에서 알림 받기') + '</button>';
     if (on) h += '<button type="button" id="pushTest" style="' + BTN2 + '">시험 알림 보내기</button>' +
       '<button type="button" id="pushOff" style="' + BTN2 + '">이 기기 알림 끄기</button>';
