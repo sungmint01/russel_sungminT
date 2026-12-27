@@ -55,7 +55,7 @@ var CSS = [
 '.ss-hwz{font-family:"SungminHand","Single Day",cursive;font-size:' + FS + 'px;line-height:' + ROW + 'px;color:#141414;transform:translateY(' + P(5) + ')}',
 '.ss-b{position:relative}',
 // 풀이 줄이 짧으면 두 단으로 나눠 쓴다 (오른쪽이 비지 않게)
-'.ss-hwz.ss-cols{display:flex;align-items:flex-start}.ss-col{flex:0 0 50%;width:50%;min-width:0;position:relative}.ss-col+.ss-col{padding-left:14px}.ss-col+.ss-col:before{content:"";position:absolute;top:' + P(-5) + ';bottom:0;left:4px;width:1px;background:rgba(240,166,196,.45)}',
+'.ss-hwz.ss-cols{display:flex;align-items:flex-start}.ss-col{flex:0 0 50%;width:50%;min-width:0;position:relative}.ss-col+.ss-col{padding-left:14px}.ss-div{position:absolute;top:0;bottom:0;left:calc(50% + 11px);width:1px;background:rgba(240,166,196,.45)}',
 '.ss-ln{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:' + ROW + 'px;white-space:nowrap}',
 '.ss-ln.ss-nw{flex-wrap:nowrap}',
 '.ss-w{display:flex;align-items:flex-end;height:' + ROW + 'px;flex:none}',
@@ -427,7 +427,7 @@ function paint(stage, sol, meta, C, flowW, cols) {
   function newCol() { colEl = cols > 1 ? pg.hwz.appendChild(el('div', 'ss-col')) : pg.hwz; used = 0; }
   function start(first) {
     pg = mkPage(first, sol, meta, flowW); stage.appendChild(pg.el); pages.push(pg);
-    if (cols > 1) pg.hwz.className += ' ss-cols';
+    if (cols > 1) { pg.hwz.className += ' ss-cols'; pg.sol.appendChild(el('i', 'ss-div')); }   // 단 구분선은 줄 친 칸 끝까지
     col = 0; pg.most = 0; newCol();
     if (flowW) { cap = capCol = 1e9; return; }
     cap = Math.floor((pg.el.clientHeight - FOOT - pg.sol.offsetTop) / ROW);
