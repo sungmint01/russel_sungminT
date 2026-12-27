@@ -60,6 +60,10 @@
     var bar = document.querySelector('.app-bar');
     if (!bar || bar.querySelector('.smui-acct')) return;
     var btns = [].slice.call(bar.querySelectorAll('.sm-acct-btn,.logout-btn'));
+    // 알림 단추는 메뉴에 넣지 않고 계정 단추 옆에 종 모양으로 따로 둔다 (한 번에 누를 수 있게)
+    var isPush = function (b) { return /smPushOpen/.test(b.getAttribute('onclick') || ''); };
+    var pushBtn = btns.filter(isPush)[0];
+    btns = btns.filter(function (b) { return !isPush(b); });
     if (!btns.length) return;
     var wrap = document.createElement('div');
     wrap.className = 'smui-acct';
@@ -69,9 +73,17 @@
     btns.forEach(function (b) {
       b.style.marginLeft = '';
       b.setAttribute('role', 'menuitem');
-      b.insertAdjacentHTML('afterbegin', b.classList.contains('logout-btn') ? ICON.out : /smPushOpen/.test(b.getAttribute('onclick') || '') ? ICON.bell : ICON.key);
+      b.insertAdjacentHTML('afterbegin', b.classList.contains('logout-btn') ? ICON.out : ICON.key);
       menu.appendChild(b);
     });
+    if (pushBtn) {
+      var bell = document.createElement('button');
+      bell.type = 'button'; bell.className = 'smui-acct-btn smui-bell'; bell.innerHTML = ICON.bell;
+      bell.setAttribute('aria-label', '알림'); bell.setAttribute('onclick', pushBtn.getAttribute('onclick'));
+      pushBtn.remove(); bar.appendChild(bell);
+      wrap.style.marginLeft = '8px';
+      if (window.smPushMark) window.smPushMark();
+    }
     bar.appendChild(wrap);
     var role = (bar.querySelector('.app-name span') || {}).textContent || '';
     wrap.querySelector('.smui-who-role').textContent = role ? '성민T ' + role.trim() : '';

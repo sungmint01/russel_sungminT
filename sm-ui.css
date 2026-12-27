@@ -87,6 +87,10 @@ html.smui-scrolled .app-bar{border-bottom-color:rgba(0,0,0,.08)}
 
 /* 계정 메뉴 (sm-ui.js가 비밀번호 변경·로그아웃 단추를 이 안으로 옮김) */
 .smui-acct{margin-left:auto;position:relative}
+/* 알림 단추(종): 계정 단추 왼쪽. 켜져 있으면 민트 점 */
+.smui-bell{margin-left:auto;position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.smui-bell[data-on="1"]:after{content:"";position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:#3FB896;box-shadow:0 0 0 2px var(--surface,#fff)}
+.smui-bell[data-on="0"] svg{opacity:.55}
 .smui-acct-btn{width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;background:rgba(84,67,214,.10);color:var(--accent-ink);
   display:flex;align-items:center;justify-content:center;transition:background .2s,transform .18s var(--ease)}
 .smui-acct-btn:hover{background:rgba(84,67,214,.16)}

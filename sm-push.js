@@ -33,6 +33,18 @@
     } catch (e) { return true; }   // 알아낼 수 없으면 그대로 쓴다
   }
   function call(path, body) { return smWorkerJson(path, JSON.stringify(body || {}), J); }
+  // 이 기기에서 알림이 켜져 있는지 (종 모양 단추의 점). 브라우저에 적어 둔 값이라 서버에 묻지 않고 바로 그린다
+  var LS_ON = 'smPushOn', LS_ASKED = 'smPushAsked';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function mark(on) {
+    if (on != null) lsSet(LS_ON, on ? '1' : '0');
+    var v = lsGet(LS_ON) === '1';
+    [].forEach.call(document.querySelectorAll('.smui-bell'), function (b) {
+      b.setAttribute('data-on', v ? '1' : '0'); b.setAttribute('aria-label', v ? '알림 (켜짐)' : '알림 (꺼짐)'); b.title = v ? '알림 켜짐' : '알림 꺼짐';
+    });
+  }
+  window.smPushMark = function () { mark(); };
   function say(msg, bad) { var e = $('pushMsg'); if (e) { e.textContent = msg || ''; e.style.color = bad ? '#8A5A00' : '#357A63'; } }
   function close() { var o = $('pushOv'); if (o) o.remove(); }
 
@@ -58,14 +70,32 @@
   function kindsPicked() { return [].slice.call(document.querySelectorAll('.push-kind')).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
   function lock(v) { st.busy = v; ['pushOn', 'pushTest', 'pushOff'].forEach(function (id) { var b = $(id); if (b) b.disabled = v; }); }
 
+  // 서버 열쇠와 이 기기의 지금 상태를 받아 온다
+  async function prepare() {
+    st.reg = await navigator.serviceWorker.register('sw.js');
+    st.sub = await st.reg.pushManager.getSubscription();
+    var d = await call('/push/key', { endpoint: st.sub ? st.sub.endpoint : '' });
+    st.key = d.key; st.kinds = d.kinds || []; st.mine = st.sub ? d.mine : null;
+    mark(!!(st.sub && st.mine));
+  }
+  // 알림 켜기. 돌려주는 값: 'ok' | 'denied'(브라우저에서 막힘). 그 밖의 실패는 오류로 던진다
+  async function enable(kinds) {
+    var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm !== 'granted') return 'denied';
+    await navigator.serviceWorker.ready;
+    var sub = await st.reg.pushManager.getSubscription();
+    if (sub && !sameKey(sub, st.key)) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await st.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(st.key) });
+    var d = await call('/push/sub', { sub: sub.toJSON(), kinds: kinds });
+    st.sub = sub; st.mine = d.kinds; mark(true);
+    return 'ok';
+  }
+  var DENIED = '브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 알림을 "허용"으로 바꾼 뒤 다시 눌러 주세요';
   async function load() {
     var box = $('pushBody');
     if (!supported()) { box.innerHTML = '<div style="font-size:14px;line-height:1.7">이 브라우저는 알림을 받을 수 없어요. 삼성 인터넷이나 크롬에서 열어 주세요.<br><span style="font-size:12px;color:#7B76A8">아이폰은 공유 단추에서 "홈 화면에 추가"로 만든 아이콘으로 열어야 알림을 켤 수 있어요.</span></div>'; return; }
     try {
-      st.reg = await navigator.serviceWorker.register('sw.js');
-      st.sub = await st.reg.pushManager.getSubscription();
-      var d = await call('/push/key', { endpoint: st.sub ? st.sub.endpoint : '' });
-      st.key = d.key; st.kinds = d.kinds || []; st.mine = st.sub ? d.mine : null;
+      await prepare();
       draw();
     } catch (e) {
       box.innerHTML = '<div style="font-size:14px;line-height:1.7">' + (e && (e.code === 404 || (e.code === 403 && st.who !== 'admin')) ? (st.who === 'admin' ? '로그인 서버에 알림 기능이 아직 올라가지 않았어요.' : '알림 기능을 준비하는 중이에요. 잠시 뒤 다시 열어 주세요.') : '알림 설정을 불러오지 못했어요. ' + esc((e && e.message) || '')) + '</div>';
@@ -77,14 +107,8 @@
     if (!kinds.length) { say('알림 받을 종류를 하나 이상 골라 주세요', true); return; }
     lock(true); say('');
     try {
-      var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-      if (perm !== 'granted') { say('브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 알림을 "허용"으로 바꾼 뒤 다시 눌러 주세요', true); lock(false); return; }
-      await navigator.serviceWorker.ready;
-      var sub = await st.reg.pushManager.getSubscription();
-      if (sub && !sameKey(sub, st.key)) { await sub.unsubscribe(); sub = null; }
-      if (!sub) sub = await st.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(st.key) });
-      var d = await call('/push/sub', { sub: sub.toJSON(), kinds: kinds });
-      st.sub = sub; st.mine = d.kinds; draw(); say('알림을 켰어요. "시험 알림 보내기"로 확인해 보세요');
+      if (await enable(kinds) === 'denied') { say(DENIED, true); lock(false); return; }
+      draw(); say('알림을 켰어요. "시험 알림 보내기"로 확인해 보세요');
     } catch (e) { say('알림을 켜지 못했어요. ' + ((e && e.message) || ''), true); }
     lock(false);
   }
@@ -102,13 +126,14 @@
       var ep = st.sub.endpoint;
       await call('/push/unsub', { endpoint: ep });
       try { await st.sub.unsubscribe(); } catch (e) {}
-      st.sub = null; st.mine = null; draw(); say('이 기기의 알림을 껐어요');
+      st.sub = null; st.mine = null; mark(false); draw(); say('이 기기의 알림을 껐어요');
     } catch (e) { say('끄지 못했어요. ' + ((e && e.message) || ''), true); }
     lock(false);
   }
   window.smPushOpen = function (who) {
     close();
     st.who = INTRO[who] ? who : 'admin'; st.sub = null; st.mine = null;
+    lsSet(LS_ASKED, '1');   // 알림 창을 직접 열어 봤으면 처음 묻는 창은 띄우지 않는다
     var ov = document.createElement('div'); ov.id = 'pushOv';
     ov.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div role="dialog" aria-label="폰 알림" style="width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#3D3860;border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(61,56,96,.22)">' +
@@ -121,4 +146,61 @@
     $('pushClose').onclick = close;
     load();
   };
+
+  /* ── 처음 로그인했을 때 한 번 묻는다 (학생·학부모): 알림 받기 / 받지 않기 ──
+     기본은 받는 쪽이지만, 브라우저 규칙상 본인이 한 번 눌러 허용해야 켜진다. 그 뒤에는 종 모양 단추로 언제든 켜고 끈다 */
+  function whoHere() {
+    var b = document.querySelector('[onclick*="smPushOpen("]'), m = b && /smPushOpen\('(\w+)'\)/.exec(b.getAttribute('onclick') || '');
+    return m ? m[1] : '';
+  }
+  function signedIn() { try { return !!(window.firebase && firebase.auth && firebase.auth().currentUser); } catch (e) { return false; } }
+  function askFirst(who) {
+    if ($('pushOv') || $('pushAsk')) return;
+    var ov = document.createElement('div'); ov.id = 'pushAsk';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:4900;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.innerHTML = '<div role="dialog" aria-label="알림 받기" style="width:100%;max-width:400px;background:#fff;color:#3D3860;border-radius:20px;padding:22px 20px 16px;box-shadow:0 20px 50px rgba(61,56,96,.22)">' +
+      '<div style="font-size:18px;font-weight:700;letter-spacing:-.3px;margin-bottom:8px">알림을 받을까요?</div>' +
+      '<div style="font-size:13.5px;line-height:1.7;color:#5F5B85;margin-bottom:10px">' + (who === 'parent' ? '자녀의 수업 기록이 올라오거나 질문에 답변이 등록되면' : '선생님이 질문에 답하거나 수업 기록을 올리면') + ' 이 기기로 바로 알려 드려요.</div>' +
+      '<div style="font-size:12px;line-height:1.6;color:#5F5B85;background:#F6F4FC;border-radius:10px;padding:9px 11px;margin-bottom:14px">로그아웃해도 이 기기에는 알림이 계속 와요. 화면 위 종 모양 단추에서 언제든 켜고 끌 수 있어요.</div>' +
+      '<div id="pushAskMsg" role="status" style="font-size:12.5px;line-height:1.6;color:#8A5A00;min-height:0;margin-bottom:6px"></div>' +
+      '<button type="button" id="pushAskYes" style="' + BTN1 + '">알림 받기</button>' +
+      '<button type="button" id="pushAskNo" style="' + BTN2 + 'margin-bottom:0">받지 않기</button></div>';
+    document.body.appendChild(ov);
+    var done = function () { lsSet(LS_ASKED, '1'); ov.remove(); };
+    $('pushAskNo').onclick = done;
+    $('pushAskYes').onclick = async function () {
+      var y = $('pushAskYes'), n = $('pushAskNo'), msg = $('pushAskMsg');
+      y.disabled = n.disabled = true; y.textContent = '켜는 중...';
+      try {
+        var r = await enable(st.kinds.map(function (k) { return k.id; }));
+        if (r === 'denied') { msg.textContent = DENIED; y.style.display = 'none'; n.textContent = '닫기'; n.disabled = false; return; }
+        msg.style.color = '#357A63'; msg.textContent = '알림을 켰어요'; y.style.display = 'none'; n.textContent = '닫기'; n.disabled = false;
+        setTimeout(function () { if (document.body.contains(ov)) done(); }, 1500);
+      } catch (e) {
+        msg.textContent = '알림을 켜지 못했어요. ' + ((e && e.message) || '') + ' 종 모양 단추에서 다시 켤 수 있어요'; y.style.display = 'none'; n.textContent = '닫기'; n.disabled = false;
+      }
+    };
+  }
+  function firstRun() {
+    mark();
+    var who = whoHere();
+    if ((who !== 'student' && who !== 'parent') || !supported()) return;
+    if (lsGet(LS_ASKED) === '1') return;
+    if (Notification.permission === 'denied') return;   // 이미 브라우저에서 막아 둔 사람에게는 묻지 않는다
+    var tries = 0;
+    var t = setInterval(async function () {
+      if (++tries > 60) { clearInterval(t); return; }
+      // 로그인이 끝나고, 다른 창(동의 창 등)이 떠 있지 않을 때까지 기다린다
+      if (!signedIn() || document.querySelector('.sm-ov') || $('pushOv')) return;
+      clearInterval(t);
+      if (lsGet(LS_ASKED) === '1') return;
+      try {
+        st.who = who; await prepare();
+        if (st.sub && st.mine) { lsSet(LS_ASKED, '1'); return; }   // 이미 켜져 있다
+        if (!st.kinds.length) return;
+        askFirst(who);
+      } catch (e) {}   // 서버가 아직 준비되지 않았으면 다음에 다시 묻는다
+    }, 1500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', firstRun); else firstRun();
 })();
