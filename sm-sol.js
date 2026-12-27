@@ -12,9 +12,9 @@ var KX_CSS = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66u
 var KX_JS = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
 var GFONT = 'https://fonts.googleapis.com/css2?family=Single+Day&family=Noto+Serif+KR:wght@400;600&display=swap';
 var FONT_URL = 'fonts/SungminHand.otf';
-// 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 8.5pt와 같은 크기로 보이게 14px
+// 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 7.5pt와 같은 크기로 보이게 12px
 // (손글씨체는 같은 숫자여도 작게 보인다. 한글 높이가 문제 글씨체의 0.83배). 줄 간격 ROW, 선 굵기 LW
-var ROW = 16, FS = 14, LW = 1, QFS = 12, FOOT = 56, K = ROW / 36;
+var ROW = 14, FS = 12, LW = 0.9, QFS = 12, FOOT = 56, K = ROW / 36;
 function P(n) { return (Math.round(n * K * 10) / 10) + 'px'; }
 // 선생님 글씨체에 들어 있는 글자 (없는 글자는 다른 손글씨체로 나온다)
 var HAN = "가각간갈감값갔강갖같개객거건걸검것게겠겨격견결겹경계고곡곱곳공과관광괜교구국군굵궁권귀규균그극근글금급기긴길김깊까깔깝꺼꺾께꼭꼴꼼꽤꾸꿀끊끔끝나난날남납났낮내낸낼냈냐너널넓넘넣네넷년념노논높놓누눈눗눠뉴느는늘능늦니닌님다단닫달닮담답당닿대댓더던덜덟덧데도독돌동됐되된될됩두둔둘뒤드득든들듭등디따때떤떨떻또뚜뜻라란랄람랑래램랬량러런럴럼럽렇레려력련렬렴렵렷령례로록론뢰료루룬류률르른를름리린릴림립링마막만많말망맞매머먼멀메며면명몇모목몫무묶문물므미민밀및밑바박밖반받발방배백버번벌범법베벡변별병보복본볼봐봤부북분불브비빠빨빼뺄뽑뾰뿐사산살삼삿상새색생서석선설섯성세센셈셋소속솟송쇄수숙순술숫쉬쉽스습승시식신실심쌍써썼쓰쓴쓸씬아악안않알암았앙앞애야약얇양얕어억언얻얼엄업없엇었에여역연열였영옆예오온올옮옳와완왔왕왜외왼요용우운울움워원월위유육율으은을음응의이인일임입잇있자작잘잡장재쟁저적전절점접정제젠져졌조족존좀좁종좋좌주준줄중줬즉증지직진질집짓징짝짧째쪼쪽찍차찮찰참창찾채책챙처천철첫청체쳐초총최추축출충취츠측층치칙친칭카커컴케코크큰클큼키킨타탄탕태택터턴테템토통투트특틀티팁팅파판패퍼페편평폐포폭표풀퓨프플피필하학한할함합항해핵했행향허헌험헷현형호홀홉화확환활황회획효후훨휘히힌";
@@ -253,7 +253,7 @@ function put(box, ns, C, lv, marks) {
     }
   });
 }
-var IND0 = 3, IND = 16;   // 줄 앞은 칸에 딱 맞춘다 (들여쓰기 한 단계 = 16px)
+var IND0 = 3, IND = 14;   // 줄 앞은 칸에 딱 맞춘다 (들여쓰기 한 단계 = 14px)
 function mkLine(L, no, C) {
   var b = el('div', 'ss-b'), ln = el('div', 'ss-ln');
   b.appendChild(ln);
@@ -509,7 +509,10 @@ function render(host, solIn, meta, opts) {
     host.textContent = '';
     var view = el('div', 'ss-view'), sizer = el('div', 'ss-sizer'), stage = el('div', 'ss-stage');
     sizer.appendChild(stage); view.appendChild(sizer); host.appendChild(view);
-    function flowW() { var w = view.clientWidth || 340; return Math.round(Math.max(300, Math.min(440, w / 1.3))); }
+    // useW: 0이면 지금 폭, 값이 있으면 그 폭에 고정 (아래 onSize 참고)
+    var useW = 0, wNow = 0, wPrev = 0, tLast = 0, lock = null;
+    function vw() { return useW || view.clientWidth; }
+    function flowW() { var w = vw() || 340; return Math.round(Math.max(300, Math.min(440, w / 1.3))); }
     function draw() {
       W0 = a4 ? 0 : flowW();
       stage.style.width = a4 ? '' : W0 + 'px';
@@ -520,14 +523,28 @@ function render(host, solIn, meta, opts) {
       C.tex = Object.keys(_texBad);
     }
     function fit() {
-      var w = view.clientWidth; if (!w || !stage.offsetWidth) return;
-      var s = Math.min(a4 ? 1 : 1.5, w / stage.offsetWidth);
+      var w = vw(); if (!w || !stage.offsetWidth) return;
+      // 폭에 딱 맞추면 소수점 차이로 1px이 넘쳐 스크롤 막대가 생긴다. 반 픽셀 작게, 내림으로 맞춘다
+      var s = Math.min(a4 ? 1 : 1.5, (w - 0.5) / stage.offsetWidth);
       stage.style.transform = 'scale(' + s + ')';
-      sizer.style.width = Math.ceil(stage.offsetWidth * s) + 'px'; sizer.style.height = Math.ceil(stage.offsetHeight * s) + 'px';
+      sizer.style.width = Math.floor(stage.offsetWidth * s) + 'px'; sizer.style.height = Math.ceil(stage.offsetHeight * s) + 'px';
       sizer.style.margin = stage.offsetWidth * s < w - 1 ? '0 auto' : '0';
     }
-    draw(); fit();
-    if (window.ResizeObserver) { try { new ResizeObserver(function () { if (!a4 && Math.abs(flowW() - W0) > 6) draw(); fit(); }).observe(view); } catch (e) {} }
+    // 칸 크기가 바뀌면 다시 맞춘다. 다만 스크롤 막대가 생겼다 사라졌다 하며 폭이 두 값 사이를 오가면
+    // (맞춤 → 막대 사라짐 → 다시 맞춤 → 막대 생김 … 화면이 덜덜 떨림) 좁은 쪽 폭에 고정하고 멈춘다
+    function onSize() {
+      var w = view.clientWidth, now = Date.now(); if (!w || w === wNow) return;
+      if (lock) { if (w === lock[0] || w === lock[1]) return; lock = null; useW = 0; }
+      if (w === wPrev && Math.abs(w - wNow) <= 40 && now - tLast < 700) {
+        lock = [Math.min(w, wNow), Math.max(w, wNow)]; useW = lock[0]; wPrev = wNow; wNow = w; tLast = now;
+        if (!a4 && Math.abs(flowW() - W0) > 6) draw(); fit(); return;
+      }
+      wPrev = wNow; wNow = w; tLast = now;
+      if (!a4 && Math.abs(flowW() - W0) > 6) draw();
+      fit();
+    }
+    draw(); fit(); wNow = view.clientWidth; tLast = Date.now();
+    if (window.ResizeObserver) { try { new ResizeObserver(onSize).observe(view); } catch (e) {} }
     return wait(document.fonts.ready, 2500).then(function () {
       if (!a4 || !fitsAll(stage)) { draw(); fit(); }
       if (!_fontOk) C.warns.unshift('선생님 글씨체 파일을 받지 못해 다른 글씨로 보여요');

@@ -4,11 +4,13 @@
      smFreeQSolutions/{학생}/{질문}        풀이 JSON (그림이 꼭 필요한 문제면 원본 사진 포함)
      smFreeQuestions/{학생}/{질문}/solAt   올린 시각 — 학생 화면은 이 값으로 '풀이 도착'을 띄운다
    글씨체·PDF 파일은 Firebase에 넣지 않는다. 풀이지는 sm-sol.js가 그린다(풀이 창을 열 때만 불러옴).
-   admin.html의 db, toast, loadTextbookData / admin-claude.js의 _clItems, clLoad, clRender, clBadge / sm-auth.js의 smWorkerJson 을 쓴다. */
-var _sol = null, _solSeq = 0, _solTimer = null, _solDraw = 0;
+   풀이 연결: 'Claude에게 부탁'을 누르면 서버 대기열에 들어가고, 선생님 노트북(성민gram)의 sol_worker.py 가 사진을 받아 가서
+     구독 로그인된 Claude로 초안을 써 올린다(API 아님). 이 창을 열어 두면 몇 초마다 확인해서 초안이 오는 대로 편집 칸에 넣는다.
+   admin.html의 db, toast, loadTextbookData / admin-claude.js의 _clItems, _clNb, clLoad, clNbNote, clNbAlive, clRender, clBadge / sm-auth.js의 smWorkerJson 을 쓴다. */
+var _sol = null, _solSeq = 0, _solTimer = null, _solDraw = 0, _solWatchT = null, _solTickT = null;
 var SOL_TPL = '{\n "problem": "문제를 여기에 적어요. 수식은 $x^2$ 처럼 $ 사이에.",\n "choices": [],\n "answer": "",\n "lines": [\n  {"t":"첫 줄 (말)"},\n  {"t":"x^2 - 1 = 0","indent":1},\n  {"t":"∴ x = 1","marks":[{"type":"circle","target":"1"}]}\n ]\n}';
 
-// Claude 앱(구독)에 사진과 함께 붙여 넣는 안내문. 대기열을 기다리지 않고 바로 초안을 받고 싶을 때 쓴다
+// Claude 앱(구독)에 사진과 함께 붙여 넣는 안내문. 풀이 컴퓨터가 꺼져 있을 때 손으로 초안을 받는 길이다
 var SOL_PROMPT = [
   '첨부한 사진 속 수학 문제를 풀어 줘. 답은 아래 형식의 JSON 하나만 (설명 글·코드 울타리 없이).',
   '{"readable":true,"problem":"문제 글 그대로. 수식은 $x^2$ 처럼 $ 사이에 LaTeX","choices":["$1$","$2$"],"answer":"답","lines":[{"t":"지수로 바꾸기."},{"t":"5^{m/6} × 2^{-m/4} × n = 100","indent":1,"marks":[{"type":"underline","target":"5^{m/6}"}]},{"blank":true},{"t":"∴ m+n = 44","marks":[{"type":"circle","target":"44"}]}]}',
@@ -53,14 +55,17 @@ function solDom() {
     '.solm-hd{display:flex;align-items:center;gap:10px;padding:15px 18px 12px;border-bottom:1px solid #EFECF9}' +
     '.solm-hd b{font-size:15px;color:#1D1C24}.solm-hd small{font-size:12px;color:#6E6C78;margin-left:8px}' +
     '.solm-chip{margin-left:auto;font-size:12px;font-weight:700;border-radius:10px;padding:3px 9px;background:#F2EFFC;color:#5F5B85;white-space:nowrap}' +
-    '.solm-chip.up{background:#E9F6F1;color:#23705A}' +
+    '.solm-chip.up{background:#E9F6F1;color:#23705A}.solm-chip.bad{background:#FBEFF4;color:#8A3A5C}' +
+    '.solm-spin{display:inline-block;width:11px;height:11px;border:2px solid #D9D3F3;border-top-color:#6B5FD3;border-radius:50%;animation:solspin .8s linear infinite;vertical-align:-1px;margin-right:7px}' +
+    '@keyframes solspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.solm-spin{animation:none}}' +
+    '.solm-wait{color:#6E6C78;white-space:nowrap}' +
     '.solm-x{border:none;background:#F2EFFC;color:#5F5B85;width:30px;height:30px;border-radius:10px;cursor:pointer;font-size:13px;font-family:inherit}' +
     '.solm-body{flex:1;display:flex;min-height:0}' +
     '.solm-left{flex:1.1;min-width:0;display:flex;flex-direction:column;background:#F7F5FE;padding:10px 14px 14px}' +
     '.solm-tabs{display:flex;gap:4px;margin-bottom:8px}' +
     '.solm-tabs button{border:none;background:transparent;color:#6E6C78;font-size:12px;font-weight:600;padding:5px 10px;border-radius:9px;cursor:pointer;font-family:inherit}' +
     '.solm-tabs button.on{background:#fff;color:#3D3860;box-shadow:0 1px 3px rgba(0,0,0,.08)}' +
-    '.solm-prev{flex:1;overflow:auto;border-radius:12px}' +
+    '.solm-prev{flex:1;overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;border-radius:12px}' +
     '.solm-prev .ss-view{background:transparent;overflow:visible}.solm-prev .ss-page{box-shadow:0 1px 4px rgba(61,56,96,.12)}' +
     '.solm-hint{font-size:12.5px;color:#6E6C78;text-align:center;padding:60px 20px;line-height:1.7}' +
     '.solm-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:12px 16px 14px;overflow:auto}' +
@@ -96,7 +101,7 @@ function solDom() {
           '<div id="solPhotoBox"></div>' +
           '<label class="solm-lb" for="solJson">풀이 내용 — 고치면 왼쪽에 바로 보여요</label>' +
           '<textarea id="solJson" spellcheck="false" oninput="solInput()" style="font-family:ui-monospace,Consolas,monospace"></textarea>' +
-          '<div class="solm-row"><button class="solm-link" onclick="solCopyPrompt()" title="Claude 앱에 문제 사진과 함께 붙여 넣으면 이 칸에 넣을 초안을 써 줘요">Claude 앱용 안내문 복사</button>' +
+          '<div class="solm-row"><button class="solm-link" onclick="solCopyPrompt()" title="풀이 컴퓨터가 꺼져 있을 때: Claude 앱에 문제 사진과 함께 붙여 넣으면 이 칸에 넣을 초안을 써 줘요">Claude 앱용 안내문 복사</button>' +
             '<a class="solm-link" id="solPhotoSave" download="질문사진.jpg" style="display:none">사진 저장</a></div>' +
           '<details class="solm-help"><summary>쓰는 법</summary>' +
             '<div>풀이 한 줄 = <code>{"t":"글"}</code> · 식은 한 칸 들여서 <code>"indent":1</code> · 빈 줄 <code>{"blank":true}</code><br>' +
@@ -128,12 +133,14 @@ function solShow(on) {
 function solItemId() { return 'question:' + _sol.sid + ':' + _sol.pid; }
 function solMeta() { var q = _sol.q || {}; return { name: q.stuName || '', book: q.bookName || '', page: q.page || '', num: q.probNum || '', date: q.solAt || Date.now() }; }
 
-// 풀이 창 열기. text를 주면(Claude 초안 카드에서 고친 글) 그 글로 시작한다
-async function solOpen(sid, pid, text) {
+// 풀이 창 열기. text를 주면(Claude 초안 카드에서 고친 글) 그 글로 시작한다.
+// ask를 주면(질문 창의 'Claude 풀이 받기') 초안도 올린 풀이도 없을 때 곧바로 Claude에게 부탁한다
+async function solOpen(sid, pid, text, ask) {
   if (!sid || !pid) return;
   solDom();
+  solWatchStop();
   var seq = ++_solSeq;
-  _sol = { sid: sid, pid: pid, q: null, photo: null, item: null, up: null, mode: 'flow', ok: null, orig: '', fresh: false };
+  _sol = { sid: sid, pid: pid, q: null, photo: null, item: null, up: null, mode: 'flow', ok: null, orig: '', fresh: false, pending: false };
   var $ = function (id) { return document.getElementById(id); };
   solShow(true);
   $('solTitle').textContent = '불러오는 중...'; $('solSub').textContent = ''; $('solChip').textContent = ''; $('solChip').className = 'solm-chip';
@@ -147,7 +154,10 @@ async function solOpen(sid, pid, text) {
     if (!q) { toast('이 질문은 지워졌어요'); solGone(); return; }
     _sol.q = q; _sol.up = r[1].val();
     if (q.hasImage) { try { var ph = (await db.ref('smFreeQImages/' + sid + '/' + pid).get()).val(); if (typeof ph === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(ph)) _sol.photo = ph; } catch (e) {} }
-    if (typeof _clItems !== 'undefined' && !_clItems && typeof clLoad === 'function') { try { await clLoad(); } catch (e) {} }
+    if (seq !== _solSeq) return;
+    // 목록을 아직 안 받았거나, 'Claude 풀이 받기'로 열었거나, 기다리던 초안이 있으면 새로 받아 본다 (창을 닫은 사이 초안이 왔을 수 있다)
+    var cached = solFindItem();
+    if (typeof _clItems !== 'undefined' && (!_clItems || ask || (cached && cached.status === 'open')) && typeof clLoad === 'function') { try { await clLoad(); } catch (e) {} }
     if (seq !== _solSeq) return;
     _sol.item = ((typeof _clItems !== 'undefined' && _clItems) || []).filter(function (x) { return x.id === solItemId(); })[0] || null;
   } catch (e) { if (seq === _solSeq) { toast('불러오지 못했어요: ' + (e.message || e)); solShow(false); } return; }
@@ -168,10 +178,67 @@ async function solOpen(sid, pid, text) {
   if (_sol.photo) { sv.href = _sol.photo; sv.download = '질문사진.' + (/^data:image\/png/.test(_sol.photo) ? 'png' : /^data:image\/webp/.test(_sol.photo) ? 'webp' : 'jpg'); sv.style.display = ''; }
   else { sv.removeAttribute('href'); sv.style.display = 'none'; }
   solState(); solInput(true);
+  if (ask && solCanAsk() && !_sol.item && !_sol.up && !$('solJson').value.trim()) solRedo(true);
+  else solWatch();
+}
+function solNb() { return typeof _clNb !== 'undefined' && !!_clNb; }   // 풀이 연결(노트북)이 서버에 있는가
+// 사진을 보는 초안을 부탁할 수 없는 상태인가 (서버에서 사진 스위치도 풀이 연결도 꺼져 있음)
+function solImgOff() { return typeof _clImages !== 'undefined' && typeof _clItems !== 'undefined' && !!_clItems && !_clImages && !solNb(); }
+function solCanAsk() { return !!(_sol && _sol.q && _sol.q.hasImage) && !solImgOff(); }
+function solFailed(it) { return !!(it && it.status === 'open' && /^실패:/.test(it.note || '')); }
+function solFindItem() { return ((typeof _clItems !== 'undefined' && _clItems) || []).filter(function (x) { return x.id === solItemId(); })[0] || null; }
+// 부탁한 지 몇 초 됐는지 (서버 시계 기준)
+function solWaitText() {
+  var it = _sol && _sol.item;
+  if (!it || !it.updated_at) return '';
+  var s = Math.max(0, Math.round((Date.now() + (typeof _clSkew === 'number' ? _clSkew : 0) - it.updated_at) / 1000));
+  return '(' + (s < 60 ? s + '초' : Math.floor(s / 60) + '분 ' + (s % 60) + '초') + '째)';
+}
+function solWatchStop() { clearTimeout(_solWatchT); clearInterval(_solTickT); _solWatchT = _solTickT = null; }
+// 풀이 연결로 부탁한 초안을 기다리는 동안: 몇 초마다 목록을 다시 보고, 초안이 오면 편집 칸에 넣는다. 창을 닫으면 멈춘다
+function solWatch() {
+  solWatchStop();
+  if (!_sol || !solNb() || !_sol.item || _sol.item.status !== 'open' || solFailed(_sol.item)) return;
+  var seq = _solSeq, started = Date.now();
+  _solTickT = setInterval(function () { var el = document.getElementById('solWaitT'); if (el && _sol) el.textContent = solWaitText(); }, 1000);
+  (function tick() {
+    _solWatchT = setTimeout(async function () {
+      if (!_sol || seq !== _solSeq) return;
+      var loaded = false;
+      try { var d = await smWorkerJson('/claude/list', '{}', { 'Content-Type': 'application/json' }); if (typeof clTake === 'function') { clTake(d); loaded = true; } } catch (e) {}
+      if (!_sol || seq !== _solSeq) return;
+      if (loaded) {
+        var it = solFindItem();
+        if (it && it.status === 'drafted' && it.draft) { solWatchStop(); solArrived(it); return; }
+        _sol.item = it;                               // 없으면 닫힌 것 (질문이 지워졌거나 다른 창에서 처리함)
+        solState();
+        if (!it || it.status !== 'open' || solFailed(it)) { solWatchStop(); return; }
+      }
+      if (Date.now() - started > 20 * 60000) { solWatchStop(); return; }   // 20분이 넘으면 그만 본다 (창을 다시 열면 다시 본다)
+      tick();
+    }, Date.now() - started < 90000 ? 4000 : 10000);
+  })();
+}
+// 기다리던 초안이 왔다. 선생님이 그 사이 칸에 쓴 글이 있으면 덮어쓰지 않는다
+function solArrived(it) {
+  var ta = document.getElementById('solJson'), dirty = ta.value !== _sol.orig && ta.value.trim() !== '';
+  _sol.item = it;
+  if (dirty) { _sol.pending = true; solState(); toast('Claude 풀이가 왔어요'); return; }
+  ta.value = _sol.orig = solPretty(it.draft); _sol.fresh = !!_sol.up; _sol.pending = false;
+  solState(); solInput(true);
+  toast('Claude 풀이가 왔어요. 확인한 뒤 올려 주세요');
+}
+function solLoadDraft() {
+  if (!_sol || !_sol.item || !_sol.item.draft) return;
+  var ta = document.getElementById('solJson');
+  if (ta.value !== _sol.orig && ta.value.trim() && !confirm('지금 쓰던 글이 사라져요. Claude 초안으로 바꿀까요?')) return;
+  ta.value = _sol.orig = solPretty(_sol.item.draft); _sol.fresh = !!_sol.up; _sol.pending = false;
+  solState(); solInput(true);
 }
 // 질문이 지워진 경우: 대기열에서도 뺀다
 function solGone() {
   var id = solItemId();
+  solWatchStop();
   solShow(false);
   smWorkerJson('/claude/mark', JSON.stringify({ id: id, status: 'skipped' }), { 'Content-Type': 'application/json' }).catch(function () {});
   solDropItem(id);
@@ -185,15 +252,27 @@ function solDropItem(id) {
 
 function solState() {
   var $ = function (id) { return document.getElementById(id); }, q = _sol.q, it = _sol.item, chip = $('solChip'), msg = $('solMsg');
-  var imgOff = typeof _clImages !== 'undefined' && typeof _clItems !== 'undefined' && !!_clItems && !_clImages;   // 사진을 보는 초안이 서버에서 꺼져 있음
+  var imgOff = solImgOff();   // 사진을 보는 초안이 서버에서 꺼져 있음 (풀이 연결도 없음)
   var upNote = q.solAt ? ' 학생 화면에는 ' + solWhen(q.solAt) + '에 올린 풀이가 그대로 있어요.' : '';
   var note = it && it.note ? ' (Claude 메모: ' + solEsc(it.note) + ')' : '';
   var memo = it && it.input && it.input.memo ? ' 남긴 말: “' + solEsc(it.input.memo) + '”' : '';
   chip.className = 'solm-chip';
-  if (_sol.fresh) {
+  if (_sol.pending && it && it.status === 'drafted') {
+    chip.textContent = 'Claude 풀이 도착 · ' + solWhen(it.drafted_at);
+    msg.innerHTML = 'Claude 풀이가 왔어요. 지금 쓰던 글은 그대로 뒀어요.' + note + ' <button class="btn-sm bo" onclick="solLoadDraft()">Claude 초안 불러오기</button>';
+  } else if (_sol.fresh) {
     chip.textContent = 'Claude 새 초안' + (it && it.drafted_at ? ' · ' + solWhen(it.drafted_at) : '');
     msg.innerHTML = 'Claude가 다시 쓴 초안이에요.' + upNote + ' 확인한 뒤 다시 올려 주세요.' + note +
       ' <button class="btn-sm bo" onclick="solLoadUp()">올린 풀이 불러오기</button>';
+  } else if (solFailed(it)) {
+    chip.textContent = '풀지 못했어요'; chip.className = 'solm-chip bad';
+    msg.innerHTML = solEsc(String(it.note).replace(/^실패:\s*/, '').replace(/[.\s]+$/, '')) + '.' + upNote +
+      ' <button class="btn-sm bo" onclick="solRedo(true)">다시 부탁</button> <button class="btn-sm bo" onclick="solFillTpl()">빈 틀 넣기</button>';
+  } else if (it && it.status === 'open' && solNb()) {
+    var alive = typeof clNbAlive === 'function' && clNbAlive(), host = typeof _clNbHost === 'string' && _clNbHost ? '(' + solEsc(_clNbHost) + ')' : '';
+    chip.textContent = alive ? 'Claude가 푸는 중' : '풀이 컴퓨터 기다리는 중';
+    msg.innerHTML = (alive ? '<span class="solm-spin"></span>사진을 Claude에게 보냈어요. 보통 1분 안에 풀이가 와서 여기에 바로 떠요. <span class="solm-wait" id="solWaitT">' + solWaitText() + '</span>'
+      : '풀이 컴퓨터' + host + '가 꺼져 있거나 인터넷이 끊겨 있어요. 켜지면 바로 풀어서 여기에 띄워요.' + (q.solAt ? '' : ' 급하면 아래 칸에 직접 써도 돼요.')) + memo + upNote;
   } else if (it && it.status === 'open') {
     chip.textContent = '초안 기다리는 중';
     msg.innerHTML = 'Claude에게 부탁해 두었어요. 정해진 시각에 초안을 써요.' + memo + upNote + (q.solAt ? '' : ' 급하면 아래 칸에 풀이를 직접 붙여 넣어도 돼요.');
@@ -205,8 +284,9 @@ function solState() {
     msg.innerHTML = 'Claude가 쓴 초안이에요. 문제를 제대로 옮겼는지, 풀이와 답이 맞는지 확인한 뒤 올려 주세요.' + note;
   } else {
     chip.textContent = '초안 없음';
-    msg.innerHTML = (!q.hasImage ? '사진이 없는 질문이라 Claude가 풀 수 없어요.' : imgOff ? '사진을 보는 Claude 초안이 꺼져 있어요.' : '아직 Claude 대기열에 없어요.') +
-      ' 아래 칸에 직접 써서 올릴 수 있어요.' + (q.hasImage && !imgOff ? ' <button class="btn-sm bo" onclick="solRedo(true)">Claude에게 부탁</button>' : '') +
+    msg.innerHTML = (!q.hasImage ? '사진이 없는 질문이라 Claude가 풀 수 없어요.' : imgOff ? '사진을 보는 Claude 초안이 꺼져 있어요.' :
+        solNb() ? '아직 풀이가 없어요. Claude에게 부탁하면 사진이 바로 가고, 보통 1분 안에 초안이 와요.' : '아직 Claude 대기열에 없어요.') +
+      ' 아래 칸에 직접 써서 올릴 수도 있어요.' + (q.hasImage && !imgOff ? ' <button class="btn-sm solm-pri" onclick="solRedo(true)">Claude에게 부탁</button>' : '') +
       ' <button class="btn-sm bo" onclick="solFillTpl()">빈 틀 넣기</button>';
   }
   $('solBtnDel').style.display = q.solAt ? '' : 'none';
@@ -308,29 +388,33 @@ async function solUnpublish() {
   } catch (e) { toast('내리지 못했어요: ' + (e.message || e)); }
 }
 function solRedoToggle() { var b = document.getElementById('solRedoBox'); b.style.display = b.style.display === 'none' ? 'flex' : 'none'; if (b.style.display !== 'none') document.getElementById('solMemo').focus(); }
-// Claude에게 (다시) 부탁: 서버 대기열에 넣는다. 초안은 Claude가 정해진 시각에 쓴다
+// Claude에게 (다시) 부탁: 서버 대기열에 넣는다. 풀이 연결이 있으면 노트북이 1분 안에 받아 가서 쓰고, 없으면 정해진 시각에 쓴다
 async function solRedo(first) {
-  if (!_sol) return;
-  var memo = first ? '' : document.getElementById('solMemo').value.trim();
+  if (!_sol || _sol.asking) return;
+  var memo = first ? '' : document.getElementById('solMemo').value.trim(), seq = _solSeq;
+  _sol.asking = true;
   try {
-    await smWorkerJson('/claude/redo', JSON.stringify({ sid: _sol.sid, pid: _sol.pid, memo: memo }), { 'Content-Type': 'application/json' });
-    toast('Claude에게 부탁했어요. 정해진 시각에 초안을 써요');
+    var d = await smWorkerJson('/claude/redo', JSON.stringify({ sid: _sol.sid, pid: _sol.pid, memo: memo }), { 'Content-Type': 'application/json' });
+    if (!_sol || seq !== _solSeq) return;
+    if (d && d.nb !== undefined && typeof clNbNote === 'function') clNbNote(d);
+    toast(solNb() ? 'Claude에게 사진을 보냈어요. 풀이가 오면 바로 떠요' : 'Claude에게 부탁했어요. 정해진 시각에 초안을 써요');
     document.getElementById('solRedoBox').style.display = 'none';
     if (typeof clLoad === 'function') { try { await clLoad(true); } catch (e) {} }
-    if (!_sol) return;
-    _sol.item = ((typeof _clItems !== 'undefined' && _clItems) || []).filter(function (x) { return x.id === solItemId(); })[0] || { id: solItemId(), status: 'open', input: memo ? { memo: memo } : {} };
-    _sol.fresh = false; document.getElementById('solMemo').value = '';
-    solState();
+    if (!_sol || seq !== _solSeq) return;
+    _sol.item = solFindItem() || { id: solItemId(), status: 'open', input: memo ? { memo: memo } : {}, updated_at: d && d.now };
+    if (_sol.item.status !== 'open') _sol.item = { id: solItemId(), status: 'open', input: memo ? { memo: memo } : {}, updated_at: d && d.now };   // 목록을 새로 받지 못했을 때
+    _sol.fresh = false; _sol.pending = false; document.getElementById('solMemo').value = '';
+    solState(); solWatch();
   } catch (e) {
     toast(e && e.code === 404 ? '로그인 서버(Worker)를 새 코드로 바꿔야 쓸 수 있어요' : '부탁하지 못했어요: ' + (e.message || e));
-  }
+  } finally { if (_sol) _sol.asking = false; }
 }
 function solPdf() { if (_sol && _sol.ok && window.SmSol) SmSol.print(_sol.ok, solMeta()).catch(function (e) { toast('PDF를 만들지 못했어요: ' + (e.message || e)); }); }
 function solClose() {
   if (!_sol) return;
   var ta = document.getElementById('solJson');
   if (ta && ta.value !== _sol.orig && !confirm('고친 내용을 올리지 않았어요. 그냥 닫을까요?')) return;
-  _solSeq++; clearTimeout(_solTimer);
+  _solSeq++; clearTimeout(_solTimer); solWatchStop();
   solShow(false);
   document.getElementById('solPrev').innerHTML = '';
   _sol = null;

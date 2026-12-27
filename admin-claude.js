@@ -5,6 +5,8 @@
    admin.html의 db, students, mode, uid_, smShowPanel, SM_PANELS, renderSidebar, closeSidebar, selectStu, toast,
    sm-auth.js의 smWorkerJson을 그대로 쓴다. admin.html에는 이 파일을 불러오는 줄만 있다. */
 var _clItems = null, _clBusy = false, _clErr = '', _clImages = false;
+// 풀이 연결(선생님 노트북이 질문 사진을 받아 가서 Claude로 푼다): 서버에 있는지, 노트북이 마지막으로 다녀간 지 얼마나 됐는지, 서버 시계와의 차이
+var _clNb = false, _clNbAgo = null, _clNbAt = 0, _clNbHost = '', _clSkew = 0;
 
 var CL_KIND = {
   consult: { t: '상담 답장', d: '답이 없는 상담 요청에 대한 답장 초안이에요. 고친 뒤 저장하면 학생·학부모 화면에 답변으로 올라가요.' },
@@ -83,12 +85,29 @@ function showClaudeView() {
   clLoad();
 }
 
+function clNbNote(d) {
+  _clNb = !!(d && d.nb);
+  var now = d && d.now ? d.now : Date.now();
+  _clSkew = now - Date.now();
+  _clNbAgo = _clNb && d.nbSeen ? Math.max(0, now - d.nbSeen) : null; _clNbAt = Date.now();
+  _clNbHost = (d && d.nbHost) || '';
+}
+// 풀이 컴퓨터가 요즘 다녀갔는지 (1분마다 오므로 3분 넘게 소식이 없으면 꺼진 것으로 본다)
+function clNbAlive() { return _clNb && _clNbAgo != null && _clNbAgo + (Date.now() - _clNbAt) < 180000; }
+// 받아 온 목록을 적용한다 (풀이지 창이 초안을 기다리며 다시 받아 올 때도 쓴다)
+function clTake(d) {
+  _clItems = d.items || []; _clImages = !!d.images; _clErr = '';
+  clNbNote(d);
+  clBadge();
+  if (mode === 'claude') clRender();
+}
 async function clLoad(force) {
   if (_clBusy) return;
   _clBusy = true;
   try {
     var d = await smWorkerJson('/claude/list', '{}', { 'Content-Type': 'application/json' });
     _clItems = d.items || []; _clImages = !!d.images; _clErr = '';
+    clNbNote(d);
   } catch (e) {
     _clErr = (e && (e.code === 404 || e.code === 500)) ?
       '로그인 서버에 Claude 초안 기능이 아직 없어요. 로그인 서버(Worker)를 새 코드로 바꾸면 보여요.' :
@@ -167,18 +186,22 @@ function clRender() {
     '<button class="btn-sm bo" onclick="clRunNow()" title="초안이 필요한 일을 지금 다시 모읍니다 (초안은 Claude가 정해진 시각에 써요)">지금 모으기</button></div>' +
     '<div class="cdr-lead">Claude가 정해진 시각에 초안을 써 둬요. 여기서는 아무것도 자동으로 보내지 않아요. ' +
     '고친 뒤 저장 버튼을 누를 때만 학생·학부모 화면에 올라가요.' +
-    (_clImages ? '' : ' 사진을 봐야 하는 질문 풀이·플래너 코멘트는 아직 꺼져 있어요.') + '</div>';
+    (_clImages ? '' : _clNb ? ' 질문 풀이는 질문 창에서 ‘Claude 풀이 받기’를 누르면 보통 1분 안에 와요. 플래너 코멘트는 아직 꺼져 있어요.' :
+      ' 사진을 봐야 하는 질문 풀이·플래너 코멘트는 아직 꺼져 있어요.') + '</div>';
   if (_clErr) { el.innerHTML = h + '<div class="cdr-empty">' + clEsc(_clErr) + '</div></div>'; return; }
   if (!_clItems) { el.innerHTML = h + '<div class="cdr-empty">불러오는 중...</div></div>'; return; }
   CL_ORDER.forEach(function (kind) {
-    if ((kind === 'question' || kind === 'planner') && !_clImages) return;
+    if (kind === 'planner' && !_clImages) return;
+    if (kind === 'question' && !_clImages && !_clNb) return;
     var list = _clItems.filter(function (x) { return x.kind === kind; });
     var ready = list.filter(function (x) { return x.status === 'drafted'; });
-    var wait = list.length - ready.length;
+    var failed = list.filter(function (x) { return x.status === 'open' && /^실패:/.test(x.note || ''); }).length;   // 풀이 연결이 풀지 못한 질문
+    var wait = list.length - ready.length - failed;
     h += '<div class="cdr-sec"><b>' + CL_KIND[kind].t + ' ' + ready.length + '</b><span>' + CL_KIND[kind].d + '</span></div>';
     if (wait) h += '<div class="cdr-wait">초안 기다리는 중 ' + wait + '개</div>';
+    if (failed) h += '<div class="cdr-wait">풀지 못한 것 ' + failed + '개 — 질문 창에서 다시 부탁할 수 있어요</div>';
     if (ready.length) h += ready.map(clCard).join('');
-    else if (!wait) h += '<div class="cdr-empty">없어요</div>';
+    else if (!wait && !failed) h += '<div class="cdr-empty">없어요</div>';
   });
   el.innerHTML = h + '</div>';
 }
