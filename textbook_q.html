@@ -850,6 +850,42 @@ function printFreeQSol(){
   if(!_fqSol||!window.SmSol) return;
   SmSol.print(_fqSol.sol,_fqSol.meta).catch(function(){ tqToast('PDF를 만들지 못했어요'); });
 }
+function fqInApp(){
+  var ua=navigator.userAgent||'';
+  return /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|BAND\//i.test(ua) || (/Android/i.test(ua)&&/; wv\)/.test(ua));
+}
+function fqOpenOutside(){
+  var url=location.origin+location.pathname, ua=navigator.userAgent||'';
+  if(/KAKAOTALK/i.test(ua)){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url); return; }
+  if(/Android/i.test(ua)){ location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'; return; }
+  try{ navigator.clipboard.writeText(url).then(function(){ tqToast('주소를 복사했어요. 사파리에 붙여 넣어 주세요'); },function(){ tqToast('오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요'); }); }
+  catch(e){ tqToast('오른쪽 위 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요'); }
+}
+// 앱 안 브라우저용: 풀이 사진을 화면에 띄운다(길게 눌러 저장) + 다른 브라우저로 열기
+function fqSaveSheet(blobs){
+  var old=document.getElementById('fqSaveSheet'); if(old) old.remove();
+  var ov=document.createElement('div'); ov.id='fqSaveSheet';
+  ov.style.cssText='position:fixed;inset:0;z-index:4000;background:rgba(30,27,46,.55);display:flex;align-items:flex-end;justify-content:center';
+  var box=document.createElement('div');
+  box.style.cssText='width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#1d1b2e);border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))';
+  var h='<div style="font-size:16px;font-weight:700;margin-bottom:6px">이 앱 안에서는 파일을 내려받을 수 없어요</div>'+
+    '<div style="font-size:13px;line-height:1.6;color:var(--ink-soft,#5F5B85);margin-bottom:12px">카카오톡 같은 앱 안의 브라우저는 내려받기를 막아요. 아래 두 가지 중 하나로 저장해 주세요.</div>'+
+    '<button type="button" class="btn-ghost wide" id="fqOutBtn" style="margin-bottom:6px">다른 브라우저(삼성 인터넷·크롬)에서 열기</button>'+
+    '<div style="font-size:12px;color:var(--ink-soft,#5F5B85);margin-bottom:14px">열린 뒤 다시 로그인하고 저장 단추를 누르면 바로 내려받아져요.</div>';
+  if(blobs.length) h+='<div style="font-size:13px;font-weight:700;margin-bottom:6px">또는 아래 사진을 길게 눌러 저장</div><div id="fqSaveImgs"></div>';
+  h+='<button type="button" class="btn-ghost wide" id="fqSaveClose" style="margin-top:10px">닫기</button>';
+  box.innerHTML=h; ov.appendChild(box); document.body.appendChild(ov);
+  var close=function(){ ov.remove(); };
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  box.querySelector('#fqSaveClose').onclick=close;
+  box.querySelector('#fqOutBtn').onclick=fqOpenOutside;
+  var host=box.querySelector('#fqSaveImgs');
+  blobs.forEach(function(b){
+    var fr=new FileReader();
+    fr.onload=function(){ var im=document.createElement('img'); im.alt='풀이 사진'; im.src=fr.result; im.style.cssText='display:block;width:100%;border:1px solid var(--control,#E3E0F0);border-radius:10px;margin-bottom:8px'; if(host) host.appendChild(im); };
+    fr.readAsDataURL(b);
+  });
+}
 // 파일로 바로 저장: PDF 또는 사진(JPG). 인쇄 앱이 없어도 된다. 브라우저가 막아서 못 만들면 PDF 는 인쇄 창으로 넘어간다
 var _fqSaving=false;
 function saveFreeQSol(kind){
@@ -858,6 +894,11 @@ function saveFreeQSol(kind){
   _fqSaving=true; btn.disabled=true; btn.textContent='만드는 중...';
   var end=function(){ _fqSaving=false; btn.disabled=false; btn.textContent=old; };
   if(!SmSol.save){ end(); if(kind==='pdf') printFreeQSol(); else tqToast('화면을 새로고침한 뒤 다시 눌러 주세요'); return; }
+  // 카카오톡·네이버 같은 앱 안의 브라우저는 파일 내려받기를 막는다("지원하지 않는 파일 형식"). 그 안에서는 풀이를 사진으로 띄워 주고, 다른 브라우저로 여는 길을 알려 준다
+  if(fqInApp()){
+    SmSol.save(_fqSol.sol,_fqSol.meta,'img',{keep:true}).then(function(r){ end(); fqSaveSheet(r.blobs); }).catch(function(){ end(); fqSaveSheet([]); });
+    return;
+  }
   SmSol.save(_fqSol.sol,_fqSol.meta,kind).then(function(r){
     end();
     if(r&&r.shared){ if(r.files) tqToast('저장했어요'); return; }

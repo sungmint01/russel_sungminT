@@ -727,7 +727,8 @@ function giveFile(blob, name) {
   setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 30000);
 }
 // kind: 'pdf' | 'img'. 돌려주는 값: { files: 내려 준 파일 수, shared: 공유 창으로 넘겼는지 }
-function save(solIn, meta, kind) {
+// opt.keep 이면 내려 주지 않고 쪽 그림만 돌려준다: { blobs: [JPEG...] } (파일을 못 받는 앱 안 브라우저에서 화면에 띄워 주는 용도)
+function save(solIn, meta, kind, opt) {
   meta = Object.assign({}, meta || {});
   var n = norm(solIn);
   if (!n.ok) return Promise.reject(new Error(n.err));
@@ -755,6 +756,7 @@ function save(solIn, meta, kind) {
     });
   }).then(function (out) {
     if (box) box.remove();
+    if (opt && opt.keep) return { blobs: out.map(function (o) { return o.blob; }) };
     if (kind === 'img') {
       var files = out.map(function (o, i) { return new File([o.blob], fileName(meta, 'jpg', i, out.length), { type: 'image/jpeg' }); });
       // 아이폰은 내려받은 그림이 사진첩으로 가지 않는다. 공유 창을 열어 '이미지 저장'을 고르게 한다
