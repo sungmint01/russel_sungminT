@@ -1008,6 +1008,7 @@ async function submitStuConsult() {
   btn.disabled = true; btn.textContent = '보내는 중...';
   try {
     await db.ref('smStuConsults/' + stuId).push({ name: stuData.name || '', content: content.slice(0, 1000), ts: Date.now(), isRead: false });
+    if (window.smPushNotify) smPushNotify('consult');
     ta.value = '';
     err.style.color = 'var(--mint)'; err.textContent = '요청을 보냈어요';
     setTimeout(function () { err.textContent = ''; err.style.color = ''; }, 4000);

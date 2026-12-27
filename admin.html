@@ -417,6 +417,7 @@ textarea.inp{resize:vertical;min-height:68px}
         <button class="btn-sv" onclick="openDateMover()" title="날짜 일괄 이동">날짜 이동</button>
         <button class="btn-sv" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button>
         <button class="btn-sv" onclick="unlockLogin()" title="비밀번호를 여러 번 틀려 10분 동안 막힌 학생·학부모·조교 로그인을 바로 풉니다">로그인 제한 풀기</button>
+        <button class="btn-sv" onclick="smPushOpen()" title="학생·학부모가 질문이나 상담을 올리면 이 기기로 바로 알림을 받습니다">폰 알림</button>
         <button class="btn-sv" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button>
         <button class="btn-out" onclick="logout()">로그아웃</button>
       </div>
@@ -4397,6 +4398,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-today.js"></script>
 <script src="admin-claude.js"></script>
 <script src="admin-sol.js"></script>
+<script src="admin-push.js"></script>
 <script src="admin-scan.js"></script>
 </body>
 </html>

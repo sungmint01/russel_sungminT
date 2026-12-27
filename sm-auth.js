@@ -146,6 +146,11 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
       throw new Error('서버에 연결하지 못했습니다');
     }
   };
+  // 폰 알림: 학생·학부모가 질문·상담을 올린 직후 부른다. 선생님이 알림을 켜 둔 기기로 서버가 알린다.
+  // kind: 'freeq'(사진 질문) | 'tbq'(교재 질문) | 'consult'(상담 요청). 실패해도 화면에는 아무 일도 없다
+  window.smPushNotify = function (kind) {
+    try { window.smWorkerJson('/push/notify', JSON.stringify({ kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
+  };
   // JSON 응답을 받는 경우. 실패하면 Error(안내 문구)
   window.smWorkerJson = async function (path, body, headers) {
     var res = await window.smWorkerFetch(path, body, headers), data = null;

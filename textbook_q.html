@@ -766,7 +766,7 @@ function saveQuestion(num){
   if(!currentStuId) return;
   db.ref('smTbQuestions/'+pq.tb+'/'+currentStuId+'/'+num).set({
     checkedAt:Date.now()
-  }).catch(function(){
+  }).then(function(){ if(window.smPushNotify) smPushNotify('tbq'); }).catch(function(){
     if(activeTbId===pq.tb){
       myQuestions[num]=false;
       tqToast('질문을 저장하지 못했어요. 다시 눌러 주세요');
@@ -1095,6 +1095,7 @@ function submitFreeQ(){
   (img?db.ref('smFreeQImages/'+currentStuId+'/'+ref.key).set(img):Promise.resolve()).then(function(){
     return ref.set(data);
   }).then(function(){
+    if(window.smPushNotify) smPushNotify('freeq');
     _fqBusy=false; if(btn){ btn.disabled=false; btn.textContent=btn._t; }
     document.getElementById('fqBook').value='';
     document.getElementById('fqPage').value='';

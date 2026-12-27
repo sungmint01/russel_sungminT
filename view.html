@@ -693,6 +693,7 @@ async function submitC(){
   btn.disabled=true;btn.textContent='전송 중...';
   try{
     await db.ref(`smConsultations/${sid_}`).push({name,content,ts:Date.now(),isRead:false});
+    if(window.smPushNotify) smPushNotify('consult');
     document.getElementById('cName').value='';
     document.getElementById('cContent').value='';
     const s=document.getElementById('cSucc');s.style.display='block';setTimeout(()=>s.style.display='none',4000);
