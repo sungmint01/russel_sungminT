@@ -232,7 +232,7 @@ function glyph(c, C, dy) {
   var rot = (C.R() * 2 - 1) * 2.4, sx = 1 + (C.R() - 0.5) * 0.09, sy = 1 + (C.R() - 0.5) * 0.1;
   e.style.transformOrigin = '50% 72%';
   e.style.transform = (dy ? 'translateY(' + dy + 'px) ' : '') + 'translateY(' + (C.by + (C.R() - 0.5) * 0.4).toFixed(2) + 'px) rotate(' + rot.toFixed(1) + 'deg) skewX(' + (C.sk + (C.R() - 0.5) * 2).toFixed(1) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
-  e.style.marginRight = ((C.R() - 0.5) * 0.05).toFixed(3) + 'em';
+  e.style.marginRight = (0.03 + (C.R() - 0.5) * 0.04).toFixed(3) + 'em';   // 새 글씨체는 글자 옆 여백이 좁아 0.03em 띄운다
   return e;
 }
 function space(C, w) { var e = el('span', 'ss-sp'); e.style.width = (w || (0.26 + C.R() * 0.08)).toFixed(2) + 'em'; return e; }
