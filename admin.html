@@ -4236,6 +4236,26 @@ var AIC_TITLE = { planner:'코멘트 초안 만들기', homework:'코멘트 초�
 // 기존 내용을 지우지 않고 뒤에 붙이는 칸 (cli는 줄 단위 누적, note는 선생님 메모 보존)
 var AIC_APPEND = { clinic:true, parent:true };
 var _aicTarget=null, _aicKind='planner', _aicTone='warm';
+// 말씨: 'ban' 반말(학생에게 친근하게) | 'jon' 높임말. 고른 것은 이 브라우저에 기억한다. 학부모 전달 메모는 늘 높임말
+var _aicSpeech=(function(){ try{ return localStorage.getItem('smAicSpeech')==='jon'?'jon':'ban'; }catch(e){ return 'ban'; } })();
+function pickSpeech(el){
+  _aicSpeech = el.getAttribute('data-sp')==='jon'?'jon':'ban';
+  try{ localStorage.setItem('smAicSpeech',_aicSpeech); }catch(e){}
+  var tb=document.querySelectorAll('#aicSpeech .aic-chip');
+  for(var i=0;i<tb.length;i++) tb[i].classList.toggle('on', tb[i].getAttribute('data-sp')===_aicSpeech);
+}
+// 높임말(해요체) 초안을 반말로 바꾼다. 초안 서버가 늘 '~요'로 끝나는 글을 주므로 문장 끝만 고친다
+function aicBanmal(s){
+  var END='(?=[.!?,…~]|\\s*$|\\s*\\n)';
+  var R=function(a,b){ s=s.replace(new RegExp(a+END,'g'),b); };
+  R('도록 해요','도록 하자'); R('아니에요','아니야'); R('이에요','이야'); R('([가-힣])예요','$1야');
+  R('하세요','해'); R('보세요','봐'); R('주세요','줘'); R('마세요','마'); R('오세요','와'); R('가세요','가');
+  R('했습니다','했어'); R('([았었였])습니다','$1어'); R('있습니다','있어'); R('없습니다','없어'); R('합니다','해'); R('입니다','이야'); R('됩니다','돼');
+  R('군요','구나'); R('([가-힣])죠','$1지');
+  // 남은 '~요': 필요·중요·주요 같은 낱말은 건드리지 않는다
+  s=s.replace(new RegExp('([가-힣])요'+END,'g'),function(m,c){ return (c==='필'||c==='중'||c==='주'||c==='수'||c==='개')?m:c; });
+  return s;
+}
 
 function openAic(target, kind){
   _aicTarget = (typeof target === 'string') ? document.getElementById(target) : target;
@@ -4254,6 +4274,12 @@ function openAic(target, kind){
   document.getElementById('aicRes').innerHTML = '';
   var tb = document.querySelectorAll('#aicTone .aic-chip');
   for(var i=0;i<tb.length;i++) tb[i].className = 'aic-chip' + (i===0?' on':'');
+  var sp = document.getElementById('aicSpeech');
+  if(sp){
+    sp.style.display = _aicKind==='parent' ? 'none' : '';   // 학부모에게 가는 글은 높임말만
+    var sb = sp.querySelectorAll('.aic-chip');
+    for(var j=0;j<sb.length;j++) sb[j].classList.toggle('on', sb[j].getAttribute('data-sp')===_aicSpeech);
+  }
   document.getElementById('aicOv').classList.add('open');
 }
 function closeAic(){ document.getElementById('aicOv').classList.remove('open'); }
@@ -4293,6 +4319,7 @@ async function runAic(){
     }else{
       res.innerHTML = d.drafts.map(function(t){
         if(_aicKind === 'parent') t = aicFillName(t);   // {이름} → 선택한 학생 이름 (브라우저 안에서만)
+        else if(_aicSpeech === 'ban') t = aicBanmal(t);
         var esc = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         return '<div class="aic-card" onclick="useAicDraft(this)">'+esc+'</div>';
       }).join('');
@@ -4392,6 +4419,10 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
       <button class="aic-chip on" data-tone="warm" onclick="pickTone(this)">따뜻하게</button>
       <button class="aic-chip" data-tone="plain" onclick="pickTone(this)">담백하게</button>
       <button class="aic-chip" data-tone="firm" onclick="pickTone(this)">단호하게</button>
+    </div>
+    <div class="aic-chips" id="aicSpeech" style="margin-top:6px">
+      <button class="aic-chip on" data-sp="ban" onclick="pickSpeech(this)">반말 (친근하게)</button>
+      <button class="aic-chip" data-sp="jon" onclick="pickSpeech(this)">높임말</button>
     </div>
 
     <button class="aic-go" id="aicGo" onclick="runAic()">초안 만들기</button>
