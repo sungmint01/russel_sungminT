@@ -6,7 +6,9 @@
    선생님이 초안을 골라 '코멘트로 저장'(플래너) 또는 기록 창의 '저장'(숙제·클리닉·학부모 메모)을 눌러야 학생·학부모 화면에 올라간다.
    admin.html의 db, students, planners, sessions, uid_, mode, today, toast, csEsc, selectStu, openRM, smShowPanel, SM_PANELS,
    renderSidebar, closeSidebar, loadPlannerImg, openLightbox, collectAicKeywords, aicFillName, AIC_APPEND, _aicKind, _aicTone, _aicSpeech,
-   _aicPhotos, _aicTarget, sm-auth.js의 smWorkerJson을 그대로 쓴다. */
+   _aicPhotos, _aicTarget, sm-auth.js의 smWorkerJson을 그대로 쓴다.
+   플래너는 계획 플래너와 완료 플래너(타임테이블이 적히는 쪽)에 코멘트를 따로 쓴다: 부탁은 플래너 한 장(pid)마다 한다.
+   Claude에게 다시 부탁하면 그 자리의 옛 Claude 초안은 지운다 (Gemini 초안은 둔다). */
 var AIV_KIND = { planner: '플래너 코멘트', homework: '숙제 코멘트', clinic: '클리닉 내용', parent: '학부모 메모' };
 var AIV_FIELD = { homework: 'rmComment', clinic: 'rmCli', parent: 'rmNote' };
 var AIV_SRC = { c: 'Claude', g: 'Gemini' };
@@ -69,6 +71,8 @@ function aivStyle() {
     '.aiv-row-h input[type=checkbox],.aiv-all input{width:17px;height:17px;accent-color:#5443D6;cursor:pointer;flex-shrink:0}' +
     '.aiv-name{font-size:13.5px;font-weight:700;color:#3D3860}' +
     '.aiv-cls{font-size:12px;color:#6E6C78}' +
+    '.aiv-pt{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:#EFECF9;color:#5F5B85}' +
+    '.aiv-pt.done{background:#E9E5FB;color:#4534B8}' +
     '.aiv-st{font-size:12px;color:#6E6C78}' +
     '.aiv-st.ok{color:#23705A}.aiv-st.bad{color:#8A4A1C}.aiv-st.run{color:#5443D6}' +
     '.aiv-row-h .btn-sm{margin-left:auto}' +
@@ -191,6 +195,8 @@ async function aicAskClaude() {
     if (!d.asked) res.innerHTML = '<div class="aic-err">' + aivEsc(((d.skipped || [])[0] || {}).why || '부탁하지 못했어요') + '</div>';
     else {
       res.innerHTML = '';
+      var old = aicLogMine((_aicLog || {}).drafts).filter(function (x) { return x.src === 'c' && (_aicKind !== 'planner' || !c.pid || x.pid === c.pid); }).map(function (x) { return x.id; });
+      await aivDropOld(old);   // 다시 부탁하면 전에 Claude가 쓴 초안은 지운다 (Gemini 초안은 둔다)
       toast(aivNbAlive(d) ? 'Claude에게 부탁했어요. 보통 1~3분 안에 아래 기록에 떠요' : 'Claude에게 부탁했어요. 풀이 컴퓨터가 켜지면 써요');
       _aicPollEnd = Date.now() + 15 * 60000;
       aicLogLoad();
@@ -201,8 +207,9 @@ async function aicAskClaude() {
 }
 
 /* ══════════ 2. 'AI 초안' 화면: 날짜별 기록 + 여러 명 한꺼번에 ══════════ */
+// 줄(row) 하나 = 학생 한 명. 단, 플래너는 계획 플래너와 완료 플래너를 따로 다루므로 플래너 한 장이 한 줄이다
 var _avDate = null, _avKind = 'planner', _avCls = '', _avSel = {}, _avData = null, _avErr = '', _avBusy = false, _avT = null, _avEnd = 0;
-var _avMemo = '', _avTone = 'warm', _avSpeech = null, _avText = {}, _avPick = {}, _avSkip = {}, _avTouched = false;
+var _avMemo = '', _avTone = 'warm', _avSpeech = null, _avText = {}, _avPick = {}, _avSkip = {}, _avTouched = false, _avMap = {};
 
 function aivEnsureDom() {
   if (document.getElementById('aicView')) return;
@@ -239,18 +246,17 @@ function aivSetDate(dir) {
   aivReset(); aivLoad(true);
 }
 function aivSetKind(k) { _avKind = k; aivReset(); aivPreselect(); aivRender(); }
-// 플래너: 사진을 냈고 코멘트도 초안도 아직 없는 학생을 미리 고른다 (선생님이 손대기 전에만)
+// 플래너: 코멘트도 초안도 아직 없는 플래너를 미리 고른다 (선생님이 손대기 전에만)
 function aivPreselect() {
   if (_avKind !== 'planner' || _avTouched || !_avData) return;
-  aivRows().forEach(function (sid) {
-    var t = aivPlanner(sid).target;
-    if (t && !String(t.p.comment || '').trim() && !aivOf(_avData.drafts, sid).length && !aivOf(_avData.jobs, sid).length) _avSel[sid] = true;
+  aivRows().forEach(function (r) {
+    if (!String(r.p.comment || '').trim() && !aivOf(_avData.drafts, r).length && !aivOf(_avData.jobs, r).length) _avSel[r.key] = true;
   });
 }
-function aivSetCls(v) { _avCls = v; _avSel = {}; _avTouched = false; aivRender(); }
+function aivSetCls(v) { _avCls = v; _avSel = {}; _avTouched = false; aivPreselect(); aivRender(); }
 function aivReset() { _avSel = {}; _avText = {}; _avPick = {}; _avSkip = {}; _avTouched = false; }
 
-// 그 날짜에 학생이 낸 플래너 (사진 있는 것). target: 코멘트를 달 플래너 = 완료 플래너가 있으면 그것, 없으면 계획 플래너 (가장 나중 것)
+// 그 날짜에 학생이 낸 플래너 (사진 있는 것): 계획 플래너와 완료 플래너에서 가장 나중 것 하나씩
 function aivPlanner(sid) {
   var sp = planners[sid] || {}, list = [];
   Object.keys(sp).forEach(function (pid) {
@@ -258,23 +264,27 @@ function aivPlanner(sid) {
     if (p && p.date === _avDate && (p.hasImage || p.imageData || p.thumbData || p.imageUrl)) list.push({ pid: pid, p: p });
   });
   list.sort(function (a, b) { return (b.p.ts || 0) - (a.p.ts || 0); });
-  var done = list.filter(function (x) { return x.p.type === 'done'; }), plan = list.filter(function (x) { return x.p.type !== 'done'; });
-  return { plan: plan.length, done: done.length, target: done[0] || plan[0] || null };
+  return { plan: list.filter(function (x) { return x.p.type !== 'done'; })[0] || null, done: list.filter(function (x) { return x.p.type === 'done'; })[0] || null };
 }
-function aivOf(list, sid) {
-  return (list || []).filter(function (x) { return x.sid === sid && x.kind === _avKind; });
+// 이 줄의 초안·부탁. 플래너는 그 플래너(pid) 것만
+function aivOf(list, r) {
+  return (list || []).filter(function (x) { return x.sid === r.sid && x.kind === _avKind && (_avKind !== 'planner' || x.pid === r.pid); });
 }
-// 화면에 보일 학생: 반 거름 + (플래너는 그 날짜에 사진을 낸 학생, 또는 초안·부탁이 있는 학생)
+// 화면에 보일 줄: 반 거름. 플래너는 그 날짜에 낸 계획·완료 플래너마다 한 줄
 function aivRows() {
-  var d = _avData || {};
-  return Object.keys(students).filter(function (sid) {
+  var out = [];
+  Object.keys(students).filter(function (sid) {
     var s = students[sid];
-    if (!s || (_avCls && (s.cls || '미지정') !== _avCls)) return false;
-    if (_avKind !== 'planner') return true;
-    return !!aivPlanner(sid).target || aivOf(d.drafts, sid).length > 0 || aivOf(d.jobs, sid).length > 0;
+    return s && (!_avCls || (s.cls || '미지정') === _avCls);
   }).sort(function (a, b) {
     return (students[a].cls || '').localeCompare(students[b].cls || '', 'ko') || (students[a].name || '').localeCompare(students[b].name || '', 'ko');
+  }).forEach(function (sid) {
+    if (_avKind !== 'planner') { out.push({ key: sid, sid: sid, pid: '', type: '', p: null }); return; }
+    var pl = aivPlanner(sid);
+    if (pl.plan) out.push({ key: sid + '|' + pl.plan.pid, sid: sid, pid: pl.plan.pid, type: 'plan', p: pl.plan.p });
+    if (pl.done) out.push({ key: sid + '|' + pl.done.pid, sid: sid, pid: pl.done.pid, type: 'done', p: pl.done.p });
   });
+  return out;
 }
 async function aivLoad(fresh) {
   if (_avBusy) return;
@@ -298,34 +308,33 @@ async function aivLoad(fresh) {
   if (open && mode === 'aic' && Date.now() < _avEnd) _avT = setTimeout(function () { if (mode === 'aic') aivLoad(false); }, 10000);
 }
 
-function aivRowHtml(sid) {
-  var s = students[sid], d = _avData || {}, drafts = aivOf(d.drafts, sid), jobs = aivOf(d.jobs, sid), k = aivEsc(sid);
-  var pl = _avKind === 'planner' ? aivPlanner(sid) : null, tgt = pl && pl.target;
+function aivRowHtml(r) {
+  var s = students[r.sid], d = _avData || {}, drafts = aivOf(d.drafts, r), jobs = aivOf(d.jobs, r);
   var st = [], cls = '';
-  if (pl) {
-    st.push([pl.plan ? '계획' : '', pl.done ? '완료' : ''].filter(Boolean).join('·') + (tgt ? ' 제출' : '플래너 없음'));
-    if (tgt) st.push(String(tgt.p.comment || '').trim() ? '코멘트 있음' : '코멘트 없음');
-  }
+  if (r.p) st.push(String(r.p.comment || '').trim() ? '코멘트 있음' : '코멘트 없음');
   var job = jobs[0];
   if (job && job.status === 'open') { st.push('Claude가 쓰는 중'); cls = 'run'; }
   else if (job && job.status === 'failed') { st.push(String(job.note || '실패').replace(/^실패:\s*/, '쓰지 못함: ')); cls = 'bad'; }
-  else if (_avSkip[sid]) { st.push(_avSkip[sid]); cls = 'bad'; }
+  else if (_avSkip[r.key]) { st.push(_avSkip[r.key]); cls = 'bad'; }
   if (drafts.length) st.push('초안 ' + drafts.length + '개');
-  var h = '<div class="aiv-row" data-sid="' + k + '"><div class="aiv-row-h">' +
-    '<input type="checkbox" aria-label="' + aivEsc(s.name || '') + ' 고르기"' + (_avSel[sid] ? ' checked' : '') + (pl && !tgt ? ' disabled' : '') + ' onchange="aivCheck(this)">' +
-    '<span class="aiv-name">' + aivEsc(s.name || '?') + '</span><span class="aiv-cls">' + aivEsc(s.cls || '미지정') + '</span>' +
+  var kindName = r.type === 'done' ? '완료 플래너' : r.type === 'plan' ? '계획 플래너' : '';
+  var h = '<div class="aiv-row" data-key="' + aivEsc(r.key) + '"><div class="aiv-row-h">' +
+    '<input type="checkbox" aria-label="' + aivEsc((s.name || '') + ' ' + kindName) + ' 고르기"' + (_avSel[r.key] ? ' checked' : '') + ' onchange="aivCheck(this)">' +
+    '<span class="aiv-name">' + aivEsc(s.name || '?') + '</span>' +
+    (kindName ? '<span class="aiv-pt ' + r.type + '">' + (r.type === 'done' ? '완료' : '계획') + '</span>' : '') +
+    '<span class="aiv-cls">' + aivEsc(s.cls || '미지정') + '</span>' +
     '<span class="aiv-st ' + cls + '">' + aivEsc(st.join(' · ')) + '</span>' +
-    (tgt ? '<button class="btn-sm bo" onclick="aivPhoto(this)">사진 보기</button>' : '') +
+    (r.p ? '<button class="btn-sm bo" onclick="aivPhoto(this)">사진 보기</button>' : '') +
     '</div>';
   if (drafts.length) {
     h += '<div class="aiv-drafts">' + drafts.map(function (x) {
-      return '<div class="aiv-d' + (_avPick[sid] === x.id ? ' on' : '') + '" data-id="' + x.id + '" onclick="aivUse(this)"><span class="aic-src ' + aivEsc(x.src) + '">' + (AIV_SRC[x.src] || 'AI') + '</span>' +
+      return '<div class="aiv-d' + (_avPick[r.key] === x.id ? ' on' : '') + '" data-id="' + x.id + '" onclick="aivUse(this)"><span class="aic-src ' + aivEsc(x.src) + '">' + (AIV_SRC[x.src] || 'AI') + '</span>' +
         '<p>' + aivEsc(aivShow(x)) + (x.note ? '<small>Claude 메모: ' + aivEsc(x.note) + '</small>' : '') + '</p></div>';
     }).join('') + '</div>';
-    if (_avKind === 'planner' && tgt) {
-      var cur = _avText[sid] != null ? _avText[sid] : String(tgt.p.comment || '');
-      h += '<div class="aiv-edit"><textarea aria-label="' + aivEsc(s.name || '') + ' 플래너 코멘트" placeholder="초안을 누르면 여기에 들어와요. 고친 뒤 저장하세요" oninput="aivType(this)">' + aivEsc(cur) + '</textarea>' +
-        '<div class="aiv-acts"><span>' + (tgt.p.type === 'done' ? '완료' : '계획') + ' 플래너에 달려요</span><button class="btn-sm aiv-pri" onclick="aivSavePlanner(this)">코멘트로 저장</button></div></div>';
+    if (r.p) {
+      var cur = _avText[r.key] != null ? _avText[r.key] : String(r.p.comment || '');
+      h += '<div class="aiv-edit"><textarea aria-label="' + aivEsc((s.name || '') + ' ' + kindName) + ' 코멘트" placeholder="초안을 누르면 여기에 들어와요. 고친 뒤 저장하세요" oninput="aivType(this)">' + aivEsc(cur) + '</textarea>' +
+        '<div class="aiv-acts"><span>' + kindName + '에 달려요</span><button class="btn-sm aiv-pri" onclick="aivSavePlanner(this)">코멘트로 저장</button></div></div>';
     }
   }
   return h + '</div>';
@@ -343,96 +352,104 @@ function aivRender() {
     '<select class="aiv-sel" aria-label="반" onchange="aivSetCls(this.value)"><option value="">모든 반</option>' + clsList.map(function (c) { return '<option' + (c === _avCls ? ' selected' : '') + '>' + aivEsc(c) + '</option>'; }).join('') + '</select></div>';
   if (_avErr) { el.innerHTML = h + '<div class="aiv-empty">' + aivEsc(_avErr) + '</div></div>'; return; }
   if (!_avData) { el.innerHTML = h + '<div class="aiv-empty">불러오는 중...</div></div>'; return; }
-  var rows = aivRows(), n = rows.filter(function (sid) { return _avSel[sid]; }).length;
+  var rows = aivRows(), n = rows.filter(function (r) { return _avSel[r.key]; }).length, unit = _avKind === 'planner' ? '장' : '명';
+  _avMap = {}; rows.forEach(function (r) { _avMap[r.key] = r; });
   var casual = _avKind === 'planner' || _avKind === 'homework';
   var chip = function (on, js, label) { return '<button class="aic-chip' + (on ? ' on' : '') + '" onclick="' + js + '">' + label + '</button>'; };
   h += '<div class="aiv-ask"><div class="aiv-ask-row"><input type="text" id="aivMemo" maxlength="300" aria-label="고른 학생 모두에게 줄 메모" placeholder="' +
     (_avKind === 'clinic' ? '클리닉에서 다룬 내용 (예: 수열의 합 유제 3번 유형 반복)' : '고른 학생 모두에게 줄 메모 (없어도 돼요)') + '" value="' + aivEsc(_avMemo) + '" oninput="_avMemo=this.value">' +
-    '<button class="aiv-go" id="aivGo"' + (n ? '' : ' disabled') + ' onclick="aivAsk()">Claude에게 부탁' + (n ? ' (' + n + '명)' : '') + '</button></div>' +
+    '<button class="aiv-go" id="aivGo"' + (n ? '' : ' disabled') + ' onclick="aivAsk()">Claude에게 부탁' + (n ? ' (' + n + unit + ')' : '') + '</button></div>' +
     '<div class="aiv-ask-row" style="margin-top:8px">' + chip(_avTone === 'warm', "_avTone='warm';aivRender()", '따뜻하게') + chip(_avTone === 'plain', "_avTone='plain';aivRender()", '담백하게') + chip(_avTone === 'firm', "_avTone='firm';aivRender()", '단호하게') +
     (casual ? '<span style="width:6px"></span>' + chip(_avSpeech === 'ban', "_avSpeech='ban';aivRender()", '반말') + chip(_avSpeech !== 'ban', "_avSpeech='jon';aivRender()", '높임말') : '') + '</div>' +
     '<div class="aiv-hint' + (_avData.nb && !aivNbAlive(_avData) ? ' bad' : '') + '">' +
     (!_avData.nb ? 'Claude 연결이 서버에 설정되어 있지 않아요.' : !aivNbAlive(_avData) ? '풀이 컴퓨터(성민gram)가 꺼져 있어요. 부탁해 두면 켜졌을 때 써요.' :
-      (_avKind === 'planner' ? 'Claude가 학생이 낸 플래너 사진을 보고 써요. ' : 'Claude가 그 날짜 수업 기록과 최근 3주 기록을 보고 써요. 그 날짜 기록이 없는 학생은 건너뛰어요. ') + '여러 명을 한 번에 부탁하면 사용량이 적게 들어요. 6명에 2~4분쯤 걸려요.') + '</div></div>';
+      (_avKind === 'planner' ? '계획 플래너와 완료 플래너에 코멘트를 따로 써요. 계획은 세운 계획을, 완료는 타임테이블과 실제로 한 것을 보고 써요. ' : 'Claude가 그 날짜 수업 기록과 최근 3주 기록을 보고 써요. 그 날짜 기록이 없는 학생은 건너뛰어요. ') +
+      '다시 부탁하면 전에 Claude가 쓴 초안은 지워지고 새로 써요. 6개에 2~4분쯤 걸려요.') + '</div></div>';
   if (!rows.length) h += '<div class="aiv-empty">' + (_avKind === 'planner' ? '이 날짜에 플래너 사진을 낸 학생이 없어요.' : '학생이 없어요.') + '</div>';
   else {
-    var can = rows.filter(function (sid) { return _avKind !== 'planner' || aivPlanner(sid).target; });
-    h += '<label class="aiv-all"><input type="checkbox"' + (can.length && can.every(function (sid) { return _avSel[sid]; }) ? ' checked' : '') + ' onchange="aivCheckAll(this.checked)">모두 고르기 · ' + rows.length + '명</label>' +
+    h += '<label class="aiv-all"><input type="checkbox"' + (rows.every(function (r) { return _avSel[r.key]; }) ? ' checked' : '') + ' onchange="aivCheckAll(this.checked)">모두 고르기 · ' + rows.length + unit + '</label>' +
       rows.map(aivRowHtml).join('');
   }
   el.innerHTML = h + '</div>';
 }
-function aivSidOf(el) { var r = el && el.closest ? el.closest('.aiv-row') : null; return r ? r.getAttribute('data-sid') : ''; }
+function aivRowOf(el) { var r = el && el.closest ? el.closest('.aiv-row') : null; return (r && _avMap[r.getAttribute('data-key')]) || null; }
 function aivGoLabel() {
   var b = document.getElementById('aivGo'); if (!b) return;
-  var n = aivRows().filter(function (sid) { return _avSel[sid]; }).length;
-  b.disabled = !n; b.textContent = 'Claude에게 부탁' + (n ? ' (' + n + '명)' : '');
+  var n = aivRows().filter(function (r) { return _avSel[r.key]; }).length;
+  b.disabled = !n; b.textContent = 'Claude에게 부탁' + (n ? ' (' + n + (_avKind === 'planner' ? '장' : '명') + ')' : '');
 }
-function aivCheck(el) { var sid = aivSidOf(el); _avTouched = true; if (el.checked) _avSel[sid] = true; else delete _avSel[sid]; aivGoLabel(); }
+function aivCheck(el) { var r = aivRowOf(el); if (!r) return; _avTouched = true; if (el.checked) _avSel[r.key] = true; else delete _avSel[r.key]; aivGoLabel(); }
 function aivCheckAll(on) {
-  _avTouched = true;
-  aivRows().forEach(function (sid) { if (on && (_avKind !== 'planner' || aivPlanner(sid).target)) _avSel[sid] = true; else delete _avSel[sid]; });
+  _avTouched = true; _avSel = {};
+  if (on) aivRows().forEach(function (r) { _avSel[r.key] = true; });
   aivRender();
 }
-function aivType(el) { _avText[aivSidOf(el)] = el.value; }
+function aivType(el) { var r = aivRowOf(el); if (r) _avText[r.key] = el.value; }
 async function aivPhoto(el) {
-  var t = aivPlanner(aivSidOf(el)).target; if (!t) return;
-  var src = t.p.imageData || t.p.thumbData || t.p.imageUrl || await loadPlannerImg(t.pid);
+  var r = aivRowOf(el); if (!r || !r.p) return;
+  var src = r.p.imageData || r.p.thumbData || r.p.imageUrl || await loadPlannerImg(r.pid);
   if (src) openLightbox(src); else toast('사진을 찾지 못했어요');
 }
+// 다시 부탁하면 전에 Claude가 쓴 초안은 지운다 (Gemini 초안은 그대로 둔다). ids: 지울 기록 번호들
+async function aivDropOld(ids) {
+  for (var i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(function (id) { return aicApi('del', { id: id }).catch(function () {}); }));
+}
 async function aivAsk() {
-  var sids = aivRows().filter(function (sid) { return _avSel[sid]; });
-  if (!sids.length) return;
-  var jobs = sids.map(function (sid) {
-    var t = _avKind === 'planner' ? aivPlanner(sid).target : null;
-    return { kind: _avKind, sid: sid, date: _avDate, pid: t ? t.pid : '' };
-  });
+  var rows = aivRows().filter(function (r) { return _avSel[r.key]; });
+  if (!rows.length) return;
+  var jobs = rows.map(function (r) { return { kind: _avKind, sid: r.sid, date: _avDate, pid: r.pid }; });
   var btn = document.getElementById('aivGo'); btn.disabled = true; btn.textContent = '부탁하는 중...';
-  var asked = 0, skipped = 0, last = null;
+  var asked = 0, skipped = 0, last = null, skipSid = {};
   try {
     for (var i = 0; i < jobs.length; i += 50) {
       var d = await aicApi('ask', { jobs: jobs.slice(i, i + 50), memo: _avMemo, tone: _avTone, speech: _avSpeech === 'ban' ? 'ban' : 'jon' });
       asked += d.asked || 0; last = d;
-      (d.skipped || []).forEach(function (x) { skipped++; _avSkip[x.sid] = x.why; });
+      (d.skipped || []).forEach(function (x) { skipped++; skipSid[x.sid] = x.why; });
     }
-    sids.forEach(function (sid) { if (!_avSkip[sid]) delete _avSel[sid]; });
-    toast(asked ? asked + '명 부탁했어요' + (skipped ? ' · ' + skipped + '명은 건너뜀' : '') + (aivNbAlive(last) ? '. 초안이 오면 여기에 떠요' : '. 풀이 컴퓨터가 켜지면 써요') : '부탁할 수 있는 학생이 없었어요');
+    var old = [];
+    rows.forEach(function (r) {
+      if (skipSid[r.sid]) { _avSkip[r.key] = skipSid[r.sid]; return; }
+      delete _avSel[r.key]; delete _avSkip[r.key]; delete _avPick[r.key];
+      aivOf((_avData || {}).drafts, r).forEach(function (x) { if (x.src === 'c') old.push(x.id); });
+    });
+    await aivDropOld(old);
+    toast(asked ? asked + (_avKind === 'planner' ? '장' : '명') + ' 부탁했어요' + (skipped ? ' · ' + skipped + '명은 건너뜀' : '') + (aivNbAlive(last) ? '. 초안이 오면 여기에 떠요' : '. 풀이 컴퓨터가 켜지면 써요') : '부탁할 수 있는 학생이 없었어요');
     _avEnd = Date.now() + 40 * 60000;
     _avBusy = false; await aivLoad(false); aivRender();
   } catch (e) { toast('부탁하지 못했어요: ' + aivServerMsg(e)); aivRender(); }
 }
 // 초안 고르기. 플래너는 아래 칸에 넣고(저장은 따로), 그 밖에는 그 학생의 기록 창을 열어 해당 칸에 넣는다
 function aivUse(el) {
-  var sid = aivSidOf(el), id = Number(el.getAttribute('data-id'));
+  var r = aivRowOf(el), id = Number(el.getAttribute('data-id'));
   var d = ((_avData || {}).drafts || []).filter(function (x) { return x.id === id; })[0];
-  if (!d) return;
+  if (!r || !d) return;
   var text = aivShow(d);
-  _avPick[sid] = id;
+  _avPick[r.key] = id;
   if (_avKind === 'planner') {
-    _avText[sid] = text;
+    _avText[r.key] = text;
     var row = el.closest('.aiv-row'), ta = row.querySelector('textarea');
     row.querySelectorAll('.aiv-d').forEach(function (x) { x.classList.toggle('on', x === el); });
     if (ta) { ta.value = text; ta.focus(); }
     return;
   }
-  aivIntoRecord(sid, _avDate, _avKind, text);
+  aivIntoRecord(r.sid, _avDate, _avKind, text);
 }
 async function aivSavePlanner(el) {
-  var sid = aivSidOf(el), t = aivPlanner(sid).target, ta = el.closest('.aiv-row').querySelector('textarea');
+  var r = aivRowOf(el), ta = el.closest('.aiv-row').querySelector('textarea');
   var val = ta ? ta.value.trim() : '';
-  if (!t) { toast('플래너를 찾지 못했어요'); return; }
+  if (!r || !r.pid) { toast('플래너를 찾지 못했어요'); return; }
   if (!val) { toast('내용이 비어 있어요'); return; }
   el.disabled = true;
   try {
-    var ref = db.ref('smPlanners/' + sid + '/' + t.pid), cur = (await ref.get()).val();
+    var ref = db.ref('smPlanners/' + r.sid + '/' + r.pid), cur = (await ref.get()).val();
     if (!cur) { toast('이 플래너는 지워졌어요'); el.disabled = false; return; }
     var old = String(cur.comment || '');
     if (old.trim() && old.trim() !== val && !confirm('이미 코멘트가 있어요. 이 글로 바꿀까요?')) { el.disabled = false; return; }
     // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다 (기록 창의 플래너 코멘트 저장과 같은 규칙)
     await ref.update(val !== old ? { comment: val, cRead: null } : { comment: val });
-    if (planners[sid] && planners[sid][t.pid]) planners[sid][t.pid].comment = val;
-    delete _avText[sid];
-    toast((students[sid] || {}).name + ' 플래너 코멘트를 저장했어요');
+    if (planners[r.sid] && planners[r.sid][r.pid]) planners[r.sid][r.pid].comment = val;
+    delete _avText[r.key];
+    toast((students[r.sid] || {}).name + ' ' + (r.type === 'done' ? '완료' : '계획') + ' 플래너 코멘트를 저장했어요');
     aivRender();
   } catch (e) { toast('저장하지 못했어요: ' + (e.message || e)); el.disabled = false; }
 }
