@@ -64,9 +64,19 @@ function scGroups() {
   });
   return out;
 }
+// 같은 날 다시 올려서 필요 없어진 채점인지 (조교 화면 liveJobs 와 같은 기준)
+function scKind(x) { var m = x.parent ? /_(전체|숙제|누테)_/.exec(x.name || '') : null; return !x.parent ? '' : m && m[1] !== '전체' ? m[1] : '전체'; }
+function scOld(x) {
+  var day = new Date(x.upAt).toDateString(), k = scKind(x);
+  return (_scJobs || []).some(function (y) {
+    if (y.whole || !x.sid || y.sid !== x.sid || y.upAt <= x.upAt || new Date(y.upAt).toDateString() !== day) return false;
+    var q = scKind(y);
+    return q === '' || q === '전체' || q === k;
+  });
+}
 function scRegBox() {
   var gs = scGroups(), wait = {}, h = '';
-  (_scJobs || []).forEach(function (x) { if (!x.whole && x.status === 'check') wait[x.sid || x.id] = 1; });
+  (_scJobs || []).forEach(function (x) { if (!x.whole && x.status === 'check' && !scOld(x)) wait[x.sid || x.id] = 1; });
   var w = Object.keys(wait).length;
   if (!gs.length && !w) return '';
   h = '<div class="scv-reg"><div class="scv-rt">수업 기록에 넣기</div>';
