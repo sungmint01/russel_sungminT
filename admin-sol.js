@@ -354,7 +354,7 @@ function solRender() {
 // 선생님이 누를 때만 학생에게 간다
 async function solPublish() {
   if (!_sol || !_sol.ok) { toast('풀이 내용을 먼저 확인해 주세요'); return; }
-  var sid = _sol.sid, pid = _sol.pid, q = _sol.q;
+  var me = _sol, sid = me.sid, pid = me.pid, q = me.q, id = solItemId();
   if (!confirm((q.solAt ? '고친 풀이를 다시 올릴까요?' : '이 풀이를 ' + (q.stuName || '학생') + '에게 올릴까요?') + '\n\n문제를 제대로 옮겼는지, 풀이와 답이 맞는지 확인했나요?')) return;
   var btn = document.getElementById('solBtnUp'); btn.disabled = true;
   try {
@@ -365,13 +365,15 @@ async function solPublish() {
     up['smFreeQSolutions/' + sid + '/' + pid] = sol;
     up['smFreeQuestions/' + sid + '/' + pid + '/solAt'] = at;
     await db.ref().update(up);
-    _sol.up = sol; q.solAt = at; _sol.orig = document.getElementById('solJson').value;
+    q.solAt = at;
     toast('학생에게 올렸어요');
     if (window.smPushTell) smPushTell('answer', [sid]);
-    smWorkerJson('/claude/mark', JSON.stringify({ id: solItemId(), status: 'done' }), { 'Content-Type': 'application/json' }).catch(function () {});
-    solDropItem(solItemId()); _sol.item = null; _sol.fresh = false;
-    solState();
+    smWorkerJson('/claude/mark', JSON.stringify({ id: id, status: 'done' }), { 'Content-Type': 'application/json' }).catch(function () {});
+    solDropItem(id);
+    // 올리면 끝: 풀이지 창과 그 뒤의 문제 상세 창까지 닫는다. 따로 저장을 누를 것이 없다
+    if (_sol === me) solHide();
     if (typeof freeQPatch === 'function') freeQPatch(sid, pid, { solAt: at });   // 목록의 '대기'를 바로 '완료'로
+    if (typeof freeQSolDone === 'function') await freeQSolDone(sid, pid);
     if (typeof loadTextbookData === 'function') loadTextbookData();
   } catch (e) { toast('올리지 못했어요: ' + (e.message || e)); }
   finally { btn.disabled = !_sol || !_sol.ok; }
@@ -417,6 +419,9 @@ function solClose() {
   if (!_sol) return;
   var ta = document.getElementById('solJson');
   if (ta && ta.value !== _sol.orig && !confirm('고친 내용을 올리지 않았어요. 그냥 닫을까요?')) return;
+  solHide();
+}
+function solHide() {
   _solSeq++; clearTimeout(_solTimer); solWatchStop();
   solShow(false);
   document.getElementById('solPrev').innerHTML = '';

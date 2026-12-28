@@ -1289,11 +1289,14 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
     '</div>';
   document.getElementById('probQList').innerHTML=qHtml;
   document.getElementById('ytOpenWrap').style.display='none';   // 교재 밖 질문은 공개 시각 없음
-  // 유튜브 입력란 로드
+  // 유튜브 입력란 로드 (defaultValue: 저장된 값. 손글씨 풀이를 올릴 때 바꾼 것이 있는지 견준다)
+  ['ytTitleInp','ytUrlInp'].forEach(function(id){ var e=document.getElementById(id); e.value=e.defaultValue=''; });
   db.ref('smFreeQuestions/'+sid+'/'+pid).once('value',function(s){
-    var q=s.val()||{};
-    document.getElementById('ytTitleInp').value=q.ytTitle||'';
-    document.getElementById('ytUrlInp').value=q.youtubeUrl||'';
+    if(_freeQTarget.pid!==pid) return;   // 그사이 다른 질문을 열었다
+    var q=s.val()||{}, ti=document.getElementById('ytTitleInp'), ui=document.getElementById('ytUrlInp');
+    if(ti.value===ti.defaultValue) ti.value=q.ytTitle||'';
+    if(ui.value===ui.defaultValue) ui.value=q.youtubeUrl||'';
+    ti.defaultValue=q.ytTitle||''; ui.defaultValue=q.youtubeUrl||'';
     var se=document.getElementById('freeQSolState');
     if(se){ var sd=q.solAt?new Date(q.solAt):null; se.textContent=sd?'학생에게 올림 · '+(sd.getMonth()+1)+'/'+sd.getDate()+' '+String(sd.getHours()).padStart(2,'0')+':'+String(sd.getMinutes()).padStart(2,'0'):'아직 올리지 않았어요'; }
   });
@@ -1306,6 +1309,19 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
     });
   }
   document.getElementById('ytModal').style.display='flex';
+}
+// 손글씨 풀이를 학생에게 올린 뒤 (admin-sol.js solPublish): 문제 상세 창에 적어 둔 영상 제목·링크가 있으면 함께 저장하고 창을 닫는다
+async function freeQSolDone(sid,pid){
+  var m=document.getElementById('ytModal');
+  if(m.style.display==='none'||!m.style.display||document.getElementById('ytTbId').value!=='__freeQ__'||_freeQTarget.sid!==sid||_freeQTarget.pid!==pid) return;
+  var ti=document.getElementById('ytTitleInp'), ui=document.getElementById('ytUrlInp'), ch={};
+  if(ti.value.trim()!==ti.defaultValue.trim()) ch.ytTitle=ti.value.trim();
+  if(ui.value.trim()!==ui.defaultValue.trim()){ ch.youtubeUrl=ui.value.trim(); ch.ytAt=ch.youtubeUrl?Date.now():null; }
+  if(Object.keys(ch).length){
+    try{ await db.ref('smFreeQuestions/'+sid+'/'+pid).update(ch); freeQPatch(sid,pid,Object.assign({},ch,ch.youtubeUrl===''?{youtubeUrl:null}:{})); }
+    catch(e){ alert('풀이는 학생에게 올렸는데 영상 링크는 저장하지 못했어요. 문제 상세에서 저장을 눌러 주세요.'); return; }
+  }
+  closeYtModal();
 }
 function deleteFreeQAdmin(){
   var {sid,pid}=_freeQTarget;
