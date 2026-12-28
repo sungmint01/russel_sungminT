@@ -482,11 +482,6 @@ html.preauth #splash{display:flex}
       style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;left:-9999px">
   </div>
 
-  <!-- 누적테스트 점수 흐름 (sm-grades.js smTrendDraw) -->
-  <div class="planner-card" id="trendCard" hidden>
-    <div class="pc-head"><h2 class="pc-title">누적테스트 점수</h2></div>
-    <div class="smg"></div>
-  </div>
   <!-- Planner calendar -->
   <div class="planner-card">
     <div class="pc-head">
@@ -646,7 +641,6 @@ function showApp() {
     sessions = s.val() || {};
     renderHomework();
     renderHeaderStats();
-    if (window.smTrendDraw) smTrendDraw(sessions);
   });
   smNoticeStart(db, stuId);   // 선생님 전달사항: 맨 위에 보임
   // 상담 요청 (학생 본인 것만)

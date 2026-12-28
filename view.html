@@ -249,7 +249,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
   .hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
   .hdr .stats{width:480px;margin-top:0}
   #dayCard{float:left;width:calc(50% - 8px)}
-  #trendCard,#calCard{float:right;clear:right;width:calc(50% - 8px)}
+  #dayCard+.card{float:right;width:calc(50% - 8px)}
   .csec{float:left;clear:left;width:calc(50% - 8px)}
   footer{clear:both}
 }
@@ -296,11 +296,6 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
         </div>
         <div id="dcBody"></div>
       </div>
-    </div>
-    <!-- 누적테스트 점수 흐름 (sm-grades.js smTrendDraw) -->
-    <div class="card" id="trendCard" hidden>
-      <h2 class="card-head">누적테스트 점수</h2>
-      <div class="smg"></div>
     </div>
     <div class="card" id="calCard">
       <h2 class="card-head">학습 달력</h2>
@@ -470,7 +465,6 @@ function loadStudentData(stuId, stu){
       renderStats();
       renderCal();
       renderDay();
-      if(window.smTrendDraw)smTrendDraw(recData);
     }catch(e){console.error('session render error:',e);}
   });
   db.ref('smPlanners/'+sid_).on('value',function(s){try{renderViewPlanners(s.val()||{});}catch(e){console.error('planner render error:',e);}});
