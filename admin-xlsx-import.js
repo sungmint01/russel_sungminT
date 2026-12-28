@@ -329,12 +329,14 @@
     return t.su > it.jup ? 'newer' : t.su === it.jup && t.sa === it.jat ? 'same' : '';
   }
   // 이미 넣은 채점을 다시 열면 엑셀이 아니라 지금 저장된 진단지 글을 보여 준다 (고친 것이 되돌아가지 않게)
+  // Firebase는 번호가 작은 것만 있으면 [null, 'con', …] 같은 배열로 돌려준다. 빈 칸을 뺀다
+  function noNull(o) { var r = {}; Object.keys(o || {}).forEach(function (k) { if (o[k] != null) r[k] = o[k]; }); return r; }
   function fromSaved(it) {
     var r = it.dg && ((_diagAll || {})[it.sid] || {})[it.ex.t.dk];
     if (!r || it.pre) return;
     it.pre = true;
-    it.dg.causesRaw = SM_DIAG.causesText(r.causes); it.dg.good = r.good || ''; it.dg.weak = r.weak || '';
-    it.dg.fb = JSON.parse(JSON.stringify(r.fb || {}));
+    it.dg.causesRaw = SM_DIAG.causesText(noNull(r.causes)); it.dg.good = r.good || ''; it.dg.weak = r.weak || '';
+    it.dg.fb = noNull(JSON.parse(JSON.stringify(r.fb || {})));
     dgParse(it);
   }
   function dupKey(it) { return it.sid + '|' + it.date + '|' + it.type + '|' + nospace(it.title); }
