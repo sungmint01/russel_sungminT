@@ -40,6 +40,7 @@
       '.rt-row .rt-title{flex:1 1 140px;min-width:120px}' +
       '.rt-row .rt-num{width:64px;flex:0 0 64px}' +
       '.rt-row .rt-wrong{flex:1 1 120px;min-width:100px}' +
+      '.rt-view{flex:1 0 100%}.rt-view button{margin-top:0}' +
       '.rt-slash{color:#6E6C78;font-size:13px}' +
       '.rt-abs{display:flex;align-items:center;gap:4px;font-size:12px;color:#3D3860;font-weight:600;cursor:pointer}' +
       '.rt-abs input{width:15px;height:15px;accent-color:#C85F8A}' +
@@ -90,6 +91,9 @@
       '<input class="inp rt-wrong" type="text" placeholder="틀린 번호 (예: 3, 7, 12)" value="' + esc(g.wrong || '') + '">' +
       '<label class="rt-abs"><input type="checkbox" class="rt-absent"' + (g.absent ? ' checked' : '') + '>미응시</label>' +
       '<button type="button" class="rt-del" title="이 결과 빼기">✕</button>';
+    // 저장된 결과면 진단지·원본 단추 (sm-diag.js, sm-book.js, sm-scan-orig.js)
+    var view = !key || g.absent ? '' : g.dk && window.smDiagBtn ? smDiagBtn(g.dk) : g.type === 'book' && window.smBookBtn ? smBookBtn(g, document.getElementById('rmDate').value) : '';
+    if (view) { var v = document.createElement('div'); v.className = 'rt-view'; v.innerHTML = view; row.appendChild(v); }
     row.querySelector('.rt-del').onclick = function () { row.remove(); };
     box.appendChild(row);
     if (!g.type && !g.title) row.querySelector('.rt-title').focus();

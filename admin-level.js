@@ -1,4 +1,5 @@
-/* admin-level.js — 관리자 전용: 학생을 누르면 다음 숙제프린트의 추천 난이도(상·중·하)를 보여 준다.
+/* admin-level.js — 관리자 전용: 학생을 누르면 다음 숙제프린트의 추천 난이도(상·중·하)와
+   시험·숙제 결과 목록(진단지·원본 보기)을 보여 준다.
    수업 기록의 시험·숙제 결과로 그때그때 계산만 하고 어디에도 저장하지 않는다(학생·학부모 화면에는 나가지 않음).
    기준: 결과 하나하나를 하=1, 중=2, 상=3으로 바꿔 평균을 낸다.
    - 숙제프린트(상·중·하가 적힌 것): 85% 이상 맞히면 한 단계 위, 60% 이상이면 그대로, 그보다 낮으면 한 단계 아래
@@ -60,6 +61,7 @@
     st.textContent = '.lv-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lv-top b{font-size:13px}.lv-pick{display:flex;gap:4px}' +
       '.lv-pick span{min-width:34px;text-align:center;padding:4px 0;border-radius:9px;font-size:13px;font-weight:700;color:#8F8D9B;background:#F3F2F8}' +
       '.lv-pick span.on{background:#5B4FA8;color:#fff}.lv-sub{font-size:12px;color:#6E6C78}' +
+      '.lv-day{font-size:12.5px;font-weight:700;color:#6E6C78;margin:12px 0 6px}' +
       '.lv-rows{margin-top:8px;font-size:12.5px;color:#3D3860;line-height:1.7}.lv-rows i{font-style:normal;color:#6E6C78}' +
       '.lv-more{margin-top:6px;font-size:12px;color:#6E6C78}.lv-more summary{cursor:pointer}.lv-more div{padding-top:4px;line-height:1.6;word-break:keep-all}';
     document.head.appendChild(st);
@@ -82,8 +84,24 @@
       }).join('') + '</div><details class="lv-more"' + (open ? ' open' : '') + '><summary>정하는 기준</summary><div>숙제프린트는 85% 이상 맞히면 한 단계 위, 60% 이상이면 그대로, 그보다 낮으면 한 단계 아래로 봐요. ' +
         '누적테스트는 80점 이상 상, 55점 이상 중, 그 아래 하. 교재 숙제는 90% 이상 상, 70% 이상 중, 그 아래 하로 보되 조금만 반영해요. 종류마다 최근 두 번을 쓰고, 앞의 것은 절반만 반영해 평균을 내요.</div></details>' : '');
   }
+  // 시험·숙제 결과: 최근 세 날짜, '이전 결과 더 보기'로 모두. 줄 모양과 단추는 학생 화면과 같은 것(sm-grades.js)을 쓴다
+  var _all = '';
+  window.smResAll = function () { _all = uid_; drawTests(); };
+  function drawTests() {
+    var lv = box();
+    if (!lv || !uid_) return;
+    window.SM_DIAG_SID = uid_;   // 진단지·원본을 이 학생 것으로 찾는다
+    var el = document.getElementById('dTestsCard');
+    if (!el) { el = document.createElement('div'); el.className = 'card'; el.id = 'dTestsCard'; el.style.padding = '14px 18px'; lv.insertAdjacentElement('afterend', el); }
+    var ses = sessions[uid_], by = {};
+    Object.keys(ses || {}).forEach(function (k) { var r = ses[k]; if (r && r.date && window.smHasTests && smHasTests(r)) by[r.date] = Object.assign(by[r.date] || {}, r.tests); });
+    var days = Object.keys(by).sort().reverse(), show = _all === uid_ ? days : days.slice(0, 3);
+    el.innerHTML = '<div class="lv-top"><b>시험·숙제 결과</b><span class="lv-sub">' + (!ses ? '불러오는 중…' : !days.length ? '아직 넣은 결과가 없어요' : '원본은 올린 뒤 3일 동안만 받을 수 있어요') + '</span></div>' +
+      show.map(function (d) { return '<div class="lv-day">' + esc(md(d)) + '</div>' + smTestsHtml(by[d], d); }).join('') +
+      (days.length > show.length ? '<button class="btn-sm bo" style="margin-top:10px" onclick="smResAll()">이전 결과 더 보기 (' + (days.length - show.length) + '일)</button>' : '');
+  }
   var rc = renderCal, rh = renderHeader;
-  window.renderCal = renderCal = function () { var v = rc.apply(this, arguments); draw(); return v; };
-  window.renderHeader = renderHeader = function () { var v = rh.apply(this, arguments); draw(); return v; };
+  window.renderCal = renderCal = function () { var v = rc.apply(this, arguments); draw(); drawTests(); return v; };
+  window.renderHeader = renderHeader = function () { var v = rh.apply(this, arguments); draw(); drawTests(); return v; };
   window.SM_LEVEL = { recommend: recommend, levelOf: levelOf };
 })();

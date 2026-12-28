@@ -284,7 +284,7 @@
     if (!sid || !dk || typeof db === 'undefined') return;
     var ck = sid + '/' + dk;
     try {
-      if (!_cache[ck]) {
+      if (!_cache[ck] || window.SM_DIAG_SID) {   // 관리자는 고친 뒤 바로 다시 볼 수 있어 늘 새로 읽는다
         var snap = await db.ref('smDiag/' + sid + '/' + dk).get();
         if (!snap.exists()) { if (typeof toast === 'function') toast('진단지를 찾지 못했어요'); else alert('진단지를 찾지 못했어요'); return; }
         _cache[ck] = snap.val();
