@@ -3,7 +3,7 @@
      { date, type, title, code, cls, name, n, score, total, wrong, causes:{문항:요소}, good, weak,
        fb:{문항:{c:풀이 판정(ok·gap·wrong·other·none), t:글}},
        six:{con,rea,str,cal,fin,hw}, stat:{k, avg, rate:"90,60,…", six:{…}}, prev:{score,total,title,date}, at }
-   - 결과지에는 반 평균·반 정답률을 보여 주지 않는다(계산에만 씀). 위쪽은 이전 회차 점수와 이번 회차 점수.
+   - 결과지에는 반 평균·반 정답률을 보여 주지 않는다(계산에만 씀). 위쪽은 이번 점수만(이전 회차 점수도 보여 주지 않음).
    - 입력·계산: admin-xlsx-import.js가 엑셀을 불러올 때 여기 함수로 6요소와 반 평균을 계산해 저장한다.
    - 보기: student.html(학습 현황)·view.html(학부모 그날 기록)의 시험 결과에 '진단지' 단추가 붙고, 누르면 한 장 결과지가 열린다.
    6요소: 개념·읽기·전략·연산·완주는 틀린 문항의 원인에서, 숙제는 숙제완성도 최근 4번 평균에서 나온다. */
@@ -238,12 +238,8 @@
     var h = '<div class="smd-top"><div class="smd-ttl"><b>' + esc(d.title || '쪽지시험') + ' 진단지</b><span>' +
       (dp.length === 3 ? +dp[1] + '월 ' + +dp[2] + '일 · ' : '') + esc(T[d.type] || '') + (d.name ? ' · ' + esc(d.name) : '') + '</span></div>' +
       '<button class="smd-pr" onclick="window.print()">인쇄</button><button class="smd-x" onclick="smDiagClose()" aria-label="닫기">×</button></div>';
-    var pv = d.prev, pdp = pv ? String(pv.date || '').split('-') : [];
-    h += '<div class="smd-sum"><div class="smd-box"><div class="l">이전 회차</div><div class="v">' +
-      (pv && pv.score != null ? esc(pv.score) + (pv.total != null ? '<small> / ' + esc(pv.total) + '</small>' : '') : '–') + '</div>' +
-      '<div class="s">' + (pv ? esc(pv.title || '') + (pdp.length === 3 ? ' · ' + +pdp[1] + '/' + +pdp[2] : '') : '이전 기록 없음') + '</div></div>' +
-      '<div class="smd-box"><div class="l">이번 회차</div><div class="v">' + esc(d.score) + (d.total != null ? '<small> / ' + esc(d.total) + '</small>' : '') + '</div>' +
-      '<div class="s">' + esc(d.title || '') + (dp.length === 3 ? ' · ' + +dp[1] + '/' + +dp[2] : '') + '</div></div></div>';
+    // 지난 점수는 보여 주지 않는다: 떨어진 것이 바로 보이지 않게 (성민 2026-12-28). 지난 진단지는 그날 기록에서 연다
+    h += '<div class="smd-sum"><div class="smd-box"><div class="l">점수</div><div class="v">' + esc(d.score) + (d.total != null ? '<small> / ' + esc(d.total) + '</small>' : '') + '</div></div></div>';
     // 결론부터: 선생님 한 줄이 점수 바로 아래 (2026-12-28)
     if (d.good || d.weak) {
       h += '<div class="smd-sec">선생님 한 줄</div><div class="smd-two">' +
