@@ -451,10 +451,48 @@
     }).map(function (j) { return { id: j, at: by[j][0].jat }; });
     if (done.length) window.scRegDone(done);
   }
-  // list: [{ id: 채점 번호, sid, at: 채점 끝난 때, buf: 엑셀 }]
-  window.xlsFromScan = async function (list, title) {
+  // 스캔 채점 화면 위에 뜨는 창. 화면을 옮기지 않고 확인·저장하고, 저장하면 닫히거나 다음 학생으로 넘어간다
+  var _sheet = null;   // { next: { name, go }, done, back }
+  function sheetEl() {
+    var ov = document.getElementById('xlsOv');
+    if (ov) return ov;
+    ensureDom();
+    ov = document.createElement('div');
+    ov.id = 'xlsOv'; ov.className = 'xls-ov';
+    ov.innerHTML = '<div class="xls-sh" role="dialog" aria-modal="true" aria-labelledby="xlsShT" tabindex="-1"><div class="xls-sh-b" id="xlsShB"></div></div>';
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov) window.xlsSheetClose(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && _sheet) window.xlsSheetClose(); });
+    document.body.appendChild(ov);
+    return ov;
+  }
+  window.xlsSheetOpen = function () { return !!_sheet; };
+  window.xlsSheetWait = function (text) {
+    var ov = sheetEl();
+    if (!_sheet) { _sheet = { back: document.activeElement }; }
+    var mgr = document.getElementById('xlsMgr'); if (mgr) mgr.innerHTML = '';   // 같은 표를 두 곳에 두지 않는다
+    _items = []; _msg = '';
+    document.getElementById('xlsShB').innerHTML = '<div class="xls-sh-w">' + esc(text) + '</div>';
+    ov.classList.add('on');
+    ov.firstChild.scrollTop = 0;
+  };
+  window.xlsSheetClose = function (force) {
+    if (!_sheet || _busy) return;
+    if (!force && _edited && !confirm('고친 내용을 저장하지 않았어요. 닫을까요?')) return;
+    var s = _sheet; _sheet = null; _edited = false;
+    _items = []; _msg = ''; _ses = {}; _diagAll = null; _groups = {};
+    document.getElementById('xlsOv').classList.remove('on');
+    document.getElementById('xlsShB').innerHTML = '';
+    if (s.done) s.done();
+    if (s.back && s.back.isConnected && s.back.focus) s.back.focus({ preventScroll: true });
+  };
+  var _edited = false;
+
+  // list: [{ id: 채점 번호, sid, at: 채점 끝난 때, buf: 엑셀 }], opt: { next: { name, go }, done }
+  window.xlsFromScan = async function (list, title, opt) {
     if (_busy) { toast('저장 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
-    window.showXlsImport();
+    window.xlsSheetWait('불러오는 중…');
+    _sheet.next = opt && opt.next || null; _sheet.done = opt && opt.done || null; _edited = false;
+    var mine = _sheet;
     _msg = ''; _items = []; _fileName = title || '스캔 채점 결과'; _ses = {}; _diagAll = null;
     var bad = [];
     for (var i = 0; i < list.length; i++) {
@@ -467,10 +505,12 @@
       } catch (e) { console.error('scan xlsx', x.id, e); bad.push(x.stu || '?'); }
     }
     _items.forEach(function (it, i) { it.line = i + 1; });
-    try { await resolveAll(); }
+    try { await resolveAll(); if (_sheet !== mine) return; }   // 불러오는 사이 닫았으면 그만
     catch (e) { console.error('scan resolve', e); _items = []; toast('수업 기록을 못 읽었어요. 다시 눌러 주세요'); }
     if (bad.length) _msg = '엑셀을 못 읽은 학생: ' + bad.join(', ');
     render();
+    var box = document.querySelector('#xlsOv .xls-sh');
+    if (box && _sheet) box.focus({ preventScroll: true });
   };
 
   /* ── 화면 ── */
@@ -479,6 +519,13 @@
     var st = document.createElement('style');
     st.id = 'xlsStyle';
     st.textContent =
+      '.xls-ov{position:fixed;inset:0;z-index:1050;display:none;align-items:center;justify-content:center;background:rgba(29,28,36,.38);padding:20px}.xls-ov.on{display:flex}' +
+      '.xls-sh{background:#F5F5F7;border-radius:20px;width:min(1060px,100%);max-height:100%;overflow:auto;outline:none;box-shadow:0 20px 60px rgba(29,28,36,.25)}' +
+      '.xls-sh-b{padding:20px 20px 0}.xls-sh-w{padding:40px 0 60px;text-align:center;font-size:13px;color:#6E6C78}' +
+      '.xls-sh-t{font-size:18px;font-weight:800;letter-spacing:-.03em;color:#1D1C24;margin:0 0 4px}' +
+      '.xls-ft{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;background:#F5F5F7;padding:12px 0 16px;margin-top:4px}' +
+      '.xls-ft button{flex:0 0 auto}' +
+      '@media(max-width:600px){.xls-ov{padding:0;align-items:flex-end}.xls-sh{border-radius:20px 20px 0 0;max-height:94%}.xls-sh-b{padding:16px 14px 0}.xls-ft .btn-sv,.xls-ft .btn-cn{flex:1 1 auto}}' +
       '.xls-hint{font-size:12px;color:#5C5680;background:#F7F5FE;border-radius:12px;padding:10px 12px;margin:0 0 12px;line-height:1.7}' +
       '.xls-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}' +
       '.xls-bar .btn-sv,.xls-bar .btn-cn{flex:0 0 auto}' +
@@ -525,6 +572,7 @@
   }
 
   window.showXlsImport = function () {
+    if (_sheet) window.xlsSheetClose(true);
     if (typeof closeSidebar === 'function') closeSidebar();
     mode = 'xls'; uid_ = null;
     ensureDom();
@@ -555,22 +603,23 @@
   var ST = { new: ['새로 저장', 'xp-new'], exists: ['이미 있음', 'xp-exists'], pick: ['확인 필요', 'xp-pick'], err: ['오류', 'xp-err'], dupfile: ['파일 안 중복', 'xp-dupfile'] };
 
   function render() {
-    var el = document.getElementById('xlsMgr');
+    var el = document.getElementById(_sheet ? 'xlsShB' : 'xlsMgr');
     if (!el) return;
-    var h = '<div style="font-size:16px;font-weight:700;margin-bottom:12px">결과 엑셀 불러오기</div>' +
+    var h = _sheet ? '<div class="xls-sh-t" id="xlsShT">' + esc(_fileName) + '</div>' : '<div style="font-size:16px;font-weight:700;margin-bottom:12px">결과 엑셀 불러오기</div>' +
       '<div class="xls-hint">양식에 날짜·반·학생 이름·종류·이름·범위·점수·만점·틀린 번호를 적어 올리면, 그 날짜 수업 기록의 <b>시험·숙제 결과</b>로 들어가요. 그날 기록이 없으면 새로 만들어요. 미응시는 점수 칸에 <b>.</b> 만 적으면 돼요.<br>' +
       '<b>문항 수</b>까지 적힌 줄은 <b>진단지</b>도 만들어요. 원인(예: 7:연산, 12:읽기)·잘한 점·약한 점을 아래에서 고친 뒤 저장하면 학생·학부모 화면에 진단지가 보여요.<br>' +
       '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요. 스캔 채점 결과는 파일 없이 <b>스캔 채점</b>의 ‘기록에 넣기’로 바로 불러올 수 있어요.</div>' +
       '<div class="xls-bar"><a class="xls-dl" href="result_template.xlsx" download="채점결과_입력양식.xlsx">양식 받기</a>' +
       '<input class="xls-file" id="xlsFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"' + (_busy ? ' disabled' : '') + '></div>';
     if (_msg) h += '<div class="xls-done">' + esc(_msg) + '</div>';
+    var sel = 0;
     if (_items.length) {
-      var cnt = {}, sel = 0;
+      var cnt = {};
       _items.forEach(function (it) { cnt[it.state] = (cnt[it.state] || 0) + 1; if (it.on && it.sid && !it.err) sel++; });
-      h += '<div style="font-size:13px;color:#3D3860;margin-bottom:4px"><b>' + esc(_fileName) + '</b> · ' + _items.length + '줄</div><div class="xls-sum">' +
+      h += '<div style="font-size:13px;color:#3D3860;margin-bottom:4px">' + (_sheet ? '점수와 진단지를 확인하고 저장해 주세요 · ' : '<b>' + esc(_fileName) + '</b> · ') + _items.length + '줄</div><div class="xls-sum">' +
         Object.keys(ST).filter(function (k) { return cnt[k]; }).map(function (k) { return '<span class="xls-pill ' + ST[k][1] + '">' + ST[k][0] + ' ' + cnt[k] + '</span>'; }).join('') + '</div>' +
-        '<div class="xls-bar"><button class="btn-sv" id="xlsSave" onclick="xlsSave()"' + (sel && !_busy ? '' : ' disabled') + '>' + (_busy ? '저장 중…' : '선택한 ' + sel + '줄 저장') + '</button>' +
-        '<button class="btn-cn" onclick="xlsClear()"' + (_busy ? ' disabled' : '') + '>지우기</button></div>' +
+        (_sheet ? '' : '<div class="xls-bar"><button class="btn-sv" id="xlsSave" onclick="xlsSave()"' + (sel && !_busy ? '' : ' disabled') + '>' + (_busy ? '저장 중…' : '선택한 ' + sel + '줄 저장') + '</button>' +
+        '<button class="btn-cn" onclick="xlsClear()"' + (_busy ? ' disabled' : '') + '>지우기</button></div>') +
         '<div class="xls-wrap"><table class="xls-tbl"><thead><tr><th>저장</th><th>상태</th><th>줄</th><th>날짜</th><th>학생</th><th>종류</th><th>이름·범위</th><th>점수</th><th>틀린 번호</th></tr></thead><tbody>';
       _items.forEach(function (it, i) {
         var s = ST[it.state] || ST.err;
@@ -592,6 +641,12 @@
         if (it.dg && !it.err) h += dgRow(it, i);
       });
       h += '</tbody></table></div>';
+    }
+    if (_sheet) {
+      var nx = _sheet.next, dis = _busy ? ' disabled' : '';
+      h += '<div class="xls-ft"><button class="btn-cn" onclick="xlsSheetClose()"' + dis + '>닫기</button>' +
+        (sel ? '<button class="' + (nx ? 'btn-cn' : 'btn-sv') + '" id="xlsSave" onclick="xlsSave()"' + dis + '>' + (_busy ? '저장 중…' : '저장') + '</button>' : '') +
+        (nx ? '<button class="btn-sv" id="xlsNext" onclick="' + (sel ? 'xlsSave(true)' : 'xlsSheetNext()') + '"' + dis + '>' + (sel ? '저장하고 다음 학생' : '다음 학생') + ' (' + esc(nx.name) + ')</button>' : '') + '</div>';
     }
     el.innerHTML = h;
     var f = document.getElementById('xlsFile');
@@ -616,6 +671,7 @@
     var it = _items[i];
     if (!it || !it.dg) return;
     val = String(val || '').trim();
+    if (_sheet) _edited = true;
     if (field === 'causes') { it.dg.causesRaw = val; dgParse(it); computeDiag(); render(); }
     else if (field === 'good' || field === 'weak') it.dg[field] = val.slice(0, 300);
   };
@@ -663,7 +719,8 @@
     return recs[0][0];
   }
 
-  window.xlsSave = async function () {
+  window.xlsSheetNext = function () { var n = _sheet && _sheet.next; if (n) { _edited = false; n.go(); } };
+  window.xlsSave = async function (goNext) {
     if (_busy) return;
     var todo = _items.filter(function (it) { return it.on && it.sid && !it.err && it.entry; });
     if (!todo.length) return;
@@ -732,6 +789,11 @@
     _ses = {}; _diagAll = null;
     _items.forEach(function (it) { it.on = null; it.dkey = null; it.dgOk = false; });
     await resolveAll();
+    if (_sheet && !c['실패'] && !c['건너뜀'] && !dgN.fail) {   // 다 들어갔으면 창을 닫거나 다음 학생으로
+      _edited = false;
+      if (goNext && _sheet.next) window.xlsSheetNext(); else window.xlsSheetClose(true);
+      return;
+    }
     render();
   };
 

@@ -80,6 +80,7 @@
     row.className = 'rt-row';
     row.dataset.key = key || newKey();
     row.dataset.at = g.at || '';
+    row._g = g;   // 창에 안 보이는 값(시험 코드·문항 수·진단지 연결)을 저장할 때 되살리려고
     row.innerHTML =
       '<select class="inp rt-type">' + typeOpts(g.type || 'cumul') + '</select>' +
       '<input class="inp rt-title" type="text" placeholder="이름·범위 (예: 누적 3회, 빅뱅 001~040)" value="' + esc(g.title || '') + '">' +
@@ -123,7 +124,10 @@
         at: +r.dataset.at || (Date.now() + i)
       }, '시험·숙제 결과 ' + (i + 1) + '번째 줄: ');
       if (res.err) return { err: res.err };
-      if (res.entry) { out[r.dataset.key] = res.entry; n++; }
+      if (res.entry) {
+        ['code', 'n', 'dk'].forEach(function (k) { if (r._g && r._g[k] != null) res.entry[k] = r._g[k]; });
+        out[r.dataset.key] = res.entry; n++;
+      }
     }
     return { tests: n ? out : null };
   };

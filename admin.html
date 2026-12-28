@@ -832,9 +832,10 @@ textarea.inp{resize:vertical;min-height:68px}
     <div class="mbd">
       <input type="hidden" id="rmId">
       <div class="fr">
-        <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="rmDate" type="date" onchange="rmMissShow()"></div>
+        <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="rmDate" type="date" onchange="rmDateChange()"></div>
         <div class="fg"><label class="fl">회차</label><input class="inp" id="rmNum" type="number" min="1" placeholder="1"></div>
       </div>
+      <div class="hw-miss-note" id="rmHave" style="display:none;grid-column:1/-1;background:#F1EFFA;color:#5B4FA8;margin:0 0 4px"></div>
       <div class="fg"><label class="fl">진도</label><input class="inp" id="rmProg" type="text" placeholder="예: 수I 삼각함수 3단원 p.125~140"></div>
       <div class="fg">
         <label class="fl">숙제완성도</label>
@@ -3540,7 +3541,7 @@ function renderCal(){
       const bg=rec.absent?'#FDEDF4':rec.late?'#ffedd5':ev===5?'#fefce8':ev===4?'#EDF9F4':ev===3?'#F5F2FE':ev===2?'#FEF5EA':ev===1||ev===0?'#fff5f5':(ev===null&&hasContent?'#f3f0ff':'#FBFAFF');
       cell.style.background=bg;
       const pg=rec.prog?String(rec.prog):'', pp=pg?pg.slice(0,8)+(pg.length>8?'…':''):'';
-      cell.innerHTML=`<span class="cal-day-num">${d}</span><div class="cal-cell-body"><div class="cal-stars">${starsHtml(ev,rec.absent,rec.late)}</div>${pp&&!rec.absent?`<div class="cal-prog">${csEsc(pp)}</div>`:''}</div>`;
+      cell.innerHTML=`<span class="cal-day-num">${d}</span><div class="cal-cell-body"><div class="cal-stars">${starsHtml(ev,rec.absent,rec.late)}</div>${pp&&!rec.absent?`<div class="cal-prog">${csEsc(pp)}</div>`:rec.tests&&!rec.absent?`<div class="cal-prog">결과 ${Object.keys(rec.tests).length}개</div>`:''}</div>`;
       cell.addEventListener('click',()=>openRM(rec.sid));
     }else{
       cell.innerHTML=`<span class="cal-day-num">${d}</span>`;
@@ -3806,7 +3807,29 @@ function hwMissRefresh(){
   if(document.getElementById('rm').classList.contains('open')) rmMissShow();
   if(document.getElementById('bm').classList.contains('open')&&bmSelectedClass) updateBMStudentList(bmSelectedClass,true);
 }
+// 그 날짜에 이미 있는 기록(여러 개면 내용이 가장 많은 것). 달력이 고르는 기준과 같다
+function recScoreOf(r){return (r.eval!=null?8:0)+(r.prog?4:0)+(r.cli?4:0)+(r.tests?3:0)+(r.hwC?2:0)+(r.comment?2:0)+(r.prevHw?2:0)+(r.special?1:0)+(r.absent||r.late?1:0);}
+function recIdOn(all,date){
+  const l=Object.entries(all||{}).filter(([,r])=>r&&r.date===date);
+  l.sort((a,b)=>recScoreOf(b[1])-recScoreOf(a[1])||(b[1].upd||0)-(a[1].upd||0));
+  return l.length?l[0][0]:null;
+}
+function rmHave(msg){const el=document.getElementById('rmHave');el.textContent=msg||'';el.style.display=msg?'':'none';}
+const RM_TXT={rmProg:'prog',rmPrevHw:'prevHw',rmComment:'comment',rmSpecial:'special',rmHwC:'hwC',rmCli:'cli',rmNote:'note'};
+// 새 기록 창에서 날짜를 바꿨을 때: 그날 기록이 있으면 이어서 적는다. 이미 적은 게 있으면 저장할 때 합친다
+function rmDateChange(){
+  rmMissShow();
+  if(document.getElementById('rmId').value) return;
+  const date=document.getElementById('rmDate').value, ex=recIdOn(sessions[uid_],date);
+  if(!ex){rmHave('');return;}
+  const typed=Object.keys(RM_TXT).some(f=>f!=='rmPrevHw'&&document.getElementById(f).value.trim())||document.querySelector('#rtRows .rt-row')
+    ||document.getElementById('rmNum').value||+document.getElementById('rmEval').value>=0||document.getElementById('rmAbsent').checked||document.getElementById('rmLate').checked;
+  if(typed) rmHave('이 날짜 기록이 이미 있어요. 저장하면 그 기록에 합쳐져요.');
+  else openRM(null,date);
+}
 function openRM(sid=null,dateStr=null){
+  const have=sid?null:recIdOn(sessions[uid_],dateStr||today());
+  if(have) sid=have;
   document.getElementById('rmId').value=sid||'';
   document.getElementById('rmDelBtn').style.display=sid?'':'none';
   if(sid){
@@ -3849,6 +3872,7 @@ function openRM(sid=null,dateStr=null){
     }
   }
   rtFill(sid?(((sessions[uid_]||{})[sid]||{}).tests||null):null);
+  rmHave(have?'이 날짜 기록이 이미 있어서 이어서 적어요'+(((sessions[uid_]||{})[sid]||{}).tests?' (시험·숙제 결과 포함)':'')+'.':'');
   document.getElementById('rm').classList.add('open');
   rmMissShow();
   // Load planners for this date
@@ -3927,6 +3951,27 @@ async function saveRmComment(btn, pid) {
   loadRmPlanners(document.getElementById('rmDate').value);
 }
 function closeRM(){document.getElementById('rm').classList.remove('open');}
+// 새 기록으로 저장하려는데 그날 기록이 이미 있으면(다른 곳에서 방금 생긴 것 포함) 두 개로 갈라지지 않게 합친다
+let rmMergeStop=false;
+async function rmMergeInto(stu,date,data,tests){
+  rmMergeStop=false;
+  const all=(await db.ref('smSessions/'+stu).get()).val()||{}, id=recIdOn(all,date);
+  if(!id) return false;
+  const cur=all[id], up={upd:Date.now()}, NM={prog:'진도',prevHw:'지난 숙제',comment:'숙제 코멘트',special:'특이사항',hwC:'숙제 내용',cli:'클리닉',note:'메모',eval:'숙제완성도'}, clash=[];
+  Object.keys(NM).forEach(k=>{
+    const v=data[k], has=cur[k]!=null&&cur[k]!=='';
+    if(v==null||v===''||String(v)===String(cur[k])) return;
+    if(has) clash.push(NM[k]);
+    up[k]=v;
+  });
+  if(document.getElementById('rmNum').value) up.num=data.num;
+  if(data.absent) up.absent=true;
+  if(data.late) up.late=true;
+  Object.keys(tests||{}).forEach(k=>{up['tests/'+k]=tests[k];});
+  if(clash.length&&!confirm('이 날짜 기록에 이미 적힌 내용이 있어요: '+clash.join(', ')+'\n지금 적은 내용으로 바꿀까요?')){rmMergeStop=true;return true;}
+  await db.ref('smSessions/'+stu+'/'+id).update(up);
+  return true;
+}
 async function saveRecord(){
   const date=document.getElementById('rmDate').value;
   if(!date){alert('날짜를 입력하세요');return;}
@@ -3953,6 +3998,10 @@ async function saveRecord(){
     }
     await db.ref(`smSessions/${uid_}/${sid}`).update(updates);
     toast('수정되었습니다');
+  }else if(await rmMergeInto(uid_,date,data,rt.tests)){
+    // 그날 기록이 이미 있어 거기에 합쳤거나, 확인 창에서 그만두었다
+    if(rmMergeStop) return;
+    toast('이 날짜 기록에 합쳤습니다');
   }else{
     data.at=Date.now();
     // 새 세션: null 필드 제외하고 push
