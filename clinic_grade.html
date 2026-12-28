@@ -238,7 +238,10 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .fold.open:after{transform:rotate(180deg)}
 .fold+.stus{margin-top:10px}
 .acts{display:flex;gap:8px;margin-bottom:10px}
-.acts .whole{flex:1;margin-bottom:0}
+.acts .whole{flex:1;min-width:0;margin-bottom:0;padding:0 4px;white-space:nowrap}
+.acts .whole.sub{background:var(--panel-2);color:var(--accent-ink);box-shadow:none}
+.acts+.ansb{width:100%;height:40px;border-radius:12px;font-size:14px;margin-bottom:8px}
+.ansb+.whole-st{margin-top:2px}.whole-st+.whole-st{margin-top:-6px}
 .ansb{flex:none;height:46px;padding:0 16px;border-radius:14px;background:var(--panel-2);color:var(--accent-ink);font-size:14.5px;font-weight:800}
 .chk{font-size:12.5px;font-weight:700;color:var(--rose);margin:-4px 2px 10px;line-height:1.9}
 .chk button{height:26px;padding:0 9px;border-radius:8px;background:var(--rose-tint);color:var(--rose);font-size:12.5px;font-weight:800;margin:0 4px 0 0}
@@ -441,7 +444,7 @@ details.more[open] summary:before{content:'▾ '}
 
 <script>
 /* 조교 화면 (2026-12 다시 만듦)
-   요일 → 그날 수업하는 반 → 반 전체 PDF 올리기(노트북이 쪽마다 이름을 읽어 학생별로 나눔)
+   요일 → 그날 수업하는 반 → 반 전체·숙제·누테 PDF 올리기(노트북이 쪽마다 이름을 읽어 학생별로 나눔)
    또는 학생 이름 → 그 학생 PDF 올리기 · 채점 결과 받기.
    반 수업 요일(smClassDays)·학생 명단은 로그인 서버의 /scan/roster가 읽어 준다 (Firebase 규칙은 그대로).
    PDF는 올리기 전에 이 화면에서 회색조 150dpi로 줄인다(장당 약 100KB).
@@ -540,10 +543,32 @@ function byCls(){
   return m;
 }
 const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','채점완료'],failed:['fail','다시 필요'],check:['fail','정오 확인'],regrade:['run','다시 만드는 중']};
-// 학생 이름 아래 상태: 오늘 올린 것 중 가장 최근
+// 반으로 올리는 세 단추. 종류는 파일 이름에 남긴다(반이름_숙제_파일.pdf). 채점은 쪽마다 시험을 알아보므로, 잘못 눌러 올려도 제대로 채점된다
+const WK={all:{tag:'전체',btn:'반 전체 PDF',ttl:'반 전체',note:'교재 숙제·숙제프린트·누테를 학생별로 모아 한 파일로 올려 주세요'},
+  hw:{tag:'숙제',btn:'숙제 PDF',ttl:'숙제',note:'교재 숙제·숙제프린트만 모아 올려 주세요. 상·중·하는 알아서 구분해요'},
+  nt:{tag:'누테',btn:'누테 PDF',ttl:'누테',note:'누적테스트만 모아 올려 주세요. 몇 회인지는 알아서 구분해요'}};
+// 작업의 종류: 반으로 올린 것과 거기서 나뉜 학생 것만. 학생 한 명에게 직접 올린 것은 ''
+function wkOf(x){
+  if(!x.whole&&!x.parent) return '';
+  const m=/_(전체|숙제|누테)_/.exec(x.name||'');
+  return m&&m[1]==='숙제'?'hw':m&&m[1]==='누테'?'nt':'all';
+}
+// 그 학생의 살아 있는 작업(최근 것부터). 나중에 같은 종류나 반 전체, 또는 그 학생 것만 다시 올렸으면 앞의 것은 뺀다.
+// 숙제와 누테를 따로 올리면 둘 다 남는다 (하나만 보면 다른 쪽의 '정오 확인'이 가려진다)
+function liveJobs(sid,since){
+  const out=[];let stop=false;const seen=new Set();
+  jobs.filter(x=>x.sid===sid&&!x.whole&&x.upAt>=(since||0)).sort((a,b)=>b.upAt-a.upAt).forEach(x=>{
+    const k=wkOf(x);
+    if(stop||seen.has(k)) return;
+    out.push(x);
+    if(k===''||k==='all') stop=true; else seen.add(k);
+  });
+  return out;
+}
+// 학생 이름 아래 상태: 오늘 올린 것 중 손볼 것 → 채점 중인 것 → 끝난 것 순으로
 function stuState(sid){
-  const t0=dayStart();
-  const j=jobs.filter(x=>x.sid===sid&&x.upAt>=t0).sort((a,b)=>b.upAt-a.upAt)[0];
+  const rank=x=>({check:0,failed:0,uploaded:1,grading:1,regrade:1}[x.status]??2);
+  const j=liveJobs(sid,dayStart()).sort((a,b)=>rank(a)-rank(b))[0];
   if(!j) return {c:'',t:''};
   if(j.status==='regrade'&&j.retry) return {c:'run',t:'채점 중'};
   const s=ST[j.status]||ST.uploaded;
@@ -560,18 +585,18 @@ function wholeText(x){
   if(x.status==='done') return ['ok',x.splitN+'명에게 나눔'+(x.unmatched?' · 이름 못 읽은 쪽 '+x.unmatched+'쪽':'')];
   return ['fail',(x.msg||'나누지 못했어요')+' · 다시 올려 주세요'];
 }
-function wholeState(cls){
+function wholeState(cls,k){
   const t0=dayStart();
-  const j=jobs.filter(x=>x.whole&&x.cls===cls&&x.upAt>=t0).sort((a,b)=>b.upAt-a.upAt)[0];
+  const j=jobs.filter(x=>x.whole&&x.cls===cls&&x.upAt>=t0&&wkOf(x)===k).sort((a,b)=>b.upAt-a.upAt)[0];
   return j?wholeText(j):null;
 }
 function clsCard(cls,list){
-  const done=list.filter(s=>stuState(s.id).c==='ok').length, ws=wholeState(cls);
+  const done=list.filter(s=>stuState(s.id).c==='ok').length;
   const chk=list.filter(s=>needMarks(s.id));
   return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 채점완료 '+done:''}</div></div>`+
-    `<div class="acts"><button class="whole" onclick="openCls(this.dataset.c)" data-c="${esc(cls)}">반 전체 PDF 올리기</button>`+
-    `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠른답안·해설지</button></div>`+
-    (ws?`<div class="whole-st ${ws[0]}">오늘 반 전체: ${esc(ws[1])}</div>`:'')+
+    `<div class="acts">${Object.keys(WK).map(k=>`<button class="whole${k==='all'?'':' sub'}" onclick="openCls(this.dataset.c,'${k}')" data-c="${esc(cls)}" aria-label="${WK[k].btn} 올리기">${WK[k].btn}</button>`).join('')}</div>`+
+    `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠른답안·해설지</button>`+
+    Object.keys(WK).map(k=>{const ws=wholeState(cls,k);return ws?`<div class="whole-st ${ws[0]}">오늘 ${WK[k].ttl}: ${esc(ws[1])}</div>`:'';}).join('')+
     (chk.length?`<div class="chk">정오 확인할 학생 ${chk.length}명 ${chk.map(s=>`<button onclick="openStu('${esc(s.id)}')">${esc(s.name)}</button>`).join('')}</div>`:'')+
     (hwOn?`<button class="hwb" onclick="openHw(this.dataset.c)" data-c="${esc(cls)}">숙제 검사${hwMissN(list)?` <b>오늘 안 한 학생 ${hwMissN(list)}명</b>`:''}</button>`:'')+
     `<button class="fold${unfold.has(cls)?' open':''}" onclick="toggleCls(this.dataset.c)" data-c="${esc(cls)}">학생 이름 ${unfold.has(cls)?'접기':'보기'} (${list.length}명)</button>`+
@@ -606,10 +631,11 @@ function openAns(cls){
   openSheet(cls,'이 반 빠른답안·해설지','');
   loadAns();
 }
-function openCls(cls){
+function openCls(cls,k){
   const n=students.filter(s=>s.cls===cls).length; if(!n) return;
-  cur={whole:true,cls,name:cls};
-  openSheet(cls+' 전체',n+'명 · 쪽마다 이름을 읽어 학생별로 나눠요','반 학생 답안을 한 파일로 모아 올리면 돼요. 이름이 잘 보이게 스캔해 주세요<br>이름을 못 읽은 쪽은 따로 받아서 그 학생만 다시 올리면 돼요');
+  k=WK[k]?k:'all';
+  cur={whole:true,cls,name:cls,kind:k};
+  openSheet(cls+' '+WK[k].tag,n+'명 · 이름을 읽어 학생별로 나눠요',WK[k].note+'<br>시험마다 이름이 있어야 해요. 못 읽은 쪽은 따로 받아서 그 학생만 다시 올리면 돼요');
 }
 function openSheet(title,sub,note){
   pickFiles=[];renderFiles();$('upErr').textContent='';$('upMsg').textContent='';$('mkErr').textContent='';
@@ -807,14 +833,14 @@ async function uploadScans(){
       if(sm.blob.size>MAX_MB*1024*1024) throw new Error(f.name+'은 줄여도 '+mb(sm.blob.size)+'라서 못 올려요. 학생과 학생 사이에서 끊어 두 번에 나눠 스캔해 주세요');
       btn.textContent=lab+'올리는 중…';
       msg.textContent=lab+f.name+' · '+mb(f.size)+' → '+mb(sm.blob.size)+'로 줄임, 올리는 중';
-      const name=stu.name+(stu.whole?'_전체_':'_')+f.name.replace(/\.[^.]+$/,'')+'.pdf';
+      const name=stu.name+(stu.whole?'_'+WK[stu.kind].tag+'_':'_')+f.name.replace(/\.[^.]+$/,'')+'.pdf';
       const who=stu.whole?'cls='+encodeURIComponent(stu.cls):'sid='+encodeURIComponent(stu.id);
       const res=await smWorkerFetch('/scan/upload?'+who+'&pages='+sm.pages+'&orig='+f.size,sm.blob,{'Content-Type':'application/pdf','X-File-Name':encodeURIComponent(name)});
       if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||('올리지 못했어요 ('+res.status+')'));}
       done++;$('upBar').style.width=Math.round(done/total*100)+'%';
     }
     pickFiles=[];renderFiles();msg.textContent='';
-    toast(stu.whole?stu.cls+' 전체 '+done+'개 올렸어요. 나눠지면 학생마다 결과가 생겨요':stu.name+' · '+done+'개 올렸어요. 채점이 끝나면 결과 받기 버튼이 생겨요');
+    toast(stu.whole?stu.cls+' '+WK[stu.kind].tag+' '+done+'개 올렸어요. 나눠지면 학생마다 결과가 생겨요':stu.name+' · '+done+'개 올렸어요. 채점이 끝나면 결과 받기 버튼이 생겨요');
     await loadJobs();
   }catch(e){
     err.textContent=(done?done+'개는 올렸어요. ':'')+(e.message||'처리하지 못했어요');
@@ -839,13 +865,13 @@ function renderJobs(){
   $('jobKeep').textContent='결과는 '+keepDays+'일 보관';
   if(cur.ans||cur.hw) return;
   if(cur.whole){
-    const mw=jobs.filter(x=>x.whole&&x.cls===cur.cls).sort((a,b)=>b.upAt-a.upAt);
+    const mw=jobs.filter(x=>x.whole&&x.cls===cur.cls&&wkOf(x)===cur.kind).sort((a,b)=>b.upAt-a.upAt);
     $('jobList').innerHTML=mw.length?mw.map(x=>{
       const w=wholeText(x), meta=[fmtTime(x.upAt)+' 올림',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
       const right=x.hasPdf?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">못 읽은 쪽 받기</button>`
         :(x.status==='uploaded'||x.status==='grading'?`<span class="pill run">${x.status==='uploaded'?'처리 기다림':'처리 중'}<span class="dots"><i></i><i></i><i></i></span></span>`:'');
       return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'반 전체')}</div><div class="job-m">${esc(meta)}<br>${esc(w[1])}</div></div>${right}</div>`;
-    }).join('')+'<div class="job-m" style="margin-top:8px">학생별 채점 결과는 학생 이름을 눌러 받아요</div>':'<div class="empty">아직 올린 반 전체 파일이 없어요</div>';
+    }).join('')+'<div class="job-m" style="margin-top:8px">학생별 채점 결과는 학생 이름을 눌러 받아요</div>':'<div class="empty">아직 올린 '+WK[cur.kind].ttl+' 파일이 없어요</div>';
     return;
   }
   const mine=jobs.filter(x=>x.sid===cur.id).sort((a,b)=>b.upAt-a.upAt);
@@ -879,11 +905,8 @@ async function getResult(id,btn){
 /* ── 정오 확인 ── */
 // 정오표를 띄울 수 있는 작업: 정오가 있는 끝난 작업, 또는 '다시 필요'인 학생 작업(정오표를 직접 만듦)
 function marksJob(x){return !x.whole&&(x.hasMarks&&(x.status==='done'||x.status==='check'||x.status==='regrade')||x.status==='failed');}
-// 이 학생의 가장 최근 작업이 정오 확인이나 다시 필요면 반 카드에 이름을 띄운다
-function needMarks(sid){
-  const j=jobs.filter(x=>x.sid===sid&&!x.whole).sort((a,b)=>b.upAt-a.upAt)[0];
-  return !!j&&(j.status==='check'||j.status==='failed');
-}
+// 이 학생의 살아 있는 작업 중 정오 확인이나 다시 필요가 있으면 반 카드에 이름을 띄운다
+function needMarks(sid){return liveJobs(sid).some(j=>j.status==='check'||j.status==='failed');}
 // 정오가 있는 작업 목록을 맞추고, 보고 있는 작업이 다시 채점에서 끝나면 새로 불러온다
 function syncMarks(mine){
   const list=mine.filter(marksJob);
@@ -897,7 +920,7 @@ function syncMarks(mine){
 }
 function renderPick(list){
   list=list||jobs.filter(x=>cur&&x.sid===cur.id&&marksJob(x)).sort((a,b)=>b.upAt-a.upAt);
-  $('mkPick').innerHTML=list.length>1?list.map(x=>`<button class="${mk&&mk.id===x.id?'on':''}" onclick="pickMarks('${esc(x.id)}')">${esc(fmtTime(x.upAt))}${x.status==='check'||x.status==='failed'?' · 확인':''}</button>`).join(''):'';
+  $('mkPick').innerHTML=list.length>1?list.map(x=>`<button class="${mk&&mk.id===x.id?'on':''}" onclick="pickMarks('${esc(x.id)}')">${esc((WK[wkOf(x)]&&wkOf(x)!=='all'?WK[wkOf(x)].tag+' ':'')+fmtTime(x.upAt))}${x.status==='check'||x.status==='failed'?' · 확인':''}</button>`).join(''):'';
 }
 async function pickMarks(id,scroll){
   if(mk&&mk.dirty&&mk.id!==id&&!confirm('고친 정오를 저장하지 않았어요. 다른 시험지로 넘어갈까요?')) return;
