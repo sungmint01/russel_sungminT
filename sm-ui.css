@@ -226,6 +226,11 @@ html[data-smp="student"] .hdr::before,html[data-smp="view"] .hdr::before{content
 .prob-cell.checked{background:var(--accent-ink) !important;box-shadow:0 4px 10px -4px rgba(84,67,214,.6)}
 .prob-cell.checked .prob-num{color:#fff !important}
 .prob-cell.yt-lock{background:#fff !important}
+/* 내 질문: 붉은 계열(로즈)로 또렷하게. 영상 공개 전(점선) 칸은 바탕이 흰색으로 덮여 흰 번호가 안 보였다 → 맨 뒤에 다시 적는다 (2026-12-28) */
+.prob-cell.checked,.prob-cell.checked.yt-lock,.prob-cell.checked.has-yt{background:var(--rose) !important;border-style:solid !important;box-shadow:0 4px 10px -4px rgba(192,52,111,.6)}
+.prob-cell.checked .prob-num,.prob-cell.checked.has-yt .prob-num{color:#fff !important}
+.prob-cell.checked .prob-yt-dot{background:rgba(255,255,255,.9) !important}
+.legend-dot.q{background:var(--rose) !important}
 .tq-toast{border-radius:16px !important;box-shadow:var(--sh-float) !important}
 .yt-panel{border-radius:28px 28px 0 0 !important}
 
@@ -351,6 +356,8 @@ html .smt-ti,html .smt-sc{color:var(--ink)}
   .prob-cell.has-yt{background:var(--mint-tint) !important;box-shadow:0 0 0 1px var(--mint-line) inset}
   .prob-cell.checked{background:#6A5AE8 !important}
   .prob-cell.yt-lock{background:#1F1E26 !important}
+  .prob-cell.checked,.prob-cell.checked.yt-lock,.prob-cell.checked.has-yt{background:#C2417A !important}
+  .legend-dot.q{background:#C2417A !important}
   .tb-item,.sec-box,.myq-card{background:var(--panel) !important}
   .tb-item:hover{background:var(--panel-2) !important}
   html .sma-row.lock{background:#1F1E25;box-shadow:inset 0 0 0 1px #2C2B34}
