@@ -413,7 +413,8 @@
     var need = {};
     _items.forEach(function (it) {
       if (it.err) { it.state = 'err'; return; }
-      if (!it.picked) {
+      if (it.fix) it.sid = it.fix;   // 스캔 채점에서 바로 온 줄: 학생이 이미 정해져 있음
+      else if (!it.picked) {
         var m = matchStudent(it);
         it.sid = m.sid || null; it.why = m.why || ''; it.cands = m.cands || [];
       }
@@ -433,7 +434,44 @@
       else { it.state = 'new'; if (it.on == null) it.on = true; }
     });
     computeDiag();
+    tellScan();
   }
+
+  /* ── 스캔 채점에서 바로 넣기 (admin-scan.js) ── */
+  // 그 채점의 결과가 모두 같은 내용으로 기록에 들어 있으면 '기록에 넣음'으로 알린다
+  function tellScan() {
+    if (typeof window.scRegDone !== 'function') return;
+    var by = {};
+    _items.forEach(function (it) { if (it.jid) (by[it.jid] = by[it.jid] || []).push(it); });
+    var done = Object.keys(by).filter(function (j) {
+      return by[j].every(function (it) {
+        var a = it.entry, b = it.ex && it.ex.t;
+        return a && b && String(a.score) === String(b.score) && nospace(a.wrong) === nospace(b.wrong) && (!it.dg || !!b.dk);
+      });
+    }).map(function (j) { return { id: j, at: by[j][0].jat }; });
+    if (done.length) window.scRegDone(done);
+  }
+  // list: [{ id: 채점 번호, sid, at: 채점 끝난 때, buf: 엑셀 }]
+  window.xlsFromScan = async function (list, title) {
+    if (_busy) { toast('저장 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
+    window.showXlsImport();
+    _msg = ''; _items = []; _fileName = title || '스캔 채점 결과'; _ses = {}; _diagAll = null;
+    var bad = [];
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      try {
+        var its = parseRows(await readXlsx(x.buf));
+        if (!its.length) throw new Error('적힌 결과가 없어요');
+        var known = !!(typeof students !== 'undefined' && students && students[x.sid]);
+        its.forEach(function (it) { it.jid = x.id; it.jat = x.at; if (known) it.fix = x.sid; _items.push(it); });
+      } catch (e) { console.error('scan xlsx', x.id, e); bad.push(x.stu || '?'); }
+    }
+    _items.forEach(function (it, i) { it.line = i + 1; });
+    try { await resolveAll(); }
+    catch (e) { console.error('scan resolve', e); _items = []; toast('수업 기록을 못 읽었어요. 다시 눌러 주세요'); }
+    if (bad.length) _msg = '엑셀을 못 읽은 학생: ' + bad.join(', ');
+    render();
+  };
 
   /* ── 화면 ── */
   function ensureDom() {
@@ -522,7 +560,7 @@
     var h = '<div style="font-size:16px;font-weight:700;margin-bottom:12px">결과 엑셀 불러오기</div>' +
       '<div class="xls-hint">양식에 날짜·반·학생 이름·종류·이름·범위·점수·만점·틀린 번호를 적어 올리면, 그 날짜 수업 기록의 <b>시험·숙제 결과</b>로 들어가요. 그날 기록이 없으면 새로 만들어요. 미응시는 점수 칸에 <b>.</b> 만 적으면 돼요.<br>' +
       '<b>문항 수</b>까지 적힌 줄은 <b>진단지</b>도 만들어요. 원인(예: 7:연산, 12:읽기)·잘한 점·약한 점을 아래에서 고친 뒤 저장하면 학생·학부모 화면에 진단지가 보여요.<br>' +
-      '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요.</div>' +
+      '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요. 스캔 채점 결과는 파일 없이 <b>스캔 채점</b>의 ‘기록에 넣기’로 바로 불러올 수 있어요.</div>' +
       '<div class="xls-bar"><a class="xls-dl" href="result_template.xlsx" download="채점결과_입력양식.xlsx">양식 받기</a>' +
       '<input class="xls-file" id="xlsFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"' + (_busy ? ' disabled' : '') + '></div>';
     if (_msg) h += '<div class="xls-done">' + esc(_msg) + '</div>';
