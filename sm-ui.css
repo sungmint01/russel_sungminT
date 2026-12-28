@@ -715,6 +715,7 @@ html[data-smp="main"] .smui-wx-credit{margin:10px 0 0}
   body:has(.tabbar[style*="flex"]) .app-bar .smui-acct-btn{width:34px;height:34px;min-width:34px;min-height:34px}
   body:has(.tabbar[style*="flex"]) .app-bar .smui-menu{right:auto;left:-150px}
   body:has(.tabbar[style*="flex"]) :is(#app,#wrap){padding-top:28px;padding-bottom:56px !important}
+  html[data-smp="student"] .tl-wrap,html[data-smp="student"] .hdr+.planner-card,html[data-smp="student"] .tl-wrap+.planner-card{margin-top:16px !important}
 }
 @media screen and (min-width:1024px) and (max-width:1279px){
   html[data-smp="student"] body:has(.tabbar[style*="flex"]) .hdr{grid-template-columns:1fr 400px;column-gap:20px}
