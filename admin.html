@@ -298,6 +298,10 @@ textarea.inp{resize:vertical;min-height:68px}
 .sb-class-hw:hover{background:rgba(255,255,255,.12);color:#fff}
 .sb-class-days{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:#9DD9C4;margin-left:6px}
 .sb-class-days.none{color:rgba(255,255,255,.3)}
+.sb-class-name{cursor:pointer;border-radius:6px}
+.sb-class-name:focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:2px}
+.sb-fold-ic{display:inline-block;width:12px;margin-right:3px;font-size:12px;color:rgba(255,255,255,.55)}
+.sb-class-cnt{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:rgba(255,255,255,.55);margin-left:6px}
 /* 반 수업 요일 */
 .cd-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 10px}
 .cd-day{border:1.5px solid rgba(139,127,217,.22);background:#FBFAFF;color:#5F5B85;border-radius:12px;padding:10px 0;font-size:14px;
@@ -761,7 +765,7 @@ textarea.inp{resize:vertical;min-height:68px}
         </div>
         <div class="fg"><label class="fl">과목</label><input class="inp" id="smSubj" type="text" value="수학"></div>
       </div>
-      <div class="fg"><label class="fl">반 이름</label><input class="inp" id="smClass" type="text" placeholder="예: 월수반, 화목반, 고3반"></div>
+      <div class="fg"><label class="fl">반 이름</label><input class="inp" id="smClass" type="text" list="smClassList" placeholder="예: 월수반, 화목반, 고3반"><datalist id="smClassList"></datalist></div>
       <div class="fg"><label class="fl" for="smSchool">출신학교</label><input class="inp" id="smSchool" type="text" maxlength="40" placeholder="예: ○○고등학교 (비워 둬도 돼요)"></div>
       <div class="fg">
         <label class="fl">학부모 비밀번호</label>
@@ -1298,41 +1302,66 @@ function deleteFreeQAdmin(){
   loadTextbookData();
 }
 
+var _tbAsgOpen={};
 function renderTbAssignList(){
   db.ref('smStudents').once('value',s=>{
     var stuList=Object.entries(s.val()||{}).sort(([,a],[,b])=>(a.name||'').localeCompare(b.name||'','ko'));
-    db.ref('smTbAssign').once('value',as=>{
+    db.ref('smTbAssign').once('value',async as=>{
       var assigns=as.val()||{};
       var tbArr=Object.entries(tbSets);
       if(!tbArr.length){
         document.getElementById('tbAssignList').innerHTML='<div style="color:#6E6C78;font-size:13px">교재를 먼저 등록하세요</div>';
         return;
       }
+      // 반 교재 설정 (못 읽어도 학생별 배정은 그대로 보인다)
+      var clsBooks={};
+      try{clsBooks=(await db.ref('smClsBooks').get()).val()||{};}catch(e){}
+      var arr=v=>!v?[]:typeof v==='string'?[v]:(Array.isArray(v)?v:Object.values(v)).filter(Boolean);   // 단일·배열·객체 모양 모두 처리
+      var chip=(on,title,change,note)=>`
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;
+                  background:${on?'rgba(157,145,238,.2)':'#fff'};
+                  border:1.5px solid ${on?'#8B7FD9':'rgba(120,100,200,.15)'};
+                  border-radius:8px;padding:5px 10px;font-size:12px">
+                  <input type="checkbox" ${on?'checked':''}
+                    onchange="${change}"
+                    style="accent-color:#8B7FD9;width:14px;height:14px">
+                  ${csEsc(title)}${note?`<span style="color:#6E6C78">${note}</span>`:''}
+                </label>`;
+      var groups={};
+      stuList.forEach(([sid,st])=>{var c=st.cls||'미지정';(groups[c]=groups[c]||[]).push([sid,st]);});
       document.getElementById('tbAssignList').innerHTML=
-        stuList.map(([sid,s])=>{
-          // 현재 배정된 교재들 (단일 or 배열)
-          var cur=assigns[sid]||[];
-          if(typeof cur==='string') cur=[cur];
-          else if(!Array.isArray(cur)) cur=Object.values(cur);   // 객체 모양도 처리
-          var curSet=new Set(cur);
-          return `<div style="background:#FBFAFF;border-radius:12px;padding:10px 12px;margin-bottom:8px">
+        Object.entries(groups).sort(([a],[b])=>a.localeCompare(b,'ko')).map(([cls,list])=>{
+          var cb=new Set(arr((clsBooks[clsKey(cls)]||{}).books));
+          var clsRow=tbArr.map(([tid,tb])=>{
+            var n=list.filter(([sid])=>arr(assigns[sid]).includes(tid)).length, on=cb.has(tid)||n===list.length;
+            return chip(on,tb.title,`tbClsToggle(${jsArg(cls)},${jsArg(tid)},this.checked)`,n&&n<list.length?` ${n}명만`:'');
+          }).join('');
+          var stuRows=list.map(([sid,s])=>{
+            var curSet=new Set(arr(assigns[sid]));
+            return `<div style="background:#FBFAFF;border-radius:12px;padding:10px 12px;margin-bottom:8px">
             <div style="font-size:13px;font-weight:600;margin-bottom:8px">${csEsc(s.name)}</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
-              ${tbArr.map(([tid,tb])=>`
-                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;
-                  background:${curSet.has(tid)?'rgba(157,145,238,.2)':'#fff'};
-                  border:1.5px solid ${curSet.has(tid)?'#8B7FD9':'rgba(120,100,200,.15)'};
-                  border-radius:8px;padding:5px 10px;font-size:12px">
-                  <input type="checkbox" ${curSet.has(tid)?'checked':''} 
-                    onchange="toggleTbAssign('${sid}','${tid}',this.checked)"
-                    style="accent-color:#8B7FD9;width:14px;height:14px">
-                  ${csEsc(tb.title)}
-                </label>`).join('')}
+              ${tbArr.map(([tid,tb])=>chip(curSet.has(tid),tb.title,`toggleTbAssign('${sid}','${tid}',this.checked)`,'')).join('')}
             </div>
+          </div>`;
+          }).join('');
+          return `<div style="border:1px solid rgba(139,127,217,.16);border-radius:14px;padding:12px;margin-bottom:12px">
+            <div style="font-size:13px;font-weight:700;color:#3D3860;margin-bottom:8px">${csEsc(cls)} <span style="font-weight:600;color:#6E6C78">· ${list.length}명</span></div>
+            <div style="font-size:12px;color:#6E6C78;margin-bottom:6px">반 전체 (나중에 들어오는 학생에게도 배정돼요)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${clsRow}</div>
+            <details ${_tbAsgOpen[cls]?'open':''} ontoggle="_tbAsgOpen[${jsArg(cls)}]=this.open">
+              <summary style="font-size:12px;font-weight:700;color:#5443D6;cursor:pointer;padding:4px 0">학생별로 따로 정하기</summary>
+              <div style="margin-top:8px">${stuRows}</div>
+            </details>
           </div>`;
         }).join('');
     });
   });
+}
+async function tbClsToggle(cls,tid,checked){
+  try{await clsBookSet(cls,tid,checked);}
+  catch(e){alert('저장하지 못했습니다: '+(e.message||e));}
+  renderTbAssignList();
 }
 
 async function toggleTbAssign(stuId,tbId,checked){
@@ -2059,6 +2088,16 @@ async function cleanOldPlanners(){
     }
   }catch(e){console.log('플래너 정리 오류:',e.message);}
 }
+// 반별 학생 목록 접기/펴기 (이 기기에만 기억한다)
+var _sbFold=(function(){try{return JSON.parse(localStorage.getItem('smSbFold')||'{}')||{};}catch(e){return {};}})();
+function sbFoldAny(){return Object.keys(_sbFold).length>0;}
+function sbFinding(){const i=document.querySelector('.smui-find input');return !!(i&&i.value.trim());}   // 학생 찾기 중에는 접지 않는다
+function sbFolded(cls){return !!_sbFold[cls];}
+function sbFold(cls){
+  if(_sbFold[cls])delete _sbFold[cls];else _sbFold[cls]=1;
+  try{localStorage.setItem('smSbFold',JSON.stringify(_sbFold));}catch(e){}
+  renderSidebar();
+}
 function renderSidebar(){
   document.getElementById('sCnt').textContent=`학생 ${Object.keys(students).length}명`;
   let totalU=0;
@@ -2092,16 +2131,17 @@ function renderSidebar(){
   });
   let html='';
   Object.entries(groups).sort(([a],[b])=>a.localeCompare(b,'ko')).forEach(([cls,list])=>{
+    const fold=sbFolded(cls)&&!sbFinding();
     html+=`<div class="sb-class-head">
-      <span class="sb-class-name" onclick="renameClass(${jsArg(cls)})" title="반 이름 수정">${csEsc(cls)}<span class="sb-class-days${classDays[cls]||classTimes[cls]?'':' none'}">${classDays[cls]||classTimes[cls]?[classDays[cls]?daysLabel(classDays[cls]):'',classTimes[cls]||''].filter(Boolean).join(' '):'요일 미설정'}</span></span>
+      <span class="sb-class-name" role="button" tabindex="0" aria-expanded="${!fold}" onclick="sbFold(${jsArg(cls)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sbFold(${jsArg(cls)});}" title="학생 목록 접기/펴기"><span class="sb-fold-ic" aria-hidden="true">${fold?'▸':'▾'}</span>${csEsc(cls)}<span class="sb-class-days${classDays[cls]||classTimes[cls]?'':' none'}">${classDays[cls]||classTimes[cls]?[classDays[cls]?daysLabel(classDays[cls]):'',classTimes[cls]||''].filter(Boolean).join(' '):'요일 미설정'}</span><span class="sb-class-cnt">${list.length}명</span></span>
       <div class="sb-class-tools">
         <button class="sb-class-hw" title="이 반 전체에 진도·숙제 한 번에 넣기" onclick="openBM(${jsArg(cls)})">일괄 입력</button>
         <button class="sb-class-hw" title="이 반에 학생 추가" onclick="openSMWithClass(${jsArg(cls)})">학생 추가</button>
         <button class="sb-class-hw" title="수업 요일·시간 (요일은 지난 숙제 자동 입력 기준)" onclick="openClassDays(${jsArg(cls)})">요일·시간</button>
-        <button class="sb-class-hw" title="반 이름 수정" onclick="renameClass(${jsArg(cls)})">이름</button>
+        <button class="sb-class-hw" title="과목·교재·다른 반으로 옮기기·반 이름" onclick="openClsMgr(${jsArg(cls)})">관리</button>
       </div>
     </div>`;
-    html+=list.map(([id,s])=>{
+    if(!fold)html+=list.map(([id,s])=>{
       const u=Object.values(consults[id]||{}).concat(Object.values(stuConsults[id]||{})).filter(c=>c&&!c.isRead).length;
       return`<div class="si ${id===uid_&&mode==='student'?'on':''}" onclick="selectStu('${id}')">
         <div><div class="si-name">${csEsc(s.name||'?')}</div><div class="si-sub">${csEsc(s.grade||'')} · ${csEsc(s.subj||'')}</div></div>
@@ -3527,6 +3567,7 @@ function openSM(edit=false){
     document.getElementById('smGrade').value='고3';
     document.getElementById('smSubj').value='수학';
   }
+  document.getElementById('smClassList').innerHTML=[...new Set(Object.values(students).map(x=>x&&x.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(c=>`<option value="${csEsc(c)}"></option>`).join('');
   document.getElementById('sm').classList.add('open');
   setTimeout(()=>document.getElementById('smName').focus(),100);
 }
@@ -3564,11 +3605,19 @@ async function saveStudent(){
   if(dup('parentPwHash')){alert('다른 학생의 학부모가 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
   if(dup('studentPwHash')){alert('다른 학생이 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
   if(eid){
+    const oldCls=(students[eid]&&students[eid].cls)||'미지정', newCls=data.cls||'미지정';
     await db.ref(`smStudents/${eid}`).update(data);
+    // 반이 바뀌었으면 교재도 새 반의 교재로 바꾼다
+    if(newCls!==oldCls&&window.clsBooksGive){try{await clsBooksGive([eid],newCls,oldCls);}catch(e){}}
     if(data.parentPwHash)for(const k of sibs)await db.ref(`smStudents/${k}`).update({parentPwHash:data.parentPwHash,parentPwTemp:null,parentPw:null});
     toast('수정되었습니다');
   }
-  else{data.token=tuid();data.at=Date.now();await db.ref('smStudents').push(data);toast('학생이 추가되었습니다');}
+  else{
+    data.token=tuid();data.at=Date.now();
+    const nr=db.ref('smStudents').push();await nr.set(data);
+    if(window.clsBooksGive){try{await clsBooksGive([nr.key],data.cls||'미지정');}catch(e){}}   // 그 반의 교재를 자동으로 배정
+    toast('학생이 추가되었습니다');
+  }
   closeSM();
 }
 // smStudents에 없는(삭제된) 학생의 교재 질문 체크를 일괄 정리. 영상이 등록된 문제는 기록으로 남김
@@ -4075,6 +4124,8 @@ async function renameClass(oldName){
   const targets = Object.entries(students).filter(([,s])=>(s.cls||'미지정')===oldName);
   if(!targets.length){toast('해당 반에 학생이 없습니다');return;}
   await Promise.all(targets.map(([id])=>db.ref('smStudents/'+id+'/cls').set(trimmed)));
+  if(window.clsBooksRename) await clsBooksRename(oldName,trimmed);   // 반 교재 설정도 새 이름으로
+  if(_sbFold[oldName]){delete _sbFold[oldName];_sbFold[trimmed]=1;try{localStorage.setItem('smSbFold',JSON.stringify(_sbFold));}catch(e){}}
   // 수업 요일 설정도 새 이름으로 옮긴다 (새 이름에 이미 설정이 있으면 그대로 둔다)
   if((classDays[oldName]||classTimes[oldName]) && !classDays[trimmed] && !classTimes[trimmed]){
     try{
@@ -4565,6 +4616,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-aic.js"></script>
 <script src="admin-roster.js"></script>
 <script src="admin-notes.js"></script>
+<script src="admin-class.js"></script>
 <script src="admin-sol.js"></script>
 <script src="sm-push.js"></script>
 <script src="admin-scan.js"></script>

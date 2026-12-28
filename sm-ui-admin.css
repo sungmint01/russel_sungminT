@@ -57,7 +57,11 @@ html .sb-consult.on .rdot,html .si.on .rdot{background:#fff !important;color:var
 .sb-class-name{display:block;cursor:pointer;font-size:13.5px;font-weight:800;color:var(--a-ink);line-height:1.35}
 .sb-class-days{color:#127556 !important;font-size:12px !important;font-weight:600 !important;margin:0 0 0 7px !important}
 .sb-class-days.none{color:var(--a-faint) !important}
-.sb-class-tools{display:flex;gap:4px;margin:6px 0 2px -2px}
+.sb-class-cnt{color:var(--a-muted) !important;font-size:12px !important;font-weight:600 !important;margin:0 0 0 7px !important}
+.sb-fold-ic{color:var(--a-faint) !important;width:13px !important;margin:0 2px 0 -15px !important}
+.sb-class-name:focus-visible{outline:2px solid rgba(84,67,214,.45) !important;outline-offset:2px}
+.sb-class-tools{display:flex;gap:3px;margin:6px 0 2px -2px}
+.sb-class-tools .sb-class-hw{padding:0 5px !important}
 .sb-class-hw{flex:none;background:#fff !important;color:var(--a-muted) !important;font-size:12px !important;font-weight:600 !important;border-radius:8px !important;padding:0 7px !important;height:28px;
   box-shadow:0 0 0 1px rgba(20,16,48,.09) inset}
 .sb-class-hw:first-child{color:var(--a-accent) !important;box-shadow:0 0 0 1px rgba(84,67,214,.28) inset}

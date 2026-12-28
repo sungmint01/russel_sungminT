@@ -13,11 +13,16 @@
   }
   function norm(s) { return (s || '').replace(/\s+/g, '').toLowerCase(); }
 
-  var box, inp, list, nores;
+  var box, inp, list, nores, hadQ = false;
 
   function apply() {
     if (!list || !inp) return;
     var q = norm(inp.value);
+    // 접어 둔 반의 학생도 찾을 수 있게: 찾는 동안에는 모두 펴서 그리고, 지우면 다시 접는다 (admin.html의 renderSidebar)
+    if (!!q !== hadQ) {
+      hadQ = !!q;
+      if (typeof sbFoldAny === 'function' && sbFoldAny() && typeof renderSidebar === 'function') renderSidebar();
+    }
     var isCho = q && /^[ㄱ-ㅎ]+$/.test(q);
     var heads = list.querySelectorAll('.sb-class-head');
     var shown = 0, first = null;

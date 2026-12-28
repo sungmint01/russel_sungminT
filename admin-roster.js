@@ -313,6 +313,8 @@
       });
       await db.ref('smStudents').update(up);
       list.forEach(function (r) { r.saved = true; r.here = true; });
+      // 이 반에 정해 둔 교재가 있으면 새 학생에게도 배정한다
+      if (window.clsBooksGive) { try { await clsBooksGive(Object.keys(up), cls); } catch (e0) {} }
       _done += list.length;
       var dayMsg = '';
       if (setDays) {
