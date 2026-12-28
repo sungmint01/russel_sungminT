@@ -304,3 +304,73 @@ html .sb-consult.on,html .si.on{box-shadow:none !important}
 #loginPage .inp{height:54px;background:#fff !important;border:1px solid #D2D2D7 !important;border-radius:12px !important;font-size:17px !important}
 #loginPage .inp:focus{border-color:var(--a-accent-2) !important;box-shadow:0 0 0 4px rgba(94,92,230,.16) !important}
 #loginPage .btn-pri{height:50px;border-radius:980px !important;box-shadow:none !important;font-size:17px !important;font-weight:600 !important}
+
+/* ── 왼쪽 메뉴 (2026-12-28): 그림 + 이름, 반은 접어서 시작, 가끔 쓰는 도구는 맨 아래로 ──
+   학생·학부모 화면의 PC용 왼쪽 메뉴(sm-ui.css 끝)와 너비·줄 높이·고른 표시가 같다. 한쪽을 고치면 같이 고친다 */
+html .sidebar{width:248px}
+.sb-head{padding:20px 20px 12px !important;display:grid;grid-template-columns:1fr auto;align-items:center}
+.sb-head p{padding:0 !important;margin:0 !important}
+.sb-section{padding:12px 20px 3px !important}
+html .sb-consult,html .si{min-height:34px}
+.si{scroll-margin:56px 0 64px}
+.sb-consult-label{gap:10px !important;white-space:nowrap}
+.sb-consult-label::before{content:'';flex:none;width:19px;height:19px;background:var(--a-faint);-webkit-mask:var(--i) center/19px no-repeat;mask:var(--i) center/19px no-repeat}
+.sb-consult.on .sb-consult-label::before{background:#fff}
+#sbToday{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Cpath d='M8.6 12.2l2.4 2.4 4.4-5'/%3E%3C/svg%3E")}
+#sbClaude{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6L4.5 11l5 5M4.5 11H14a5.5 5.5 0 0 1 5.5 5.500V18'/%3E%3C/svg%3E")}
+#sbAic{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.5 18.500z'/%3E%3Cpath d='M14 7l3 3'/%3E%3C/svg%3E")}
+#sbPlanner{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='5.5' width='15' height='14' rx='2.5'/%3E%3Cpath d='M4.5 10h15M8.5 3.500v4M15.5 3.500v4'/%3E%3C/svg%3E")}
+#sbConsult{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H11l-4.5 4v-4a2 2 0 0 1-2-2z'/%3E%3Cpath d='M8.5 8.5h7M8.5 11.5h4.5'/%3E%3C/svg%3E")}
+#sbPwClean{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.500l8.5 15h-17z'/%3E%3Cpath d='M12 10.500v4M12 17v.2'/%3E%3C/svg%3E")}
+#sbIdleCls{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.500l8.5 15h-17z'/%3E%3Cpath d='M12 10.500v4M12 17v.2'/%3E%3C/svg%3E")}
+#sbOd4p{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='5' width='15' height='14' rx='2.5'/%3E%3Cpath d='M4.5 10h15M4.5 14.500h15M10 10v9'/%3E%3C/svg%3E")}
+#sbScan{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 8.500v-2a2 2 0 0 1 2-2h2M15.5 4.500h2a2 2 0 0 1 2 2v2M19.5 15.500v2a2 2 0 0 1-2 2h-2M8.5 19.500h-2a2 2 0 0 1-2-2v-2M4.5 12h15'/%3E%3C/svg%3E")}
+#sbHwMgr{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='16.5' rx='2.5'/%3E%3Cpath d='M8.5 10l2 2 4.5-4.500M8.5 16h7'/%3E%3C/svg%3E")}
+#sbXls{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='5' width='15' height='14' rx='2.5'/%3E%3Cpath d='M4.5 10h15M4.5 14.500h15M10 10v9'/%3E%3C/svg%3E")}
+#sbNotice{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10v4h3l8 4.500v-13l-8 4.500zM18.5 9.500a4 4 0 0 1 0 5'/%3E%3C/svg%3E")}
+#sbClinic{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Cpath d='M12 7.500V12l3 2'/%3E%3C/svg%3E")}
+#sbAns{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3.5' width='14' height='17' rx='2.5'/%3E%3Cpath d='M8.5 8h7M8.5 12h7M8.5 16h4'/%3E%3C/svg%3E")}
+#sbTextbook{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.500c-1.8-1.3-4.3-2-7-2v13c2.7 0 5.2.7 7 2 1.8-1.3 4.3-2 7-2v-13c-2.7 0-5.2.7-7 2zM12 6.500v13'/%3E%3C/svg%3E")}
+/* 이름만으로 헷갈리는 두 초안 메뉴에는 무엇의 초안인지 옅게 덧붙인다 */
+#sbClaude .sb-consult-label::after,#sbAic .sb-consult-label::after{font-size:12px;font-weight:500;color:var(--a-faint);margin-left:-4px}
+#sbClaude .sb-consult-label::after{content:'질문·상담'}
+#sbAic .sb-consult-label::after{content:'코멘트'}
+#sbClaude.on .sb-consult-label::after,#sbAic.on .sb-consult-label::after{color:rgba(255,255,255,.8)}
+.sidebar .rdot{background:rgba(210,58,120,.13) !important;color:#A8285E !important;font-weight:700 !important}
+/* '오늘 할 일'은 묶음 이름 위, 맨 앞에 */
+.sb-head{order:-3}#sbToday{order:-2}.sidebar>#sbSecNow{order:-1}
+/* 학생: 묶음 이름 오른쪽에 추가 단추 */
+.sidebar .sb-actions{display:flex;gap:2px;justify-content:flex-end;padding:0 12px 4px !important;margin-top:-26px}
+html .sidebar .btn-add{width:auto;height:28px;margin:0 !important;padding:0 8px !important;background:none !important;box-shadow:none;border-radius:8px !important;font-size:12.5px !important;font-weight:600 !important}
+html .sidebar .btn-add:hover{background:rgba(20,16,48,.05) !important}
+/* 반: 한 줄에 이름·요일, 오른쪽에 인원. 누르면 펴진다 */
+.sb-class-head{padding:0 10px !important;margin-top:2px}
+.sb-class-name{display:grid !important;grid-template-columns:19px 1fr auto auto;column-gap:10px;align-items:center;min-height:46px;padding:5px 12px;border-radius:10px;font-size:14px;font-weight:600 !important;transition:background .15s}
+.sb-class-name:hover{background:rgba(20,16,48,.05)}
+.sb-fold-ic{grid-row:1/3;width:19px !important;height:19px;margin:0 !important;background:var(--a-faint);transition:transform .18s;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6.500l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center/15px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6.500l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center/15px no-repeat}
+.sb-class-head.open .sb-fold-ic{transform:rotate(90deg)}
+.sb-class-t{grid-column:2;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-class-days{grid-column:2;grid-row:2;margin:0 !important;line-height:1.3}
+.sb-class-name .rdot{grid-column:3;grid-row:1/3}
+.sb-class-cnt{grid-column:4;grid-row:1/3;margin:0 !important}
+.sb-class-tools{margin:2px 0 6px 2px}
+html .si{padding-left:41px !important}
+/* 맨 아래: 늘 보이는 자리 */
+.sb-foot{position:sticky;bottom:0;z-index:6;flex-direction:row !important;align-items:flex-end;background:var(--a-side);padding:6px 10px calc(8px + env(safe-area-inset-bottom)) !important}
+.sb-tools{flex:1;min-width:0}
+.sb-tools summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px;min-height:34px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;color:var(--a-muted)}
+.sb-tools summary::-webkit-details-marker{display:none}
+.sb-tools summary::after{content:'';width:15px;height:15px;background:var(--a-faint);transform:rotate(-90deg);transition:transform .18s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6.500l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center/15px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 6.500l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E") center/15px no-repeat}
+.sb-tools[open] summary::after{transform:rotate(90deg)}
+.sb-tools summary:hover{background:rgba(20,16,48,.05)}
+html .sb-foot .btn-sv{display:block;width:100%;padding:7px 12px !important}
+.sb-foot .btn-out{flex:none;width:auto;min-height:34px;margin:0 !important;padding:0 12px !important;border:none !important;font-size:13px !important;font-weight:500}
+@media(max-width:600px){
+  html .sidebar{width:min(300px,86vw)}
+  /* 줄 셋 단추가 제목을 가리지 않게. 같은 단추로 닫는다 */
+  .sb-head{padding:20px 20px 12px 68px !important}
+  .sb-head h1:before{display:none !important}
+  html .sb-consult,html .si,.sb-tools summary,html .sb-foot .btn-sv,.sb-foot .btn-out{min-height:44px}
+  html .sidebar .btn-add{height:36px}.sidebar .sb-actions{margin-top:-32px}
+}

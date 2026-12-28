@@ -1,5 +1,6 @@
 /* sm-ui-admin.js · 관리자 화면 사용 편의 (2026-12 UI 개선)
    데이터·저장은 건드리지 않는다.
+   - 왼쪽 메뉴: 키보드(Tab·Enter)로도 고를 수 있게
    - 사이드바 학생 찾기: 이름·반·초성(ㄱㅎㄴ)으로 거르기, '/' 키로 바로 찾기, Enter로 첫 학생 열기, Esc로 지우기 */
 (function () {
   var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -71,6 +72,16 @@
       e.preventDefault(); inp.focus(); inp.select();
     });
   }
+
+  // 메뉴 항목은 div라서 키보드로 못 갔다. 다른 파일이 나중에 붙이는 항목까지 모두 붙은 뒤에 한 번 손본다
+  function keys() {
+    [].forEach.call(document.querySelectorAll('.sidebar .sb-consult'), function (e) { e.setAttribute('role', 'button'); e.tabIndex = 0; });
+    var s = document.querySelector('.sidebar');
+    if (s) s.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.sb-consult,.si')) { e.preventDefault(); e.target.click(); }
+    });
+  }
+  window.addEventListener('load', keys);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();

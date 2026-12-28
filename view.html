@@ -228,6 +228,21 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
 .lightbox-v.open{display:flex}
 .lightbox-v img{max-width:100%;max-height:90vh;border-radius:10px;object-fit:contain}
 .lbv-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.16);border:none;color:#fff;font-size:20px;width:44px;height:44px;border-radius:50%;cursor:pointer}
+/* ── 메뉴 (student.html 의 .tabbar 와 같은 모양): 폰은 아래, 큰 화면은 왼쪽. 누르면 그 자리로 간다 ── */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:800;display:flex;
+  background:#FFFFFF;border-top:1px solid #E9E5F6;
+  padding:6px 0 calc(8px + env(safe-area-inset-bottom))}
+.tabbar a{flex:1;text-decoration:none;text-align:center;position:relative;min-height:48px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.tabbar a:active{transform:scale(.94)}
+.tb-ico{display:flex;line-height:1;color:#6B6690;transition:color .25s}
+.tb-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tb-lb{font-size:12px;font-weight:500;color:#6B6690;letter-spacing:-.2px;transition:color .25s}
+.tabbar a.on .tb-ico{color:#5B4FA8}
+.tabbar a.on .tb-lb{color:#5B4FA8;font-weight:700}
+#wrap{padding-bottom:120px}
+#dayCard,#calCard,#csec{scroll-margin-top:72px}
 /* 큰 화면: 오늘 카드 왼쪽, 달력 오른쪽 */
 @media(min-width:1024px){
   #wrap{max-width:1100px;padding:0 32px 48px}
@@ -282,7 +297,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
         <div id="dcBody"></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="calCard">
       <h2 class="card-head">학습 달력</h2>
       <div class="cal-wrap">
         <div class="cal-nav">
@@ -297,7 +312,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
         <div class="cal-legend"><span><b class="lg-g">A~F</b>숙제</span><span><i class="pl-dot pl-p"></i>계획</span><span><i class="pl-dot pl-d"></i>완료</span><span><i class="late-dot"></i>지각</span><span><i class="memo-dot"></i>전달 메모</span><span><i class="lg-abs"></i>결석</span></div>
       </div>
     </div>
-    <div class="csec">
+    <div class="csec" id="csec">
       <h2>상담 요청</h2>
       <p>선생님께 궁금한 점이나 전달하실 내용을 남겨주세요.<br>확인 후 연락드리겠습니다.</p>
       <input class="inp" id="cName" type="text" placeholder="보내는 분 (예: 홍길동 어머니)" style="margin-bottom:10px">
@@ -442,6 +457,7 @@ function loadStudentData(stuId, stu){
   document.getElementById('hSubj').textContent=stu.subj||'';
   document.getElementById('load').style.display='none';
   document.getElementById('wrap').style.display='block';
+  document.getElementById('viewNav').style.display='flex';
   renderKids();
   db.ref('smSessions/'+sid_).on('value',function(s){
     try{
@@ -815,5 +831,29 @@ function renderSent(){
 
 </script>
 
+  <nav class="tabbar" id="viewNav" style="display:none" aria-label="메뉴">
+    <a href="#dayCard" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tb-lb">하루 기록</span></a>
+    <a href="#calCard"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5.5" width="15" height="14" rx="2.5"/><path d="M4.5 10h15M8.5 3.500v4M15.5 3.500v4"/></svg></span><span class="tb-lb">학습 달력</span></a>
+    <a href="#csec"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H11l-4.5 4v-4a2 2 0 0 1-2-2z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg></span><span class="tb-lb">상담 요청</span></a>
+  </nav>
+<script>
+/* 메뉴: 누르면 그 칸으로 부드럽게 가고, 화면을 내리면 지금 보는 칸이 표시된다 */
+(function(){
+  var as=[].slice.call(document.querySelectorAll('#viewNav a')),hold=0;
+  function on(a){as.forEach(function(x){x.classList.toggle('on',x===a);if(x===a)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});}
+  as.forEach(function(a,i){a.addEventListener('click',function(e){
+    e.preventDefault(); hold=Date.now()+900; on(a);
+    var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,b=calm?'auto':'smooth';
+    if(i===0) window.scrollTo({top:0,behavior:b}); else document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:b,block:'start'});
+  });});
+  window.addEventListener('scroll',function(){
+    if(Date.now()<hold) return;
+    var line=innerHeight*.4,cur=as[0];
+    if(scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-4) cur=as[2];
+    else if(scrollY>0) as.forEach(function(a){if(document.querySelector(a.getAttribute('href')).getBoundingClientRect().top<=line) cur=a;});
+    on(cur);
+  },{passive:true});
+})();
+</script>
 </body>
 </html>

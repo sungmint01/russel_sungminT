@@ -384,10 +384,10 @@ textarea.inp{resize:vertical;min-height:68px}
   <button class="sb-toggle" id="sbToggle" onclick="toggleSidebar()">☰</button>
 <div class="sb-overlay" id="sbOverlay" onclick="closeSidebar()"></div>
 <div class="layout">
-    <aside class="sidebar">
+    <aside class="sidebar" aria-label="메뉴">
       <div class="sb-head"><h1>학생관리</h1><p id="sCnt">학생 0명</p></div>
-      <div class="sb-actions"><button class="btn-add" onclick="openSM()">＋ 학생 추가</button></div>
-      <div class="sb-section">현황</div>
+      <!-- 오늘 할 일(admin-today.js)과 초안 메뉴는 플래너 현황 앞에 붙는다. 그림은 sm-ui-admin.css가 id로 그린다 -->
+      <div class="sb-section" id="sbSecNow">확인하기</div>
       <div class="sb-consult" id="sbPlanner" onclick="showPlannerStatus()">
         <span class="sb-consult-label">플래너 현황</span>
       </div>
@@ -421,15 +421,17 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="sb-consult" id="sbTextbook" onclick="showTextbookMgr()">
         <span class="sb-consult-label">교재 관리</span>
       </div>
-      <div class="sb-section">학생</div>
+      <div class="sb-section" id="sbSecStu">학생</div>
+      <div class="sb-actions"><button class="btn-add" onclick="openSM()">＋ 학생 추가</button></div>
       <div id="sList"></div>
       <div class="sb-foot">
-        <div class="sb-section">가끔 쓰는 도구</div>
+        <details class="sb-tools"><summary>가끔 쓰는 도구</summary>
         <button class="btn-sv" onclick="openDateMover()" title="날짜 일괄 이동">날짜 이동</button>
         <button class="btn-sv" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button>
         <button class="btn-sv" onclick="unlockLogin()" title="비밀번호를 여러 번 틀려 10분 동안 막힌 학생·학부모·조교 로그인을 바로 풉니다">로그인 제한 풀기</button>
         <button class="btn-sv" onclick="smPushOpen('admin')" title="학생·학부모가 질문이나 상담을 올리면 이 기기로 바로 알림을 받습니다">폰 알림</button>
         <button class="btn-sv" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button>
+        </details>
         <button class="btn-out" onclick="logout()">로그아웃</button>
       </div>
     </aside>
@@ -2102,11 +2104,12 @@ async function cleanOldPlanners(){
 }
 // 반별 학생 목록 접기/펴기 (이 기기에만 기억한다)
 var _sbFold=(function(){try{return JSON.parse(localStorage.getItem('smSbFold')||'{}')||{};}catch(e){return {};}})();
-function sbFoldAny(){return Object.keys(_sbFold).length>0;}
+function sbFoldAny(){return true;}   // 처음에는 모두 접혀 있다
 function sbFinding(){const i=document.querySelector('.smui-find input');return !!(i&&i.value.trim());}   // 학생 찾기 중에는 접지 않는다
-function sbFolded(cls){return !!_sbFold[cls];}
+function sbFolded(cls){return _sbFold[cls]!==0;}   // 0 = 펴 둔 반. 적힌 것이 없으면 접힌 상태로 시작한다
+var _sbUid=null;   // 학생을 새로 고르면 그 학생의 반을 펴 준다 (그 뒤에 접으면 접힌 채로 둔다)
 function sbFold(cls){
-  if(_sbFold[cls])delete _sbFold[cls];else _sbFold[cls]=1;
+  _sbFold[cls]=sbFolded(cls)?0:1;
   try{localStorage.setItem('smSbFold',JSON.stringify(_sbFold));}catch(e){}
   renderSidebar();
 }
@@ -2141,27 +2144,32 @@ function renderSidebar(){
     if(!groups[cls])groups[cls]=[];
     groups[cls].push([id,s]);
   });
+  const sbNew=!!uid_&&uid_!==_sbUid;
+  if(uid_!==_sbUid){_sbUid=uid_;if(uid_&&students[uid_])_sbFold[students[uid_].cls||'미지정']=0;}
+  const unread=id=>Object.values(consults[id]||{}).concat(Object.values(stuConsults[id]||{})).filter(c=>c&&!c.isRead).length;
   let html='';
   Object.entries(groups).sort(([a],[b])=>a.localeCompare(b,'ko')).forEach(([cls,list])=>{
     const fold=sbFolded(cls)&&!sbFinding();
-    html+=`<div class="sb-class-head">
-      <span class="sb-class-name" role="button" tabindex="0" aria-expanded="${!fold}" onclick="sbFold(${jsArg(cls)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sbFold(${jsArg(cls)});}" title="학생 목록 접기/펴기"><span class="sb-fold-ic" aria-hidden="true">${fold?'▸':'▾'}</span>${csEsc(cls)}<span class="sb-class-days${classDays[cls]||classTimes[cls]?'':' none'}">${classDays[cls]||classTimes[cls]?[classDays[cls]?daysLabel(classDays[cls]):'',classTimes[cls]||''].filter(Boolean).join(' '):'요일 미설정'}</span><span class="sb-class-cnt">${list.length}명</span></span>
-      <div class="sb-class-tools">
+    const cu=fold?list.reduce((n,[id])=>n+unread(id),0):0;   // 접힌 반에도 안 읽은 상담 수가 보이게
+    html+=`<div class="sb-class-head${fold?'':' open'}">
+      <span class="sb-class-name" role="button" tabindex="0" aria-expanded="${!fold}" onclick="sbFold(${jsArg(cls)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sbFold(${jsArg(cls)});}" title="학생 목록 접기/펴기"><span class="sb-fold-ic" aria-hidden="true"></span><span class="sb-class-t">${csEsc(cls)}</span><span class="sb-class-days${classDays[cls]||classTimes[cls]?'':' none'}">${classDays[cls]||classTimes[cls]?[classDays[cls]?daysLabel(classDays[cls]):'',classTimes[cls]||''].filter(Boolean).join(' '):'요일 미설정'}</span>${cu?`<span class="rdot" title="안 읽은 상담">${cu}</span>`:''}<span class="sb-class-cnt">${list.length}명</span></span>
+      ${fold?'':`<div class="sb-class-tools">
         <button class="sb-class-hw" title="이 반 전체에 진도·숙제 한 번에 넣기" onclick="openBM(${jsArg(cls)})">일괄 입력</button>
         <button class="sb-class-hw" title="이 반에 학생 추가" onclick="openSMWithClass(${jsArg(cls)})">학생 추가</button>
         <button class="sb-class-hw" title="수업 요일·시간 (요일은 지난 숙제 자동 입력 기준)" onclick="openClassDays(${jsArg(cls)})">요일·시간</button>
         <button class="sb-class-hw" title="과목·교재·다른 반으로 옮기기·반 이름" onclick="openClsMgr(${jsArg(cls)})">관리</button>
-      </div>
+      </div>`}
     </div>`;
     if(!fold)html+=list.map(([id,s])=>{
-      const u=Object.values(consults[id]||{}).concat(Object.values(stuConsults[id]||{})).filter(c=>c&&!c.isRead).length;
-      return`<div class="si ${id===uid_&&mode==='student'?'on':''}" onclick="selectStu('${id}')">
+      const u=unread(id);
+      return`<div role="button" tabindex="0" class="si ${id===uid_&&mode==='student'?'on':''}" onclick="selectStu('${id}')">
         <div><div class="si-name">${csEsc(s.name||'?')}</div><div class="si-sub">${csEsc(s.grade||'')} · ${csEsc(s.subj||'')}</div></div>
         ${u?`<div class="rdot">${u}</div>`:''}
       </div>`;
     }).join('');
   });
   el.innerHTML=html;
+  if(sbNew){const on=el.querySelector('.si.on');if(on)on.scrollIntoView({block:'nearest'});}   // 다른 화면에서 고른 학생도 목록에 보이게
 }
 var _psDate = null;
 
@@ -4213,7 +4221,7 @@ async function renameClass(oldName){
   if(!targets.length){toast('해당 반에 학생이 없습니다');return;}
   await Promise.all(targets.map(([id])=>db.ref('smStudents/'+id+'/cls').set(trimmed)));
   if(window.clsBooksRename) await clsBooksRename(oldName,trimmed);   // 반 교재 설정도 새 이름으로
-  if(_sbFold[oldName]){delete _sbFold[oldName];_sbFold[trimmed]=1;try{localStorage.setItem('smSbFold',JSON.stringify(_sbFold));}catch(e){}}
+  if(oldName in _sbFold){_sbFold[trimmed]=_sbFold[oldName];delete _sbFold[oldName];try{localStorage.setItem('smSbFold',JSON.stringify(_sbFold));}catch(e){}}
   // 수업 요일 설정도 새 이름으로 옮긴다 (새 이름에 이미 설정이 있으면 그대로 둔다)
   if((classDays[oldName]||classTimes[oldName]) && !classDays[trimmed] && !classTimes[trimmed]){
     try{
