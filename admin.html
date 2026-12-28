@@ -317,6 +317,11 @@ textarea.inp{resize:vertical;min-height:68px}
 .bm-class-chip.sel{border-color:transparent;background:#5443D6;color:#fff}
 .bm-stu-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .bm-stu-tag{background:#F2EFFC;border-radius:99px;padding:3px 10px;font-size:12px;color:#5C5680}
+.bm-stu-tag.miss{background:#FDEDF4;color:#A62C60}
+.bm-stu-tag.miss small{font-size:11px;font-weight:700;margin-left:4px}
+.hw-miss-note{font-size:12.5px;color:#A62C60;background:#FDEDF4;border-radius:10px;padding:8px 12px;margin-top:8px;line-height:1.5}
+.hw-miss-note b{font-weight:700}
+.bm-miss-sum{font-size:12px;color:#A62C60;margin-top:6px}
 .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#3D3860;color:#fff;padding:11px 20px;border-radius:99px;font-size:13px;font-weight:600;z-index:500;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;box-shadow:0 10px 26px -8px rgba(45,38,80,.5)}
 .toast.show{opacity:1}
 
@@ -807,9 +812,10 @@ textarea.inp{resize:vertical;min-height:68px}
         <label class="fl">반 선택</label>
         <div id="bmClassChips" style="display:flex;flex-wrap:wrap;margin-bottom:4px"></div>
         <div class="bm-stu-list" id="bmStuList"></div>
+        <div class="bm-miss-sum" id="bmMissSum" style="display:none"></div>
       </div>
       <div class="fr">
-        <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="bmDate" type="date"></div>
+        <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="bmDate" type="date" onchange="if(bmSelectedClass)updateBMStudentList(bmSelectedClass,true)"></div>
         <div class="fg"><label class="fl">회차</label><input class="inp" id="bmNum" type="number" min="1" placeholder="자동"></div>
       </div>
       <div class="fg"><label class="fl">진도</label><input class="inp" id="bmProg" type="text" placeholder="예: 수I 삼각함수 3단원"></div>
@@ -826,7 +832,7 @@ textarea.inp{resize:vertical;min-height:68px}
     <div class="mbd">
       <input type="hidden" id="rmId">
       <div class="fr">
-        <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="rmDate" type="date"></div>
+        <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="rmDate" type="date" onchange="rmMissShow()"></div>
         <div class="fg"><label class="fl">회차</label><input class="inp" id="rmNum" type="number" min="1" placeholder="1"></div>
       </div>
       <div class="fg"><label class="fl">진도</label><input class="inp" id="rmProg" type="text" placeholder="예: 수I 삼각함수 3단원 p.125~140"></div>
@@ -841,6 +847,7 @@ textarea.inp{resize:vertical;min-height:68px}
           <button type="button" class="star-btn" id="ev0" onclick="setEval(0)">✕<br><span style="font-size:12px;font-weight:700">F(안함)</span></button>
         </div>
         <input type="hidden" id="rmEval" value="3">
+        <div class="hw-miss-note" id="rmMiss" style="display:none"></div>
       </div>
       <div class="fg" style="display:flex;align-items:center;gap:10px">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;color:#3D3860">
@@ -1947,6 +1954,8 @@ function showApp(){
     Object.values(s.val()||{}).forEach(v=>{ if(!v||!v.cls) return; if(v.days) classDays[v.cls]=String(v.days); if(clsTimeOk(v.st)&&clsTimeOk(v.en)) classTimes[v.cls]=v.st+'~'+v.en; });
     renderSidebar();
   });
+  // 조교의 숙제 검사 (학생별로 안 한 숙제). 최근 60일치만
+  db.ref('smHwMiss').orderByKey().limitToLast(60).on('value',s=>{hwMiss=s.val()||{};hwMissRefresh();},()=>{});
   db.ref('smConsultations').on('value',s=>{consults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView();renderStuConsults()});
   // 학생이 보낸 상담 요청 (학부모 요청과 따로 보관)
   db.ref('smStuConsults').on('value',s=>{stuConsults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView();renderStuConsults()});
@@ -3781,6 +3790,22 @@ function getPrevSessionDateDefault(dateStr){
   return `${py}-${pm}-${pd}`;
 }
 
+/* 조교의 숙제 검사 표시: smHwMiss/{날짜}/{학생} = {b 교재, p 숙제프린트, n 누테} (조교 화면에서 적고, 여기서는 보기만) */
+let hwMiss={};
+function hwMissOf(sid,date){
+  const x=((hwMiss||{})[date]||{})[sid];
+  return x?[x.b&&'교재',x.p&&'숙제프린트',x.n&&'누테'].filter(Boolean):[];
+}
+function rmMissShow(){
+  const el=document.getElementById('rmMiss'); if(!el) return;
+  const m=uid_?hwMissOf(uid_,document.getElementById('rmDate').value):[];
+  el.style.display=m.length?'':'none';
+  el.innerHTML=m.length?'조교 숙제 검사 · 안 한 숙제: <b>'+m.map(csEsc).join(', ')+'</b>':'';
+}
+function hwMissRefresh(){
+  if(document.getElementById('rm').classList.contains('open')) rmMissShow();
+  if(document.getElementById('bm').classList.contains('open')&&bmSelectedClass) updateBMStudentList(bmSelectedClass,true);
+}
 function openRM(sid=null,dateStr=null){
   document.getElementById('rmId').value=sid||'';
   document.getElementById('rmDelBtn').style.display=sid?'':'none';
@@ -3825,6 +3850,7 @@ function openRM(sid=null,dateStr=null){
   }
   rtFill(sid?(((sessions[uid_]||{})[sid]||{}).tests||null):null);
   document.getElementById('rm').classList.add('open');
+  rmMissShow();
   // Load planners for this date
   const rmDate = document.getElementById('rmDate').value;
   loadRmPlanners(rmDate);
@@ -4179,10 +4205,18 @@ function selectBMClass(cls){
   });
   updateBMStudentList(cls);
 }
-function updateBMStudentList(cls){
-  const stus=Object.values(students).filter(s=>(s.cls||'미지정')===cls);
-  document.getElementById('bmStuList').innerHTML=stus.map(s=>`<span class="bm-stu-tag">${csEsc(s.name||'?')}</span>`).join('');
-  bmTestRender(cls);
+function updateBMStudentList(cls,namesOnly){
+  const date=document.getElementById('bmDate').value;
+  const stus=Object.entries(students).filter(([,s])=>(s.cls||'미지정')===cls);
+  let n=0;
+  document.getElementById('bmStuList').innerHTML=stus.map(([id,s])=>{
+    const m=hwMissOf(id,date); if(m.length) n++;
+    return `<span class="bm-stu-tag${m.length?' miss':''}">${csEsc(s.name||'?')}${m.length?`<small>${m.map(x=>csEsc(x==='숙제프린트'?'프린트':x)).join('·')}</small>`:''}</span>`;
+  }).join('');
+  const sum=document.getElementById('bmMissSum');
+  sum.style.display=n?'':'none';
+  sum.textContent=n?'조교 숙제 검사('+date.slice(5).replace('-','/')+') · 안 한 숙제가 있는 학생 '+n+'명':'';
+  if(!namesOnly) bmTestRender(cls);
 }
 function closeBM(){document.getElementById('bm').classList.remove('open');}
 async function saveBulkHW(){

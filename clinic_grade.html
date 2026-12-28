@@ -242,6 +242,26 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .ansb{flex:none;height:46px;padding:0 16px;border-radius:14px;background:var(--panel-2);color:var(--accent-ink);font-size:14.5px;font-weight:800}
 .chk{font-size:12.5px;font-weight:700;color:var(--rose);margin:-4px 2px 10px;line-height:1.9}
 .chk button{height:26px;padding:0 9px;border-radius:8px;background:var(--rose-tint);color:var(--rose);font-size:12.5px;font-weight:800;margin:0 4px 0 0}
+/* 숙제 검사 */
+.hwb{width:100%;height:40px;border-radius:12px;background:var(--panel);font-size:14px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px}
+.hwb b{color:var(--rose);font-weight:800}
+.hw-top{display:flex;gap:8px;margin-bottom:6px}
+.hw-top input{height:42px;border:1.5px solid var(--border);border-radius:12px;padding:0 12px;font-size:14.5px;background:var(--surface);outline:none;min-width:0;font-family:inherit;color:inherit}
+.hw-top input:focus{border-color:var(--accent)}
+.hw-top input[type=date]{flex:none;width:148px}
+.hw-top input[type=search]{flex:1}
+.hw-hint{font-size:12.5px;color:var(--faint);margin:0 2px 10px;line-height:1.5}
+.hw-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--rule)}
+.hw-row:first-child{border-top:none}
+.hw-row em{font-style:normal;flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw-row.miss em{color:var(--rose)}
+.hw-c{flex:none;width:62px;height:40px;border-radius:11px;background:var(--panel);font-size:13.5px;font-weight:700;color:var(--faint);transition:background .15s,color .15s}
+.hw-c.on{background:var(--rose-tint);color:var(--rose);box-shadow:inset 0 0 0 1.5px var(--rose-line);font-weight:800}
+.hw-c:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 저장 단추는 창 아래에 붙어 따라온다. 창의 아래 여백(24px + 홈 막대)만큼 더 내려 그 틈으로 학생 줄이 비치지 않게 한다 */
+.hw-save{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--surface);padding:12px 0 calc(4px + env(safe-area-inset-bottom));margin-top:6px;box-shadow:0 -10px 14px -12px rgba(20,16,48,.18)}
+.hw-save .err{min-height:0;margin-top:6px}
+.hw-save .err:empty{margin-top:0}
 /* 정오 확인 */
 .mk-pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .mk-pick button{height:32px;padding:0 11px;border-radius:10px;background:var(--panel);font-size:13px;font-weight:700;color:var(--muted)}
@@ -402,6 +422,19 @@ details.more[open] summary:before{content:'▾ '}
     <div class="c-ttl">빠른답안·해설지<small>공개 전 파일도 받아요</small></div>
     <div id="ansList"></div>
   </div>
+  <div class="card hide" id="cardHw">
+    <div class="c-ttl">숙제 검사<small id="hwCnt"></small></div>
+    <div class="hw-top">
+      <input type="date" id="hwDate" aria-label="검사한 날짜" onchange="hwPickDate()">
+      <input type="search" id="hwQ" placeholder="이름 찾기" autocomplete="off" oninput="hwRender()">
+    </div>
+    <div class="hw-hint">안 한 숙제만 눌러 표시하고 저장해 주세요. 다시 누르면 지워져요</div>
+    <div id="hwList"></div>
+    <div class="hw-save">
+      <button class="btn pri" id="hwSave" onclick="hwSaveAll()">저장</button>
+      <div class="err" id="hwErr"></div>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -414,7 +447,7 @@ details.more[open] summary:before{content:'▾ '}
    PDF는 올리기 전에 이 화면에서 회색조 150dpi로 줄인다(장당 약 100KB).
    채점은 성민 노트북이 가져가서 하고, 채점 결과 PDF를 다시 올린다. */
 const API=(typeof SM_AUTH_ENDPOINT!=='undefined'?SM_AUTH_ENDPOINT:'');
-const MAX_MB=50, IN_MAX_MB=500;
+const MAX_MB=95, IN_MAX_MB=500;   // 줄인 뒤 95MB까지 (한 반 55명 한 파일 ≈ 55MB)
 const SHRINK={long:1650,q:0.5};   // 긴 변 1650px ≈ A4 150dpi, JPEG 품질
 const LIB={
   pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
@@ -430,6 +463,7 @@ const LIB_SRI={
 const WD='일월화수목금토';
 const unfold=new Set();   // 학생 이름을 펼친 반 (다시 그려도 유지)
 let mk=null, ansCache=null;   // mk: 정오 확인 중인 작업 {id,status,tests,dirty}
+let hw=null, hwToday={}, hwOn=false;   // hw: 숙제 검사 중인 반 {cls,date,items:{학생:{b,p,n}},dirty}  hwToday: 오늘 표시된 것(반 카드의 숫자)  hwOn: 서버가 숙제 검사를 받는 버전인지
 let students=[], classDays={}, jobs=[], keepDays=7, selDay=0, cur=null, pickFiles=[], pollT=null, _libs=null, busy=false;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -485,6 +519,7 @@ async function enterApp(loginRoster){
     classDays={};
   }
   renderDays();render();
+  hwPeek();
   await loadJobs();startPoll();
 }
 
@@ -538,6 +573,7 @@ function clsCard(cls,list){
     `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠른답안·해설지</button></div>`+
     (ws?`<div class="whole-st ${ws[0]}">오늘 반 전체: ${esc(ws[1])}</div>`:'')+
     (chk.length?`<div class="chk">정오 확인할 학생 ${chk.length}명 ${chk.map(s=>`<button onclick="openStu('${esc(s.id)}')">${esc(s.name)}</button>`).join('')}</div>`:'')+
+    (hwOn?`<button class="hwb" onclick="openHw(this.dataset.c)" data-c="${esc(cls)}">숙제 검사${hwMissN(list)?` <b>오늘 안 한 학생 ${hwMissN(list)}명</b>`:''}</button>`:'')+
     `<button class="fold${unfold.has(cls)?' open':''}" onclick="toggleCls(this.dataset.c)" data-c="${esc(cls)}">학생 이름 ${unfold.has(cls)?'접기':'보기'} (${list.length}명)</button>`+
     (unfold.has(cls)?`<div class="stus">${list.map(s=>stuBtn(s)).join('')}</div>`:'')+`</div>`;
 }
@@ -578,21 +614,24 @@ function openCls(cls){
 function openSheet(title,sub,note){
   pickFiles=[];renderFiles();$('upErr').textContent='';$('upMsg').textContent='';$('mkErr').textContent='';
   $('shName').textContent=title;$('shCls').textContent=sub;$('dropNote').innerHTML=note;
-  show('cardUp',!cur.ans);show('cardJobs',!cur.ans);show('cardAns',!!cur.ans);show('cardMarks',false);
+  const plain=!cur.ans&&!cur.hw;   // 올리기·결과 받기 창
+  show('cardUp',plain);show('cardJobs',plain);show('cardAns',!!cur.ans);show('cardHw',!!cur.hw);show('cardMarks',false);
   $('sheet').scrollTop=0;
   // 최근 작업의 결과가 나온 학생은 결과부터, 아니면 원래 순서 (보는 중에는 안 움직임)
-  const last=!cur.ans&&!cur.whole&&jobs.filter(x=>x.sid===cur.id&&!x.whole).sort((a,b)=>b.upAt-a.upAt)[0];
+  const last=plain&&!cur.whole&&jobs.filter(x=>x.sid===cur.id&&!x.whole).sort((a,b)=>b.upAt-a.upAt)[0];
   if(last&&last.status==='done'&&last.hasPdf) $('cardMarks').before($('cardJobs')); else $('cardUp').after($('cardJobs'));
-  if(!cur.ans) renderJobs();
+  if(plain) renderJobs();
   $('dim').classList.add('on');$('sheet').classList.add('on');
-  if(!cur.ans) loadJobs();
+  if(plain) loadJobs();
 }
 function closeStu(){
   if(busy){toast('올리는 중이에요. 끝나면 닫아 주세요');return;}
   if(mk&&mk.dirty&&!confirm('고친 정오를 저장하지 않았어요. 닫을까요?')) return;
-  $('dim').classList.remove('on');$('sheet').classList.remove('on');cur=null;mk=null;
+  if(hw&&hw.dirty&&!confirm('숙제 검사를 저장하지 않았어요. 닫을까요?')) return;
+  $('dim').classList.remove('on');$('sheet').classList.remove('on');cur=null;mk=null;hw=null;
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeStu();});
+window.addEventListener('beforeunload',e=>{if(hw&&hw.dirty){e.preventDefault();e.returnValue='';}});
 
 function initDrop(){
   const el=$('drop');
@@ -612,6 +651,84 @@ function addFiles(fl){
 }
 function renderFiles(){
   $('fileList').innerHTML=pickFiles.map((f,i)=>`<div class="file"><em>${esc(f.name)}</em><span>${mb(f.size)}</span><button onclick="pickFiles.splice(${i},1);renderFiles()">빼기</button></div>`).join('');
+}
+
+/* ── 숙제 검사: 학생별로 안 한 숙제 표시 (교재 b · 숙제프린트 p · 누테 n). 서버가 관리자 화면이 읽는 곳에 적는다 ── */
+const HWK=[['b','교재'],['p','프린트'],['n','누테']];
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function hwAny(x){return !!(x&&(x.b||x.p||x.n));}
+function hwMissN(list){return list.filter(s=>hwAny(hwToday[s.id])).length;}
+async function hwGet(date){return (await smWorkerJson('/scan/hwget',JSON.stringify({date}),{'Content-Type':'application/json'})).items||{};}
+async function hwPeek(){
+  try{hwToday=await hwGet(ymd(now3()));hwOn=true;}
+  catch(e){hwOn=e.code!==404;}   // 서버가 아직 옛 버전(404)이면 단추를 보이지 않음
+  render();
+}
+function openHw(cls){
+  if(!students.some(s=>s.cls===cls)) return;
+  cur={hw:true,cls,name:cls};
+  hw={cls,date:ymd(now3()),items:{},dirty:false,ready:false};
+  openSheet(cls,'숙제 검사 · 학생별로 안 한 숙제 표시','');
+  $('hwDate').value=hw.date;$('hwDate').max=ymd(new Date());$('hwQ').value='';
+  hwLoad();
+}
+function hwPickDate(){
+  const v=$('hwDate').value;
+  if(!hw||!v||v===hw.date) return;
+  if(hw.dirty&&!confirm('저장하지 않은 표시가 있어요. 날짜를 바꿀까요?')){$('hwDate').value=hw.date;return;}
+  hw.date=v;hwLoad();
+}
+async function hwLoad(){
+  const me=hw, date=hw.date;
+  hw.ready=false;hw.dirty=false;hw.items={};$('hwErr').textContent='';
+  $('hwList').innerHTML='<div class="empty">불러오는 중…</div>';$('hwCnt').textContent='';$('hwSave').disabled=true;
+  try{
+    const items=await hwGet(date);
+    if(hw!==me||hw.date!==date) return;   // 그 사이 닫았거나 날짜를 바꿈
+    students.filter(s=>s.cls===hw.cls).forEach(s=>{const x=items[s.id]||{};hw.items[s.id]={b:x.b?1:0,p:x.p?1:0,n:x.n?1:0};});
+    hw.ready=true;$('hwSave').disabled=false;hwRender();
+  }catch(e){
+    if(hw!==me) return;
+    $('hwList').innerHTML='<div class="empty">불러오지 못했어요</div>';
+    $('hwErr').textContent=e.code===404?'서버가 아직 새 버전이 아니에요. 성민T에게 알려 주세요':e.message;
+  }
+}
+function hwRender(){
+  if(!hw||!hw.ready) return;
+  const q=$('hwQ').value.trim();
+  const list=students.filter(s=>s.cls===hw.cls).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  const hit=list.filter(s=>!q||s.name.indexOf(q)>=0);
+  $('hwList').innerHTML=hit.length?hit.map(s=>{
+    const x=hw.items[s.id]||{};
+    return `<div class="hw-row${hwAny(x)?' miss':''}"><em>${esc(s.name)}</em>`+HWK.map(k=>`<button class="hw-c${x[k[0]]?' on':''}" aria-pressed="${x[k[0]]?'true':'false'}" aria-label="${esc(s.name)} ${k[1]} 안 함" onclick="hwTog('${esc(s.id)}','${k[0]}',this)">${k[1]}</button>`).join('')+`</div>`;
+  }).join(''):'<div class="empty">그런 이름의 학생이 없어요</div>';
+  hwCount(list);
+}
+function hwCount(list){
+  list=list||students.filter(s=>s.cls===hw.cls);
+  const n=list.filter(s=>hwAny(hw.items[s.id])).length;
+  $('hwCnt').textContent=list.length+'명 중 안 한 학생 '+n+'명';
+}
+function hwTog(sid,k,btn){
+  if(!hw||!hw.ready||!hw.items[sid]) return;
+  const x=hw.items[sid];x[k]=x[k]?0:1;hw.dirty=true;
+  btn.classList.toggle('on',!!x[k]);btn.setAttribute('aria-pressed',x[k]?'true':'false');
+  btn.parentNode.classList.toggle('miss',hwAny(x));
+  hwCount();$('hwErr').textContent='';
+}
+async function hwSaveAll(){
+  if(!hw||!hw.ready) return;
+  const me=hw, btn=$('hwSave');
+  btn.disabled=true;btn.textContent='저장 중…';$('hwErr').textContent='';
+  try{
+    const r=await smWorkerJson('/scan/hwsave',JSON.stringify({date:me.date,cls:me.cls,items:me.items}),{'Content-Type':'application/json'});
+    me.dirty=false;
+    if(me.date===ymd(now3())){Object.keys(me.items).forEach(id=>{if(hwAny(me.items[id])) hwToday[id]=Object.assign({},me.items[id]); else delete hwToday[id];});render();}
+    toast(r.miss?'저장했어요 · 안 한 학생 '+r.miss+'명':'저장했어요 · 모두 했어요');
+  }catch(e){
+    $('hwErr').textContent=e.code===404?'서버가 아직 새 버전이 아니에요. 성민T에게 알려 주세요':e.message;
+  }
+  btn.disabled=false;btn.textContent='저장';
 }
 
 /* ── 용량 줄이기 ── */
@@ -687,7 +804,7 @@ async function uploadScans(){
         msg.textContent=lab+f.name+' · '+p+'/'+n+'쪽 줄이는 중';
         $('upBar').style.width=Math.round((done+p/n*0.8)/total*100)+'%';
       });
-      if(sm.blob.size>MAX_MB*1024*1024) throw new Error(f.name+'은 줄여도 '+mb(sm.blob.size)+'라서 나눠서 올려 주세요');
+      if(sm.blob.size>MAX_MB*1024*1024) throw new Error(f.name+'은 줄여도 '+mb(sm.blob.size)+'라서 못 올려요. 학생과 학생 사이에서 끊어 두 번에 나눠 스캔해 주세요');
       btn.textContent=lab+'올리는 중…';
       msg.textContent=lab+f.name+' · '+mb(f.size)+' → '+mb(sm.blob.size)+'로 줄임, 올리는 중';
       const name=stu.name+(stu.whole?'_전체_':'_')+f.name.replace(/\.[^.]+$/,'')+'.pdf';
@@ -720,7 +837,7 @@ async function loadJobs(){
 function renderJobs(){
   if(!cur) return;
   $('jobKeep').textContent='결과는 '+keepDays+'일 보관';
-  if(cur.ans) return;
+  if(cur.ans||cur.hw) return;
   if(cur.whole){
     const mw=jobs.filter(x=>x.whole&&x.cls===cur.cls).sort((a,b)=>b.upAt-a.upAt);
     $('jobList').innerHTML=mw.length?mw.map(x=>{
