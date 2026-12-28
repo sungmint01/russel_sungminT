@@ -1,8 +1,9 @@
 /* admin-scan.js — '스캔 채점' 메뉴
    조교가 조교 화면에서 올린 스캔을 노트북이 채점해 올린 결과를 본다.
    채점 PDF와 업로드 엑셀(결과입력 양식)을 받을 수 있다. 엑셀은 관리자만 받을 수 있다.
-   '기록에 넣기'는 반 학생들의 엑셀을 한꺼번에 읽어 '엑셀 결과 불러오기' 표에 띄운다(xlsFromScan).
-   스캔 채점 화면 위에 창으로 뜨고, 표를 보고 저장을 눌러야 수업 기록에 들어간다(자동 등록 안 함).
+   채점이 끝난 결과는 관리자 화면이 열려 있는 동안 저절로 수업 기록과 진단지에 들어간다(scAuto, 성민 결정 12/28).
+   정오 확인이 남은 채점은 넣지 않는다. 이미 넣은 채점은 '확인·고치기'로 열어 원인·피드백을 고쳐 다시 저장한다(xlsFromScan 창).
+   넣은 채점은 smScanReg/{채점 번호} = { d: 채점 끝난 때, s: 'ok'|'hold', t } 에 적어 다른 기기에서 두 번 넣지 않는다.
    파일은 로그인 서버(Cloudflare Worker)의 KV에 있고 POST /scan/list, /scan/file/<id>/<pdf|xlsx|scan> 로 받는다.
    admin.html의 mode, uid_, smShowPanel, SM_PANELS, renderSidebar, closeSidebar,
    sm-auth.js의 smWorkerJson·smWorkerFetch를 그대로 쓴다. admin.html에는 이 파일을 불러오는 줄만 있다. */
@@ -15,11 +16,14 @@ function scWhen(ms) { if (!ms) return ''; var d = new Date(ms); return (d.getMon
 
 // 기록에 넣은 채점 { 채점 번호: 채점이 끝난 때 }. 다시 채점되면 끝난 때가 달라져 다시 '안 넣음'이 된다
 function scRegMap() { try { return JSON.parse(localStorage.getItem('smScanReg') || '{}') || {}; } catch (e) { return {}; } }
-function scRegDone(list) {
+var _scHold = {};   // 자동으로 못 넣어 사람이 봐야 하는 채점 { 채점 번호: 채점 끝난 때 }
+function scRegDone(list, local) {
   var m = scRegMap(), lim = Date.now() - 30 * 86400000;
   Object.keys(m).forEach(function (k) { if (m[k] < lim) delete m[k]; });
-  list.forEach(function (x) { m[x.id] = x.at || Date.now(); });
+  var up = {};
+  list.forEach(function (x) { if (m[x.id] !== x.at && x.at) up[x.id] = { d: x.at, s: 'ok', t: Date.now() }; m[x.id] = x.at || Date.now(); delete _scHold[x.id]; });
   try { localStorage.setItem('smScanReg', JSON.stringify(m)); } catch (e) {}
+  if (!local && Object.keys(up).length) db.ref('smScanReg').update(up).catch(function (e) { console.error('scan reg mark', e); });
 }
 // 지금 등록돼 있는 학생인지. 지워진 학생의 옛 결과는 넣을 곳이 없어 단추에서 뺀다
 function scKnown(x) { return typeof students !== 'undefined' && !!students && !!students[x.sid]; }
@@ -27,6 +31,82 @@ function scReady(x) { return !x.whole && x.status === 'done' && !!x.hasXlsx && s
 function scIsReg(x, m) { return scReady(x) && !!x.doneAt && (m || scRegMap())[x.id] === x.doneAt; }
 
 var _scRegBusy = '';
+
+/* ── 채점이 끝나면 저절로 기록에 넣기 ── */
+var _scTry = {};
+// 같은 반에서 아직 채점 중인 것이 있으면 기다렸다가 한 번에 넣는다 (반 평균을 한 번만 계산하려고. 55명 반은 한 시간이 넘을 수 있어 세 시간까지 기다린다)
+function scClsBusy(cls) {
+  return (_scJobs || []).some(function (x) { return x.cls === cls && /^(uploaded|grading|regrade)$/.test(x.status) && Date.now() - x.upAt < 3 * 3600000; });
+}
+function scAutoList() {
+  var m = scRegMap(), busy = {};
+  return (_scJobs || []).filter(function (x) {
+    if (!scReady(x) || !x.doneAt || scIsReg(x, m) || _scHold[x.id] === x.doneAt || (_scTry[x.id + x.doneAt] || 0) >= 3) return false;
+    if (busy[x.cls] == null) busy[x.cls] = scClsBusy(x.cls);
+    return !busy[x.cls];
+  });
+}
+async function scAuto() {
+  if (_scRegBusy || !window.xlsAutoScan || window.xlsSheetOpen() || mode === 'xls' || !scAutoList().length) return;
+  var ref = db.ref('smScanReg'), me = Math.random().toString(36).slice(2), got = false, n = 0;
+  var off = window.smDbOff && smDbOff();   // 화면을 숨겨 둬서 끊어 놓은 연결은 넣는 동안만 잇는다
+  _scRegBusy = '채점이 끝난 결과를 기록에 넣고 있어요';
+  if (mode === 'scan') scRender();
+  try {
+    if (off) db.goOnline();
+    // 다른 기기·다른 탭과 동시에 넣지 않게 자리를 잡는다 (5분 지난 자리는 멈춘 것으로 본다)
+    var tx = await ref.child('_lock').transaction(function (c) { return c && Date.now() - c.t < 300000 ? undefined : { t: Date.now(), id: me }; });
+    if (!tx.committed) return;
+    got = true;
+    var led = (await ref.get()).val() || {}, seen = [], up = {};
+    Object.keys(led).forEach(function (k) {
+      var v = led[k];
+      if (k === '_lock') return;
+      if (Date.now() - v.t > 10 * 86400000) up[k] = null;
+      else if (v.s === 'hold') _scHold[k] = v.d; else seen.push({ id: k, at: v.d });
+    });
+    if (seen.length) scRegDone(seen, true);
+    var by = {};
+    scAutoList().forEach(function (x) { (by[x.cls] = by[x.cls] || []).push(x); });
+    for (var c in by) {
+      var list = [], q = by[c].slice();
+      var work = async function () {
+        for (var x; (x = q.shift());) {
+          var k = x.id + x.doneAt; _scTry[k] = (_scTry[k] || 0) + 1;
+          try {
+            var res = await smWorkerFetch('/scan/file/' + encodeURIComponent(x.id) + '/xlsx');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            list.push({ id: x.id, sid: x.sid, stu: x.stu, at: x.doneAt, up: x.upAt, buf: await res.arrayBuffer() });
+          } catch (e) { console.error('scan auto', x.id, e); }
+        }
+      };
+      await Promise.all([work(), work(), work(), work()]);
+      if (!list.length) continue;
+      list.sort(function (a, b) { return b.up - a.up; });   // 같은 시험이 두 번 있으면 나중에 올린 것이 먼저
+      var r = await window.xlsAutoScan(list);
+      if (!r) break;
+      var at = {}; list.forEach(function (x) { at[x.id] = x.at; });
+      if (r.ok.length) scRegDone(r.ok.map(function (id) { return { id: id, at: at[id] }; }));
+      r.hold.forEach(function (id) { _scHold[id] = at[id]; up[id] = { d: at[id], s: 'hold', t: Date.now() }; });
+      n += r.n;
+    }
+    if (Object.keys(up).length) await ref.update(up);
+  } catch (e) { console.error('scan auto', e); }
+  finally {
+    if (got) { try { await ref.child('_lock').remove(); } catch (e) {} }
+    if (off && document.hidden && window.smDbOff()) db.goOffline();
+    _scRegBusy = '';
+    if (mode === 'scan') scRender();
+    if (n && typeof toast === 'function') toast('스캔 채점 ' + n + '명을 수업 기록에 넣었어요');
+  }
+}
+// 화면이 열려 있는 동안 새로 끝난 채점이 있는지 본다 (채점 중인 것이 있으면 1분, 없으면 2분마다)
+var _scTimer = null;
+function scPoll() {
+  clearTimeout(_scTimer);
+  var live = (_scJobs || []).some(function (x) { return /^(uploaded|grading|regrade)$/.test(x.status); });
+  _scTimer = setTimeout(async function () { try { await scLoad(true); } catch (e) {} scPoll(); }, live ? 60000 : 120000);
+}
 // ids: 넣을 채점 번호들. 엑셀을 받아 불러오기 표에 띄운다
 async function scRegister(ids, title, next) {
   if (_scRegBusy) return;
@@ -87,11 +167,11 @@ function scOld(x) {
 function scRegBox() {
   var gs = scGroups(), wait = {}, h = '';
   (_scJobs || []).forEach(function (x) { if (!x.whole && x.status === 'check' && scKnown(x) && !scOld(x)) wait[x.sid || x.id] = 1; });
-  var w = Object.keys(wait).length;
-  if (!gs.length && !w) return '';
+  var w = Object.keys(wait).length, hold = (_scJobs || []).filter(function (x) { return scReady(x) && !scIsReg(x) && (_scHold[x.id] === x.doneAt || (_scTry[x.id + x.doneAt] || 0) >= 3); }).length;
+  if (!gs.length && !w && !_scRegBusy) return '';
   h = '<div class="scv-reg"><div class="scv-rt">수업 기록에 넣기</div>';
   if (_scRegBusy) h += '<div class="scv-m">' + scEsc(_scRegBusy) + '</div>';
-  else if (gs.length) h += '<div class="scv-m">반을 누르면 모든 학생의 점수와 진단지를 한 번에 확인하고 저장해요. 학생별 시험·숙제 결과에 들어가요.</div><div class="scv-rb">' +
+  else if (gs.length) h += '<div class="scv-m">' + (hold ? '자동으로 넣지 못한 학생이 ' + hold + '명 있어요. 눌러서 확인하고 저장해 주세요.' : '같은 반 채점이 모두 끝나면 자동으로 들어가요. 바로 넣으려면 눌러 주세요.') + '</div><div class="scv-rb">' +
     gs.map(function (g, i) { return '<button class="btn-sm bo" onclick="scRegCls(' + i + ')">' + scEsc(g.cls) + ' ' + Object.keys(g.stu).length + '명 넣기</button>'; }).join('') + '</div>';
   if (w) h += '<div class="scv-m">정오 확인이 남은 학생 ' + w + '명은 조교 화면에서 O·X를 모두 정하면 다시 채점된 뒤 넣을 수 있어요.</div>';
   return h + '</div>';
@@ -146,9 +226,10 @@ function showScanView() {
   scLoad();
 }
 
-async function scLoad() {
+async function scLoad(quiet) {
   if (_scBusy) return;
   _scBusy = true;
+  var was = JSON.stringify(_scJobs), errWas = _scErr;
   try {
     var d = await smWorkerJson('/scan/list', '{}', { 'Content-Type': 'application/json' });
     _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scErr = '';
@@ -159,8 +240,9 @@ async function scLoad() {
   } finally {
     _scBusy = false;
     scBadge();
-    if (mode === 'scan') scRender();
+    if (mode === 'scan' && (!quiet || was !== JSON.stringify(_scJobs) || errWas !== _scErr)) scRender();   // 저절로 확인할 때는 바뀐 것이 있을 때만 다시 그린다
   }
+  if (!_scErr) await scAuto();
 }
 
 // '다시 필요' 건수를 빨간 점으로 표시
@@ -181,7 +263,7 @@ function scRow(x) {
   var acts = [];
   if (x.hasPdf) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'pdf\',this)">' + (x.whole ? '못 읽은 쪽' : '채점 결과') + '</button>');
   var reg = scIsReg(x);
-  if (scReady(x) && !reg) acts.push('<button class="btn-sm bo" onclick="scRegOne(\'' + scEsc(x.id) + '\')"' + (_scRegBusy ? ' disabled' : '') + '>기록에 넣기</button>');
+  if (scReady(x)) acts.push('<button class="btn-sm bo" onclick="scRegOne(\'' + scEsc(x.id) + '\')"' + (_scRegBusy ? ' disabled' : '') + '>' + (reg ? '확인·고치기' : '기록에 넣기') + '</button>');
   if (x.hasXlsx) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'xlsx\',this)">엑셀</button>');
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
@@ -195,7 +277,7 @@ function scRender() {
   var el = document.getElementById('scanView');
   if (!el) return;
   var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2><button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
-    '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. ' +
+    '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 채점이 끝나면 점수와 진단지가 자동으로 수업 기록에 들어가고, 이 관리자 화면이 닫혀 있었다면 다음에 열 때 들어가요. 정오 확인이 남은 학생은 확인이 끝난 뒤에 들어가요. ' +
     '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 3일 뒤 자동으로 지워져요. 수업 기록에 넣은 점수와 진단지는 계속 남아요.</div>' + scRegBox();
   if (_scErr) h += '<div class="scv-empty">' + scEsc(_scErr) + '</div>';
   else if (!_scJobs) h += '<div class="scv-empty">불러오는 중…</div>';
@@ -229,7 +311,7 @@ async function scGet(id, which, btn) {
     window.showApp = function () {
       _show.apply(this, arguments);
       scEnsureDom();
-      setTimeout(function () { scLoad(); }, 2000);
+      setTimeout(function () { scLoad(); scPoll(); }, 2000);
     };
   }
   var _rs = window.renderSidebar;

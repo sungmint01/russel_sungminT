@@ -129,7 +129,7 @@
       }, '시험·숙제 결과 ' + (i + 1) + '번째 줄: ');
       if (res.err) return { err: res.err };
       if (res.entry) {
-        ['code', 'n', 'dk'].forEach(function (k) { if (r._g && r._g[k] != null) res.entry[k] = r._g[k]; });
+        ['code', 'n', 'dk', 'su', 'sa'].forEach(function (k) { if (r._g && r._g[k] != null) res.entry[k] = r._g[k]; });
         out[r.dataset.key] = res.entry; n++;
       }
     }

@@ -324,16 +324,28 @@
   function scanSeen(it) {
     var t = it.ex && it.ex.t;
     if (!it.jid || !t || !t.su) return '';
+    // 점수는 들어갔는데 진단지가 저장되지 않았으면 아직 덜 들어간 것
+    if (it.dg && _diagAll && !((_diagAll[it.sid] || {})[t.dk])) return '';
     return t.su > it.jup ? 'newer' : t.su === it.jup && t.sa === it.jat ? 'same' : '';
+  }
+  // 이미 넣은 채점을 다시 열면 엑셀이 아니라 지금 저장된 진단지 글을 보여 준다 (고친 것이 되돌아가지 않게)
+  function fromSaved(it) {
+    var r = it.dg && ((_diagAll || {})[it.sid] || {})[it.ex.t.dk];
+    if (!r || it.pre) return;
+    it.pre = true;
+    it.dg.causesRaw = SM_DIAG.causesText(r.causes); it.dg.good = r.good || ''; it.dg.weak = r.weak || '';
+    it.dg.fb = JSON.parse(JSON.stringify(r.fb || {}));
+    dgParse(it);
   }
   function dupKey(it) { return it.sid + '|' + it.date + '|' + it.type + '|' + nospace(it.title); }
 
   /* ── 진단지: 5요소·반 평균 ── */
+  var _diagErr = false;
   var _diagAll = null; // 이미 저장된 진단지 전체 (불러올 때 한 번 읽음)
   async function loadDiagAll() {
     if (_diagAll) return _diagAll;
     try { var snap = await db.ref('smDiag').get(); _diagAll = snap.val() || {}; }
-    catch (e) { console.error('smDiag read', e); _diagAll = {}; }
+    catch (e) { console.error('smDiag read', e); _diagAll = {}; _diagErr = true; }
     return _diagAll;
   }
   function stuCls(sid) { var s = ((typeof students !== 'undefined' && students) || {})[sid] || {}; return s.cls || '미지정'; }
@@ -441,7 +453,7 @@
       if (seen[k]) { it.state = 'dupfile'; if (it.on == null) it.on = false; return; }
       seen[k] = 1;
       // 스캔 채점: 같은 날 같은 시험지를 다시 채점했으면 이전 기록을 새 것으로 바꾼다 (이미 넣은 것·더 나중에 올린 것이 들어 있으면 그대로)
-      if (it.ex) { it.state = 'exists'; it.old = scanSeen(it); if (it.on == null) it.on = !!it.jid && !it.old; }
+      if (it.ex) { it.state = 'exists'; it.old = scanSeen(it); if (it.on == null) it.on = !!it.jid && !it.old; if (it.old === 'same') fromSaved(it); }
       else { it.state = 'new'; if (it.on == null) it.on = true; }
     });
     computeDiag();
@@ -499,13 +511,8 @@
   };
   var _edited = false;
 
-  // list: [{ id: 채점 번호, sid, at: 채점 끝난 때, buf: 엑셀 }], opt: { next: { name, go }, done }
-  window.xlsFromScan = async function (list, title, opt) {
-    if (_busy) { toast('저장 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
-    window.xlsSheetWait('불러오는 중…');
-    _sheet.next = opt && opt.next || null; _sheet.done = opt && opt.done || null; _edited = false;
-    var mine = _sheet;
-    _msg = ''; _items = []; _fileName = title || '스캔 채점 결과'; _ses = {}; _diagAll = null;
+  // 채점 엑셀들을 _items로 읽는다. 못 읽은 채점을 돌려준다
+  async function readScan(list) {
     var bad = [];
     for (var i = 0; i < list.length; i++) {
       var x = list[i];
@@ -514,9 +521,49 @@
         if (!its.length) throw new Error('적힌 결과가 없어요');
         var known = !!(typeof students !== 'undefined' && students && students[x.sid]);
         its.forEach(function (it) { it.jid = x.id; it.jat = x.at; it.jup = x.up; if (known) it.fix = x.sid; _items.push(it); });
-      } catch (e) { console.error('scan xlsx', x.id, e); bad.push(x.stu || '?'); }
+      } catch (e) { console.error('scan xlsx', x.id, e); bad.push(x); }
     }
     _items.forEach(function (it, i) { it.line = i + 1; });
+    return bad;
+  }
+  // 창을 띄우지 않고 바로 저장한다 (admin-scan.js scAuto). 칸을 못 읽은 채점은 한 줄도 넣지 않고 hold로 돌려준다
+  // → { ok:[채점 번호], hold:[사람이 봐야 하는 채점 번호], n: 새로 넣거나 바꾼 학생 수 }, 지금 할 수 없으면 null. 저장에 실패한 채점은 어디에도 없다
+  var _auto = false;
+  window.xlsAutoScan = async function (list) {
+    if (_busy || _sheet || mode === 'xls') return null;
+    var keep = [_items, _fileName, _msg, _ses, _diagAll, _groups], out = { ok: [], hold: [], n: 0 }, hold = {}, fail = {}, sids = {};
+    _busy = _auto = true;
+    try {
+      _items = []; _ses = {}; _diagAll = null; _groups = {}; _diagErr = false;
+      (await readScan(list)).forEach(function (x) { hold[x.id] = 1; });
+      await resolveAll();
+      if (_diagErr) throw new Error('진단지를 못 읽음');
+      _items.forEach(function (it) { if (it.err || !it.sid) hold[it.jid] = 1; });
+      _items = _items.filter(function (it) { return !hold[it.jid]; });
+      computeDiag();
+      var todo = _items.filter(function (it) { return it.on && it.entry; });
+      if (todo.length) {
+        var dg = await window.xlsSave();
+        todo.forEach(function (it) { if ((it.result !== '저장' && it.result !== '덮어씀') || (it.dgr && dg.fail)) fail[it.jid] = 1; else sids[it.sid] = 1; });
+      }
+      list.forEach(function (x) { if (hold[x.id]) out.hold.push(x.id); else if (!fail[x.id]) out.ok.push(x.id); });
+      out.n = Object.keys(sids).length;
+      return out;
+    } finally {
+      _items = keep[0]; _fileName = keep[1]; _msg = keep[2]; _ses = keep[3]; _diagAll = keep[4]; _groups = keep[5];
+      _busy = _auto = false;
+      if (mode === 'xls') render();
+    }
+  };
+
+  // list: [{ id: 채점 번호, sid, at: 채점 끝난 때, buf: 엑셀 }], opt: { next: { name, go }, done }
+  window.xlsFromScan = async function (list, title, opt) {
+    if (_busy) { toast('저장 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
+    window.xlsSheetWait('불러오는 중…');
+    _sheet.next = opt && opt.next || null; _sheet.done = opt && opt.done || null; _edited = false;
+    var mine = _sheet;
+    _msg = ''; _items = []; _fileName = title || '스캔 채점 결과'; _ses = {}; _diagAll = null;
+    var bad = (await readScan(list)).map(function (x) { return x.stu || '?'; });
     try { await resolveAll(); if (_sheet !== mine) return; }   // 불러오는 사이 닫았으면 그만
     catch (e) { console.error('scan resolve', e); _items = []; toast('수업 기록을 못 읽었어요. 다시 눌러 주세요'); }
     if (bad.length) _msg = '엑셀을 못 읽은 학생: ' + bad.join(', ');
@@ -621,10 +668,11 @@
   function render() {
     var el = document.getElementById(_sheet ? 'xlsShB' : 'xlsMgr');
     if (!el) return;
+    if (_auto) { el.innerHTML = '<div class="xls-hint">스캔 채점 결과를 기록에 넣고 있어요. 잠시만 기다려 주세요.</div>'; return; }
     var h = _sheet ? '<div class="xls-sh-t" id="xlsShT">' + esc(_fileName) + '</div>' : '<div style="font-size:16px;font-weight:700;margin-bottom:12px">결과 엑셀 불러오기</div>' +
       '<div class="xls-hint">양식에 날짜·반·학생 이름·종류·이름·범위·점수·만점·틀린 번호를 적어 올리면, 그 날짜 수업 기록의 <b>시험·숙제 결과</b>로 들어가요. 그날 기록이 없으면 새로 만들어요. 미응시는 점수 칸에 <b>.</b> 만 적으면 돼요.<br>' +
       '<b>문항 수</b>까지 적힌 줄은 <b>진단지</b>도 만들어요. 원인(예: 7:연산, 12:읽기)·잘한 점·약한 점을 아래에서 고친 뒤 저장하면 학생·학부모 화면에 진단지가 보여요.<br>' +
-      '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요. 스캔 채점 결과는 파일 없이 <b>스캔 채점</b>의 ‘기록에 넣기’로 바로 불러올 수 있어요.</div>' +
+      '저장 전에 아래 표에서 확인할 수 있어요. 파일은 이 화면에서만 읽고 어디에도 올리지 않아요. 스캔 채점 결과는 파일 없이 <b>스캔 채점</b>에서 자동으로 들어가요.</div>' +
       '<div class="xls-bar"><a class="xls-dl" href="result_template.xlsx" download="채점결과_입력양식.xlsx">양식 받기</a>' +
       '<input class="xls-file" id="xlsFile" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"' + (_busy ? ' disabled' : '') + '></div>';
     if (_msg) h += '<div class="xls-done">' + esc(_msg) + '</div>';
@@ -641,7 +689,7 @@
         var s = ST[it.state] || ST.err;
         var chk;
         if (it.state === 'err' || it.state === 'pick') chk = '<input type="checkbox" disabled>';
-        else if (it.state === 'exists') chk = '<label class="xls-ow"><input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>' + (it.jid ? '이전 기록 지우고 저장' : '덮어쓰기') + '</label>' + (it.old === 'newer' ? '<div class="xls-warn">더 나중에 올린 채점이 이미 들어 있어요</div>' : '');
+        else if (it.state === 'exists') chk = '<label class="xls-ow"><input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>' + (it.old === 'same' ? '고친 내용으로 다시 저장' : it.jid ? '이전 기록 지우고 저장' : '덮어쓰기') + '</label>' + (it.old === 'newer' ? '<div class="xls-warn">더 나중에 올린 채점이 이미 들어 있어요</div>' : '');
         else chk = '<input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>';
         var who;
         if (it.err) who = esc(it.name) + (it.cls ? ' <span style="color:#6E6C78">(' + esc(it.cls) + ')</span>' : '');
@@ -697,6 +745,7 @@
     var it = _items[i], f = it && it.dg && it.dg.fb && it.dg.fb[q];
     if (!f) return;
     if (_sheet) _edited = true;
+    if (it.old === 'same' && !it.on) { it.on = true; setTimeout(render); }
     if (k === 't') f.t = String(val || '').trim().slice(0, 600);
     else if (SM_DIAG.FB[val]) f.c = val;
   };
@@ -705,6 +754,7 @@
     if (!it || !it.dg) return;
     val = String(val || '').trim();
     if (_sheet) _edited = true;
+    if (it.old === 'same' && !it.on) { it.on = true; setTimeout(render); }
     if (field === 'causes') { it.dg.causesRaw = val; dgParse(it); computeDiag(); render(); }
     else if (field === 'good' || field === 'weak') it.dg[field] = val.slice(0, 300);
   };
@@ -754,7 +804,7 @@
 
   window.xlsSheetNext = function () { var n = _sheet && _sheet.next; if (n) { _edited = false; n.go(); } };
   window.xlsSave = async function (goNext) {
-    if (_busy) return;
+    if (_busy && !_auto) return;
     var todo = _items.filter(function (it) { return it.on && it.sid && !it.err && it.entry; });
     if (!todo.length) return;
     _busy = true; render();
@@ -812,6 +862,7 @@
       }
     }));
     var dgN = await saveDiag(todo);
+    if (_auto) return dgN;
     var c = { '저장': 0, '덮어씀': 0, '건너뜀': 0, '실패': 0 };
     todo.forEach(function (it) { if (c[it.result] != null) c[it.result]++; });
     _busy = false;

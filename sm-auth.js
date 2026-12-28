@@ -484,6 +484,7 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     var d = db(); if (!d) return;
     d.goOffline(); offline = true;
   }
+  window.smDbOff = function () { return offline; };   // 화면을 숨겨 둬서 연결을 끊어 놓은 상태인지 (admin-scan.js)
   function goOn() {
     if (timer) { clearTimeout(timer); timer = null; }
     if (!offline) return;
