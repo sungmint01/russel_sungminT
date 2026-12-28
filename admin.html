@@ -3181,7 +3181,7 @@ async function openPlannerPreview(stuName, type, items, stuId){
     (function(){
       const ab=document.createElement('button');
       ab.type='button'; ab.className='btn-aic'; ab.textContent='✨ AI 초안';
-      ab.onclick=function(){ openAic(ta,'planner'); };
+      ab.onclick=function(){ openAic(ta,'planner',{photo: legacySrc || (p._pid?loadPlannerImg(p._pid):null)}); };
       lbl.appendChild(ab);
     })();
     ta.style.cssText='width:100%;border:1.5px solid #EAE6F5;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;resize:vertical;min-height:70px;outline:none;color:#3D3860;box-sizing:border-box';
@@ -3779,7 +3779,7 @@ function loadRmPlanners(date) {
     html += '<textarea id="rpct_' + pidA + '" placeholder="코멘트 입력">' + csEsc(p.comment||'') + '</textarea>';
     html += '<div class="rm-pcomment-form-row">';
     html += '<button class="btn-rpc-save" onclick="saveRmComment(this,' + pidJ + ')">저장</button> ';
-    html += '<button type="button" class="btn-aic" onclick="openAic(' + jsArg('rpct_' + pid) + ',&quot;planner&quot;)">✨ AI 초안</button> ';
+    html += '<button type="button" class="btn-aic" onclick="openAic(' + jsArg('rpct_' + pid) + ',&quot;planner&quot;,{photo:loadPlannerImg(' + jsArg(pid) + ')})">✨ AI 초안</button> ';
     html += '<button class="btn-rpc-cancel" onclick="toggleRpcForm(' + pidJ + ')">취소</button>';
     html += '</div></div>';
     html += '<div style="padding:6px 12px 8px;display:flex;gap:10px">';
@@ -4259,7 +4259,8 @@ function aicBanmal(s){
   return s;
 }
 
-function openAic(target, kind){
+// opt.photo: 미리 넣어 둘 사진(주소나 data URL, 또는 그것을 돌려주는 Promise). 플래너 코멘트에서 그 플래너 사진을 넣는다
+function openAic(target, kind, opt){
   _aicTarget = (typeof target === 'string') ? document.getElementById(target) : target;
   if(!_aicTarget){ toast('입력칸을 찾지 못했습니다'); return; }
   _aicKind = AIC_PRESET[kind] ? kind : 'planner';
@@ -4274,6 +4275,13 @@ function openAic(target, kind){
   document.getElementById('aicChips').innerHTML = chips;
   document.getElementById('aicKw').value = '';
   document.getElementById('aicRes').innerHTML = '';
+  _aicPhotos=[]; _aicReading=false;
+  var pn=document.getElementById('aicPhotoNotes'); if(pn){ pn.value=''; pn.style.display='none'; }
+  aicPhotoDraw();
+  if(opt&&opt.photo){
+    var _t=_aicTarget;
+    Promise.resolve(opt.photo).then(function(src){ if(src&&_aicTarget===_t&&document.getElementById('aicOv').classList.contains('open')&&!_aicPhotos.length) aicPhotoAdd(src); }).catch(function(){});
+  }
   var tb = document.querySelectorAll('#aicTone .aic-chip');
   for(var i=0;i<tb.length;i++) tb[i].className = 'aic-chip' + (i===0?' on':'');
   var sp = document.getElementById('aicSpeech');
@@ -4284,7 +4292,74 @@ function openAic(target, kind){
   }
   document.getElementById('aicOv').classList.add('open');
 }
-function closeAic(){ document.getElementById('aicOv').classList.remove('open'); }
+function closeAic(){ document.getElementById('aicOv').classList.remove('open'); _aicPhotos=[]; }
+
+/* ── 사진 보고 쓰기 ──
+   사진(플래너·숙제·채점한 시험지)을 AI가 읽어 '사진에서 읽은 내용' 칸에 적는다. 선생님이 고친 뒤,
+   위의 상황·메모와 함께 초안을 만든다. 사진은 보내기 전에 줄인다(긴 쪽 1400px). 어디에도 저장하지 않는다 */
+var _aicPhotos=[], _aicReading=false, AIC_PHOTO_MAX=3;
+function aicShrink(src){
+  return new Promise(function(res,rej){
+    var im=new Image();
+    im.onload=function(){
+      var k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+      c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+      var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+      try{ res(c.toDataURL('image/jpeg',.82)); }catch(e){ rej(e); }
+    };
+    im.onerror=function(){ rej(new Error('사진을 열지 못했습니다')); };
+    im.src=src;
+  });
+}
+function aicFileUrl(f){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.onerror=function(){ rej(new Error('사진을 읽지 못했습니다')); }; r.readAsDataURL(f); }); }
+async function aicPhotoAdd(src){
+  if(_aicPhotos.length>=AIC_PHOTO_MAX){ toast('사진은 '+AIC_PHOTO_MAX+'장까지 넣을 수 있어요'); return; }
+  try{ _aicPhotos.push(await aicShrink(src)); }catch(e){ toast(e.message||'사진을 넣지 못했습니다'); }
+  aicPhotoDraw();
+}
+async function aicPhotoPick(inp){
+  var fs=[].slice.call(inp.files||[]); inp.value='';
+  for(var i=0;i<fs.length;i++){ if(/^image\//.test(fs[i].type)) await aicPhotoAdd(await aicFileUrl(fs[i])); }
+}
+function aicPhotoDel(i){ _aicPhotos.splice(i,1); aicPhotoDraw(); }
+function aicPhotoDraw(){
+  var box=document.getElementById('aicPhotos'); if(!box) return;
+  var h=_aicPhotos.map(function(s,i){
+    return '<div style="position:relative;width:64px;height:64px"><img src="'+s+'" alt="넣은 사진 '+(i+1)+'" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid rgba(139,127,217,.25)">'+
+      '<button type="button" aria-label="사진 빼기" onclick="aicPhotoDel('+i+')" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:#453D78;color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer">✕</button></div>';
+  }).join('');
+  if(_aicPhotos.length<AIC_PHOTO_MAX) h+='<button type="button" class="aic-chip" onclick="document.getElementById(\'aicPhotoIn\').click()">＋ 사진 넣기</button>';
+  if(_aicPhotos.length) h+='<button type="button" class="aic-chip on" id="aicReadBtn" onclick="aicPhotoRead()"'+(_aicReading?' disabled':'')+'>'+(_aicReading?'읽는 중...':'사진 읽기')+'</button>';
+  box.innerHTML=h;
+}
+async function aicToken(){
+  var u=firebase.auth().currentUser;
+  if(!u) throw new Error('다시 로그인해 주세요');
+  return await u.getIdToken();
+}
+async function aicPhotoRead(){
+  if(_aicReading||!_aicPhotos.length) return;
+  var ta=document.getElementById('aicPhotoNotes'), res=document.getElementById('aicRes');
+  _aicReading=true; aicPhotoDraw(); res.innerHTML='';
+  try{
+    var r=await fetch(AIC_ENDPOINT,{ method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ mode:'read', kind:_aicKind, images:_aicPhotos, idToken: await aicToken() }) });
+    var d=await r.json();
+    if(!r.ok||!d.notes){
+      res.innerHTML='<div class="aic-err">'+csEsc((d.drafts||d.error==='키워드를 입력하세요')?'초안 서버가 예전 판이라 사진을 읽지 못합니다. Apps Script 코드를 새것으로 바꿔 주세요':(d.error||'사진을 읽지 못했습니다'))+'</div>';
+    }else{
+      ta.style.display=''; ta.value=d.notes;
+      toast('사진에서 읽은 내용을 적었어요. 틀린 곳은 고친 뒤 초안을 만드세요');
+    }
+  }catch(e){ res.innerHTML='<div class="aic-err">'+csEsc(e.message||'사진을 읽지 못했습니다')+'</div>'; }
+  _aicReading=false; aicPhotoDraw();
+}
+// 초안 창에 붙여 넣은 사진(Ctrl+V)도 받는다
+document.addEventListener('paste',function(e){
+  var ov=document.getElementById('aicOv'); if(!ov||!ov.classList.contains('open')) return;
+  var it=(e.clipboardData&&e.clipboardData.items)||[];
+  for(var i=0;i<it.length;i++){ if(it[i].kind==='file'&&/^image\//.test(it[i].type)){ var f=it[i].getAsFile(); if(f){ e.preventDefault(); aicFileUrl(f).then(aicPhotoAdd); } } }
+});
 function toggleAicChip(el){ el.classList.toggle('on'); }
 function pickTone(el){
   var tb = document.querySelectorAll('#aicTone .aic-chip');
@@ -4303,7 +4378,8 @@ function collectAicKeywords(){
 async function runAic(){
   var kw = collectAicKeywords();
   var res = document.getElementById('aicRes');
-  if(!kw){ res.innerHTML = '<div class="aic-err">상황을 하나 이상 고르거나 메모를 적어 주세요.</div>'; return; }
+  var notes = ((document.getElementById('aicPhotoNotes')||{}).value||'').trim();
+  if(!kw && !notes){ res.innerHTML = '<div class="aic-err">'+(_aicPhotos.length?'"사진 읽기"를 먼저 누르거나, 상황을 고르거나 메모를 적어 주세요.':'상황을 하나 이상 고르거나 메모를 적어 주세요.')+'</div>'; return; }
   if(!AIC_ENDPOINT){ res.innerHTML = '<div class="aic-err">AIC_ENDPOINT가 설정되지 않았습니다. admin.html 상단의 주소를 채워 주세요.</div>'; return; }
   var btn = document.getElementById('aicGo');
   btn.disabled = true; btn.textContent = '만드는 중...';
@@ -4313,7 +4389,7 @@ async function runAic(){
       method:'POST',
       // text/plain: 사전 확인(preflight) 없이 보내는 형식. Apps Script 웹 앱은 이 형식만 받는다
       headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ keywords: kw, kind: _aicKind, tone: _aicTone, speech: aicCasual()?'ban':'jon' })
+      body: JSON.stringify({ keywords: kw, photoNotes: notes, kind: _aicKind, tone: _aicTone, speech: aicCasual()?'ban':'jon', idToken: await aicToken() })
     });
     var d = await r.json();
     if(!r.ok || !d.drafts){
@@ -4408,13 +4484,18 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
       <div class="aic-t">코멘트 초안 만들기</div>
       <button class="aic-x" onclick="closeAic()">✕</button>
     </div>
-    <div class="aic-sub">키워드만 보냅니다. 학생 이름·성적은 전송하지 않습니다.</div>
+    <div class="aic-sub">고른 상황과 메모를 AI(구글 Gemini)에 보냅니다. 사진을 넣으면 그 사진도 보냅니다. 학생 이름은 따로 보내지 않습니다.</div>
 
     <div class="aic-lb">상황 (눌러서 추가)</div>
     <div id="aicChips"></div>
 
     <div class="aic-lb">직접 메모</div>
     <textarea class="aic-ta" id="aicKw" placeholder="예: 집중 좋았음, 유제 3번 반복 실수, 오답노트 밀림"></textarea>
+
+    <div class="aic-lb">사진 보고 쓰기 <span style="font-weight:500;color:#7B76A8;letter-spacing:0">플래너·숙제·채점한 시험지 (3장까지)</span></div>
+    <div id="aicPhotos" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
+    <input type="file" id="aicPhotoIn" accept="image/*" multiple style="display:none" onchange="aicPhotoPick(this)">
+    <textarea class="aic-ta" id="aicPhotoNotes" style="display:none;margin-top:8px;min-height:92px" placeholder="사진에서 읽은 내용이 여기에 적혀요. 틀린 곳은 고쳐 주세요."></textarea>
 
     <div class="aic-lb">말투</div>
     <div class="aic-chips" id="aicTone">
