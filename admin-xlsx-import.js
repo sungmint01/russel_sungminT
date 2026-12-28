@@ -6,7 +6,7 @@
    admin.html의 db, students, mode, uid_, SM_PANELS, smShowPanel, renderSidebar, closeSidebar, toast와
    sm-grades.js(SM_GRADE_TYPES, smParseWrong)를 쓴다. 양식 파일: result_template.xlsx
    진단지: '문항 수' 칸이 있는 줄은 원인·잘한 점·약한 점과 함께 smDiag/{학생 id}/{결과 id}에 진단지로도 저장한다.
-     6요소·반 평균은 sm-diag.js(SM_DIAG.computeGroup)로 같은 날·종류·시험·반끼리 묶어 계산한다.
+     5요소·반 평균은 sm-diag.js(SM_DIAG.computeGroup)로 같은 날·종류·시험·반끼리 묶어 계산한다.
      시험 결과에는 code(시험 코드)·n(문항 수)·dk(진단지 id)가 더 붙는다. */
 (function () {
   var TYPE_ALIAS = {
@@ -320,9 +320,15 @@
     }
     return null;
   }
+  // 스캔 채점 줄이 이미 들어 있나: 'same' 바로 이 채점, 'newer' 더 나중에 올린 스캔, '' 이전 기록 (t.su 올린 시각, t.sa 채점 끝난 시각)
+  function scanSeen(it) {
+    var t = it.ex && it.ex.t;
+    if (!it.jid || !t || !t.su) return '';
+    return t.su > it.jup ? 'newer' : t.su === it.jup && t.sa === it.jat ? 'same' : '';
+  }
   function dupKey(it) { return it.sid + '|' + it.date + '|' + it.type + '|' + nospace(it.title); }
 
-  /* ── 진단지: 6요소·반 평균 ── */
+  /* ── 진단지: 5요소·반 평균 ── */
   var _diagAll = null; // 이미 저장된 진단지 전체 (불러올 때 한 번 읽음)
   async function loadDiagAll() {
     if (_diagAll) return _diagAll;
@@ -342,9 +348,8 @@
       it.dgr = null;
       if (!it.dg || it.err || !it.sid || it.state === 'dupfile') return;
       var gk = itemGk(it), G = _groups[gk] = _groups[gk] || { members: [], items: [], old: [] };
-      it.dg.hw = SM_DIAG.hwScore(_ses[it.sid], it.date);
       G.items.push(it);
-      G.members.push({ id: 'f' + _items.indexOf(it), n: it.dg.n, wrong: it.dg.wrongList, causes: it.dg.causes, diff: it.dg.diff, score: it.entry.score, hw: it.dg.hw });
+      G.members.push({ id: 'f' + _items.indexOf(it), n: it.dg.n, wrong: it.dg.wrongList, causes: it.dg.causes, diff: it.dg.diff, score: it.entry.score });
       inFile[gk + '#' + it.sid] = 1;
     });
     // 같은 시험의 이미 저장된 진단지(다른 날 따로 올린 학생 등)도 반 평균에 넣는다
@@ -358,7 +363,7 @@
         if (!G) return;
         if (inFile[gk + '#' + sid]) { G.old.push({ sid: sid, dk: dk, replaced: true }); return; }
         G.old.push({ sid: sid, dk: dk, rec: r });
-        G.members.push({ id: 'o' + sid + '/' + dk, n: +r.n, wrong: SM_DIAG.expandNums(r.wrong), causes: r.causes || {}, diff: r.diff || {}, score: r.score, hw: r.six ? r.six.hw : null });
+        G.members.push({ id: 'o' + sid + '/' + dk, n: +r.n, wrong: SM_DIAG.expandNums(r.wrong), causes: r.causes || {}, diff: r.diff || {}, score: r.score });
       });
     });
     Object.keys(_groups).forEach(function (gk) {
@@ -435,7 +440,8 @@
       it.ex = findExisting(_ses[it.sid], it.date, it.type, it.title);
       if (seen[k]) { it.state = 'dupfile'; if (it.on == null) it.on = false; return; }
       seen[k] = 1;
-      if (it.ex) { it.state = 'exists'; if (it.on == null) it.on = false; }
+      // 스캔 채점: 같은 날 같은 시험지를 다시 채점했으면 이전 기록을 새 것으로 바꾼다 (이미 넣은 것·더 나중에 올린 것이 들어 있으면 그대로)
+      if (it.ex) { it.state = 'exists'; it.old = scanSeen(it); if (it.on == null) it.on = !!it.jid && !it.old; }
       else { it.state = 'new'; if (it.on == null) it.on = true; }
     });
     computeDiag();
@@ -451,6 +457,7 @@
     var done = Object.keys(by).filter(function (j) {
       return by[j].every(function (it) {
         var a = it.entry, b = it.ex && it.ex.t;
+        if (b && b.su) return !!scanSeen(it);
         return a && b && String(a.score) === String(b.score) && nospace(a.wrong) === nospace(b.wrong) && (!it.dg || !!b.dk);
       });
     }).map(function (j) { return { id: j, at: by[j][0].jat }; });
@@ -506,7 +513,7 @@
         var its = parseRows(await readXlsx(x.buf));
         if (!its.length) throw new Error('적힌 결과가 없어요');
         var known = !!(typeof students !== 'undefined' && students && students[x.sid]);
-        its.forEach(function (it) { it.jid = x.id; it.jat = x.at; if (known) it.fix = x.sid; _items.push(it); });
+        its.forEach(function (it) { it.jid = x.id; it.jat = x.at; it.jup = x.up; if (known) it.fix = x.sid; _items.push(it); });
       } catch (e) { console.error('scan xlsx', x.id, e); bad.push(x.stu || '?'); }
     }
     _items.forEach(function (it, i) { it.line = i + 1; });
@@ -634,7 +641,7 @@
         var s = ST[it.state] || ST.err;
         var chk;
         if (it.state === 'err' || it.state === 'pick') chk = '<input type="checkbox" disabled>';
-        else if (it.state === 'exists') chk = '<label class="xls-ow"><input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>덮어쓰기</label>';
+        else if (it.state === 'exists') chk = '<label class="xls-ow"><input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>' + (it.jid ? '이전 기록 지우고 저장' : '덮어쓰기') + '</label>' + (it.old === 'newer' ? '<div class="xls-warn">더 나중에 올린 채점이 이미 들어 있어요</div>' : '');
         else chk = '<input type="checkbox" onchange="xlsToggle(' + i + ',this.checked)"' + (it.on ? ' checked' : '') + '>';
         var who;
         if (it.err) who = esc(it.name) + (it.cls ? ' <span style="color:#6E6C78">(' + esc(it.cls) + ')</span>' : '');
@@ -662,12 +669,12 @@
     if (f) f.onchange = function () { if (f.files && f.files[0]) xlsLoad(f.files[0]); };
   }
 
-  // 진단지 줄: 원인·잘한 점·약한 점 고치기 + 6요소 + 미리보기
+  // 진단지 줄: 원인·잘한 점·약한 점 고치기 + 5요소 + 미리보기
   function dgRow(it, i) {
     var d = it.dg, r = it.dgr;
     var causeVal = d.causesRaw;
-    var info = r ? '<div class="xls-six">6요소 ' + esc(sixLine(r.six)) + (r.stat && r.stat.avg != null ? ' · 반 평균 ' + esc(r.stat.avg) + '점(' + esc(r.stat.k) + '명)' : '') + '</div>'
-      : (it.sid ? '' : '<div class="xls-warn">학생을 고르면 6요소를 계산해요</div>');
+    var info = r ? '<div class="xls-six">5요소 ' + esc(sixLine(r.six)) + (r.stat && r.stat.avg != null ? ' · 반 평균 ' + esc(r.stat.avg) + '점(' + esc(r.stat.k) + '명)' : '') + '</div>'
+      : (it.sid ? '' : '<div class="xls-warn">학생을 고르면 5요소를 계산해요</div>');
     var warn = (d.warn || []).map(function (w) { return '<div class="xls-warn">' + esc(w) + '</div>'; }).join('');
     return '<tr class="xs-dg"><td></td><td colspan="8"><div class="xls-dg">' +
       '<div><label>원인 (틀린 ' + (d.wrongList.length ? esc(d.wrongList.join(', ')) : '없음') + ')</label><input value="' + esc(causeVal) + '" placeholder="7:연산, 12:읽기" onchange="xlsDg(' + i + ',\'causes\',this.value)"></div>' +
@@ -761,6 +768,7 @@
         var up = {}, newRecs = {}, recOf = {}, touched = {}, placed = {};
         list.forEach(function (it) {
           var e = Object.assign({}, it.entry, { at: Date.now() + (n++) });
+          if (it.jid && it.jup) { e.su = it.jup; e.sa = it.jat; }
           var k = dupKey(it);
           if (placed[k]) { // 같은 파일 안의 같은 결과: 앞 줄 자리에 덮어씀
             var p = placed[k];
@@ -823,7 +831,7 @@
     render();
   };
 
-  // 진단지 저장: 이번에 저장한 학생은 진단지 전체, 같은 시험의 다른 학생은 6요소·반 평균만 새 값으로
+  // 진단지 저장: 이번에 저장한 학생은 진단지 전체, 같은 시험의 다른 학생은 5요소·반 평균만 새 값으로
   async function saveDiag(todo) {
     var saved = todo.filter(function (it) { return it.dgOk && it.dgr; });
     if (!saved.length || !window.SM_DIAG) return { ok: 0, fail: 0 };

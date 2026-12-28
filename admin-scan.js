@@ -51,7 +51,7 @@ async function scRegister(ids, title, next) {
   if (mode !== 'scan' || !window.xlsSheetOpen()) { if (mode === 'scan') scRender(); return; }   // 그사이 창을 닫았거나 다른 화면으로 갔으면 띄우지 않는다
   scRender();
   if (bad.length) alert('결과를 못 받은 학생이 있어요: ' + bad.join(', ') + '\n다시 눌러 주세요.');
-  var list = jobs.filter(function (x) { return got[x.id]; }).map(function (x) { return { id: x.id, sid: x.sid, stu: x.stu, at: x.doneAt, buf: got[x.id] }; });
+  var list = jobs.filter(function (x) { return got[x.id]; }).map(function (x) { return { id: x.id, sid: x.sid, stu: x.stu, at: x.doneAt, up: x.upAt, buf: got[x.id] }; });
   if (list.length) await window.xlsFromScan(list, title, { next: next || null, done: function () { if (mode === 'scan') scRender(); } });
   else window.xlsSheetClose(true);
 }

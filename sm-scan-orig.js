@@ -1,6 +1,6 @@
-/* 시험지 원본 받기 (2026-12 더함) — student.html, view.html, admin.html
+/* 시험지 원본 보기 (2026-12 더함. 12/28부터 바로 받지 않고 창에서 사진으로 보고, 원하면 PDF로 저장) — student.html, view.html, admin.html
    조교가 올린 학생 시험지를 노트북이 시험별로 나눠 올려 두면(3일 보관),
-   학생·학부모가 시험 결과 줄의 '진단지 보기' 옆 '시험지 원본'으로 받는다.
+   학생·학부모가 시험 결과 줄의 '진단지 보기' 옆 '시험지 원본'으로 본다.
    sm-diag.js 다음에 불러온다. smDiagBtn을 감싸 단추 하나를 더한다.
    서버: 로그인 서버 /scan/orig/find {date} → 그날 원본 목록 (자기 것만), /scan/orig/get/<fid> */
 (function () {
@@ -27,34 +27,109 @@
       '.smo-t{font-size:17px;font-weight:800;margin-bottom:4px}.smo-s{font-size:12.5px;color:#6B6976;margin-bottom:12px}' +
       '.smo-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:#F3F2F8;border-radius:12px;padding:12px 14px;margin-top:8px;font:inherit;font-size:14.5px;font-weight:700;color:#1D1C24;cursor:pointer}' +
       '.smo-i span{margin-left:auto;font-size:12px;color:#127556;font-weight:800}' +
+      '.smo-v{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:#1C1C1E;font-family:inherit}' +
+      '.smo-vh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#fff;color:#1D1C24}' +
+      '.smo-vh b{flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.smo-vh button{flex-shrink:0;height:40px;border:none;border-radius:20px;padding:0 14px;background:#F2F2F7;color:#5443D6;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}' +
+      '.smo-vh button:disabled{opacity:.5}.smo-vh .smo-vx{width:40px;padding:0;font-size:20px;color:#3A3A3C}' +
+      '.smo-vb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 12px calc(20px + env(safe-area-inset-bottom))}' +
+      '.smo-vb img{display:block;width:100%;max-width:900px;margin:0 auto 12px;border-radius:6px;background:#fff;cursor:zoom-in}' +
+      '.smo-vb.big img{width:220%;max-width:none;cursor:zoom-out}' +
+      '.smo-vm{padding:28px 12px;text-align:center;color:#EBEBF0;font-size:14px;line-height:1.7;word-break:keep-all}' +
+      '@media print{.smo-v{display:none}}' +
       '.smo-x{display:block;width:100%;margin-top:14px;border:none;background:none;font:inherit;font-size:14px;color:#6B6976;cursor:pointer}';
     document.head.appendChild(st);
   }
 
-  async function download(fid, btn) {
-    var t = btn && btn.textContent;
-    if (btn) { btn.disabled = true; btn.textContent = '받는 중…'; }
+  // PDF를 그림으로 바꾸는 도구 (조교 화면과 같은 파일). 변조 확인 값이 다르면 브라우저가 실행하지 않는다
+  var LIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', _lib = null;
+  var SRI = { pdf: 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==', worker: 'sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==' };
+  function lib() {
+    if (!_lib) _lib = (async function () {
+      if (!window.pdfjsLib) await new Promise(function (ok, no) {
+        var s = document.createElement('script');
+        s.integrity = SRI.pdf; s.crossOrigin = 'anonymous'; s.src = LIB + 'pdf.min.js'; s.onload = ok; s.onerror = no;
+        document.head.appendChild(s);
+      });
+      var r = await fetch(LIB + 'pdf.worker.min.js', { integrity: SRI.worker });
+      if (!r.ok) throw new Error('worker');
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([await r.blob()], { type: 'text/javascript' }));
+    })().catch(function (e) { _lib = null; throw e; });
+    return _lib;
+  }
+  var _view = null;   // { el, urls }
+  window.smOrigViewClose = function () {
+    if (!_view) return;
+    _view.el.remove(); _view.urls.forEach(function (u) { URL.revokeObjectURL(u); });
+    if (_view.back && _view.back.focus) _view.back.focus();
+    _view = null;
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && _view) { e.stopPropagation(); window.smOrigViewClose(); } }, true);
+  // 원본을 창에서 사진으로 보여 준다. 그림으로 못 바꾸면 PDF 저장은 할 수 있게 둔다
+  async function view(f, btn) {
+    var t = btn && btn.textContent, blob, name = '시험지.pdf';
+    if (btn) { btn.disabled = true; btn.textContent = '여는 중…'; }
     try {
-      var res = await window.smWorkerFetch('/scan/orig/get/' + encodeURIComponent(fid));
-      if (!res.ok) { var j = null; try { j = await res.json(); } catch (e) {} throw new Error((j && j.error) || '받지 못했어요'); }
-      var name = '시험지.pdf';
+      var res = await window.smWorkerFetch('/scan/orig/get/' + encodeURIComponent(f.fid));
+      if (!res.ok) { var j = null; try { j = await res.json(); } catch (e) {} throw new Error((j && j.error) || '불러오지 못했어요'); }
       try { name = decodeURIComponent(res.headers.get('X-File-Name') || name); } catch (e) {}
-      var url = URL.createObjectURL(await res.blob());
-      var a = document.createElement('a'); a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    } catch (e) { say(e.message || '받지 못했어요'); }
-    if (btn) { btn.disabled = false; btn.textContent = t; }
+      blob = await res.blob();
+    } catch (e) { say(e.message || '불러오지 못했어요'); return; }
+    finally { if (btn) { btn.disabled = false; btn.textContent = t; } }
+    style(); window.smOrigClose(); window.smOrigViewClose();
+    var el = document.createElement('div'), me = _view = { el: el, urls: [], back: btn };
+    el.className = 'smo-v'; el.id = 'smoView'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '시험지 원본');
+    el.innerHTML = '<div class="smo-vh"><b>' + esc(f.title || f.kind || '시험지 원본') + '</b><button type="button" class="smo-vs">PDF 저장</button><button type="button" class="smo-vx" aria-label="닫기">×</button></div>' +
+      '<div class="smo-vb"><div class="smo-vm">사진을 불러오는 중이에요</div></div>';
+    document.body.appendChild(el);
+    var box = el.querySelector('.smo-vb'), msg = el.querySelector('.smo-vm');
+    el.querySelector('.smo-vx').onclick = window.smOrigViewClose;
+    el.querySelector('.smo-vs').onclick = function () { save(blob, name); };
+    el.querySelector('.smo-vx').focus();
+    box.onclick = function (e) {   // 사진을 누르면 누른 자리를 크게, 다시 누르면 원래대로
+      if (e.target.tagName !== 'IMG') return;
+      var r = e.target.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      box.classList.toggle('big');
+      var q = e.target.getBoundingClientRect(), b = box.getBoundingClientRect();
+      box.scrollLeft += q.left + q.width * fx - b.left - b.width / 2; box.scrollTop += q.top + q.height * fy - b.top - b.height / 2;
+    };
+    var doc = null;
+    try {
+      await lib();
+      doc = await window.pdfjsLib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
+      for (var i = 1; i <= doc.numPages && _view === me; i++) {
+        var pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1500 / v1.width });
+        var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        await pg.render({ canvasContext: cv.getContext('2d', { alpha: false }), viewport: vp }).promise;
+        var im = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.85); });
+        cv.width = cv.height = 0;
+        if (_view !== me) break;
+        var img = document.createElement('img'), u = URL.createObjectURL(im);
+        me.urls.push(u); img.src = u; img.alt = i + '쪽';
+        box.insertBefore(img, msg);
+        msg.textContent = i < doc.numPages ? i + ' / ' + doc.numPages + '쪽 불러왔어요' : '';
+      }
+      msg.remove();
+    } catch (e) {
+      console.error('orig view', e);
+      msg.textContent = '사진으로 보여 주지 못했어요. 위의 PDF 저장을 눌러 받아 주세요.';
+    } finally { if (doc) doc.destroy(); }
+  }
+  function save(blob, name) {
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
   window.smOrigClose = function () { var o = document.getElementById('smoOv'); if (o) o.remove(); };
   function chooser(files, d) {
     style(); window.smOrigClose();
     var ov = document.createElement('div'); ov.className = 'smo-ov'; ov.id = 'smoOv';
     ov.onclick = function (ev) { if (ev.target === ov) window.smOrigClose(); };
-    ov.innerHTML = '<div class="smo-pg"><div class="smo-t">시험지 원본</div><div class="smo-s">' + esc(d.date) + ' · 받을 시험지를 눌러 주세요</div>' +
-      files.map(function (f) { return '<button class="smo-i" data-f="' + esc(f.fid) + '">' + esc(f.title || f.kind || '시험지') + '<span>받기</span></button>'; }).join('') +
+    ov.innerHTML = '<div class="smo-pg"><div class="smo-t">시험지 원본</div><div class="smo-s">' + esc(d.date) + ' · 볼 시험지를 눌러 주세요</div>' +
+      files.map(function (f) { return '<button class="smo-i" data-f="' + esc(f.fid) + '">' + esc(f.title || f.kind || '시험지') + '<span>보기</span></button>'; }).join('') +
       '<button class="smo-x" onclick="smOrigClose()">닫기</button></div>';
-    ov.querySelectorAll('.smo-i').forEach(function (b) { b.onclick = function () { download(b.getAttribute('data-f'), b); }; });
+    ov.querySelectorAll('.smo-i').forEach(function (b) { b.onclick = function () { view(files.filter(function (f) { return f.fid === b.getAttribute('data-f'); })[0], b); }; });
     document.body.appendChild(ov);
   }
 
@@ -77,7 +152,7 @@
       // 같은 시험(코드·이름)이 있으면 그것만, 없으면 그날 것을 모두 보여 준다
       var same = files.filter(function (f) { return (d.code && f.code && f.code === d.code) || (d.title && f.title && f.title === d.title); });
       var pick = same.length ? same : files;
-      if (pick.length === 1) await download(pick[0].fid, btn);
+      if (pick.length === 1) await view(pick[0], btn);
       else chooser(pick, d);
     } catch (e) {
       say(e.code === 404 ? '시험지 원본은 준비 중이에요' : (e.message || '불러오지 못했어요'));

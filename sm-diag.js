@@ -4,17 +4,17 @@
        fb:{문항:{c:풀이 판정(ok·gap·wrong·other·none), t:글}},
        six:{con,rea,str,cal,fin,hw}, stat:{k, avg, rate:"90,60,…", six:{…}}, prev:{score,total,title,date}, at }
    - 결과지에는 반 평균·반 정답률을 보여 주지 않는다(계산에만 씀). 위쪽은 이번 점수만(이전 회차 점수도 보여 주지 않음).
-   - 입력·계산: admin-xlsx-import.js가 엑셀을 불러올 때 여기 함수로 6요소와 반 평균을 계산해 저장한다.
+   - 입력·계산: admin-xlsx-import.js가 엑셀을 불러올 때 여기 함수로 5요소와 반 평균을 계산해 저장한다.
    - 보기: student.html(학습 현황)·view.html(학부모 그날 기록)의 시험 결과에 '진단지' 단추가 붙고, 누르면 한 장 결과지가 열린다.
-   6요소: 개념·읽기·전략·연산·완주는 틀린 문항의 원인에서, 숙제는 숙제완성도 최근 4번 평균에서 나온다. */
+   5요소: 개념·읽기·전략·연산·완주는 틀린 문항의 원인에서 나온다. 모두 그 회차 답안지만 쓴다.
+   (숙제완성도는 그 시험의 결과가 아니라서 2026-12-28에 뺐다. 예전 진단지의 six.hw는 남아 있어도 보여 주지 않는다) */
 (function () {
   var EL = [
     { k: 'con', s: '개념', f: '개념 이해', d: '공식·정의·성질을 정확히 알고 쓰는 힘' },
     { k: 'rea', s: '읽기', f: '조건 읽기', d: '조건과 묻는 것을 빠짐없이 읽는 힘' },
     { k: 'str', s: '전략', f: '풀이 전략', d: '풀이 방향을 바르게 잡는 힘' },
     { k: 'cal', s: '연산', f: '연산 정확', d: '계산·부호·전개를 실수 없이 하는 힘' },
-    { k: 'fin', s: '완주', f: '끝까지 풀기', d: '빈칸 없이 끝까지 풀어내는 힘' },
-    { k: 'hw', s: '숙제', f: '숙제 성실', d: '숙제완성도 최근 4번 평균' }
+    { k: 'fin', s: '완주', f: '끝까지 풀기', d: '빈칸 없이 끝까지 풀어내는 힘' }
   ];
   var CAUSE_KEYS = ['con', 'rea', 'str', 'cal', 'fin'];
   var ALIAS = {
@@ -99,17 +99,8 @@
     return map;
   }
 
-  // 숙제: 시험 날짜까지의 수업 기록 중 숙제완성도(eval 0~5)가 있는 최근 4번 평균. A=100 … E=20, F(안함)=0
-  function hwScore(sessions, date) {
-    var arr = Object.values(sessions || {}).filter(function (r) {
-      return r && r.date && (!date || r.date <= date) && r.eval != null && r.eval >= 0 && r.eval <= 5;
-    }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 4);
-    if (!arr.length) return null;
-    return Math.round(arr.reduce(function (s, r) { return s + r.eval * 20; }, 0) / arr.length);
-  }
-
   /* 한 시험(같은 날·종류·시험·반) 묶음 계산
-     members: [{ id, n, wrong:[번호], causes:{번호:요소}, diff:{번호:상중하}, score, hw }]
+     members: [{ id, n, wrong:[번호], causes:{번호:요소}, diff:{번호:상중하}, score }]
      → { k, n, rate:[1..n 정답률 0~1], avg, six:{반 평균}, per:{id: six} } */
   function computeGroup(members) {
     var list = (members || []).filter(function (m) { return m && m.n > 0; });
@@ -158,7 +149,6 @@
     // 틀렸는데 원인을 하나도 모르면 깎을 곳이 없어 모두 100점이 된다 → 점수를 내지 않는다
     var none = noCause(m.wrong, m.causes, m.n);
     CAUSE_KEYS.forEach(function (key) { out[key] = none ? null : Math.round(clamp(s[key])); });
-    out.hw = m.hw == null ? null : Math.round(clamp(m.hw));
     return out;
   }
 
@@ -210,16 +200,16 @@
   function hexSvg(six, avg) {
     var cx = 130, cy = 118, R = 84, pts = function (vals) {
       return EL.map(function (e, i) {
-        var v = vals && vals[e.k] != null ? vals[e.k] : 0, a = -Math.PI / 2 + i * Math.PI / 3, r = R * v / 100;
+        var v = vals && vals[e.k] != null ? vals[e.k] : 0, a = -Math.PI / 2 + i * 2 * Math.PI / EL.length, r = R * v / 100;
         return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1);
       }).join(' ');
     };
-    var h = '<svg viewBox="0 0 260 240" width="100%" role="img" aria-label="6요소 그래프">';
+    var h = '<svg viewBox="0 0 260 240" width="100%" role="img" aria-label="5요소 그래프">';
     [25, 50, 75, 100].forEach(function (lv) {
-      h += '<polygon points="' + pts({ con: lv, rea: lv, str: lv, cal: lv, fin: lv, hw: lv }) + '" fill="none" stroke="#E7E3F5" stroke-width="1"/>';
+      h += '<polygon points="' + pts({ con: lv, rea: lv, str: lv, cal: lv, fin: lv }) + '" fill="none" stroke="#E7E3F5" stroke-width="1"/>';
     });
     EL.forEach(function (e, i) {
-      var a = -Math.PI / 2 + i * Math.PI / 3;
+      var a = -Math.PI / 2 + i * 2 * Math.PI / EL.length;
       h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R * Math.cos(a)).toFixed(1) + '" y2="' + (cy + R * Math.sin(a)).toFixed(1) + '" stroke="#E7E3F5"/>';
       var lx = cx + (R + 18) * Math.cos(a), ly = cy + (R + 18) * Math.sin(a) + 4;
       var v = six && six[e.k] != null && isFinite(Number(six[e.k])) ? Number(six[e.k]) : '–';
@@ -256,16 +246,16 @@
       }
       h += '</div>';
     }
-    // 원인을 하나도 모르는 시험은 6요소를 그리지 않는다 (예전에 저장된 '모두 100'도 여기서 걸러진다)
+    // 원인을 하나도 모르는 시험은 5요소를 그리지 않는다 (예전에 저장된 '모두 100'도 여기서 걸러진다)
     var none = noCause(wrong, causes, n), lost = wrong.filter(function (q) { return (!n || q <= n) && !ELK[causes[q]]; });
-    if (none) h += '<div class="smd-sec">6요소</div><div class="smd-none">시험지에 남은 풀이로는 틀린 원인을 알 수 없어 6요소를 내지 않았어요. 풀이 과정을 적으면 어디서 틀렸는지 볼 수 있어요.</div>';
-    else h += '<div class="smd-sec">6요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}) + '</div><div class="smd-els">';
+    if (none) h += '<div class="smd-sec">5요소</div><div class="smd-none">시험지에 남은 풀이로는 틀린 원인을 알 수 없어 5요소를 내지 않았어요. 풀이 과정을 적으면 어디서 틀렸는지 볼 수 있어요.</div>';
+    else h += '<div class="smd-sec">5요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}) + '</div><div class="smd-els">';
     if (!none) EL.forEach(function (e) {
       var v = d.six && d.six[e.k] != null && isFinite(Number(d.six[e.k])) ? Number(d.six[e.k]) : null;
       h += '<div class="smd-el" title="' + esc(e.d) + '"><span class="nm">' + e.f + '</span><span class="bar"><i style="width:' + (v || 0) + '%"></i></span>' +
         '<span class="smd-v">' + (v == null ? '–' : v) + '</span></div>';
     });
-    if (!none) h += '</div></div>' + (lost.length ? '<div class="smd-none">원인을 알 수 없는 ' + lost.length + '문항은 6요소에 넣지 않았어요.</div>' : '');
+    if (!none) h += '</div></div>' + (lost.length ? '<div class="smd-none">원인을 알 수 없는 ' + lost.length + '문항은 5요소에 넣지 않았어요.</div>' : '');
     var byC = {};
     wrong.forEach(function (q) { if (q <= n || !n) { var c = causes[q] || '_'; (byC[c] = byC[c] || []).push(q); } });
     if (wrong.length) {
@@ -286,7 +276,7 @@
           (x && ELK[c] ? '<i class="smf-c">' + ELK[c].s + '</i>' : '') + '</div><div class="t">' + mathText(f.t) + '</div></div>';
       });
     }
-    if (!none) h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요. 숙제는 숙제완성도 최근 4번 평균이에요(A 100 · B 80 · C 60 · D 40 · E 20).</div>';
+    if (!none) h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요.</div>';
     return h;
   }
 
@@ -334,6 +324,6 @@
   window.SM_DIAG = {
     EL: EL, CAUSE_KEYS: CAUSE_KEYS, ALIAS: ALIAS, BASE: BASE,
     expandNums: expandNums, parseCauses: parseCauses, causesText: causesText, parseDiff: parseDiff, FB: FB, parseFb: parseFb,
-    hwScore: hwScore, computeGroup: computeGroup, sheetHtml: sheetHtml, show: show, showHtml: showHtml, style: ensureStyle, noCause: noCause
+    computeGroup: computeGroup, sheetHtml: sheetHtml, show: show, showHtml: showHtml, style: ensureStyle, noCause: noCause
   };
 })();

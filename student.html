@@ -1472,7 +1472,7 @@ function renderPlanCal() {
     (function(date, ps, hasOd) {
       cell.addEventListener('click', function() {
         // 기록이 있으면 상세, 없으면 바로 그날 타임라인으로 이동해 제출
-        if (ps.length || hasOd) openPlanDetail(date, ps);
+        if (ps.length || hasOd || Object.keys(dayTests(date)).length) openPlanDetail(date, ps);
         else jumpToDate(date === today() ? null : date);
       });
       cell.dataset.d = date;
@@ -1487,6 +1487,11 @@ function renderPlanCal() {
     cell.innerHTML = '<span class="plan-cal-day-num">' + d + '</span>';
     grid.appendChild(cell);
   }
+}
+function dayTests(ds) {
+  var out = {};
+  Object.values(sessions || {}).forEach(function(r){ if (r && r.date === ds && window.smHasTests && smHasTests(r)) Object.assign(out, r.tests); });
+  return out;
 }
 function openPlanDetail(ds, plans) {
   var parts = ds.split('-');
@@ -1513,6 +1518,9 @@ function openPlanDetail(ds, plans) {
       html += '</div>';
     });
   }
+  // 그날 시험·숙제 결과와 진단지 단추 (학부모 화면의 하루 기록처럼)
+  var dt = dayTests(ds);
+  if (Object.keys(dt).length) html += '<div class="pdm-item"><div class="pdm-item-head"><span class="plan-type-badge badge-plan">시험·숙제</span></div>' + smTestsHtml(dt, ds) + '</div>';
   plans.sort(function(a,b){ return (a.ts||0)-(b.ts||0); }).forEach(function(p) {
     var badge = p.type === 'done'
       ? '<span class="plan-type-badge badge-done">완료</span>'
