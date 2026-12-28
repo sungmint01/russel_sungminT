@@ -30,6 +30,7 @@
 
   // 감점·가점 기준 (성민 결정 12/23 + 난이도 보정)
   var BASE = 300;          // 한 문항 기본 감점 = BASE ÷ 문항 수
+  var MIN_N = 20;          // 문항이 이보다 적은 시험도 20문항으로 보고 깎는다 (성민 결정 12/28: 10문항에서 3개 틀리면 5점이 되던 것)
   var MIN_K = 5;           // 응시 인원이 이보다 적으면 반 정답률을 '보통(60%)'과 섞어 쓴다
   var MID_P = 0.6;
   var DIFF_P = { '상': 0.3, '중': 0.6, '하': 0.85 };
@@ -134,7 +135,7 @@
     return w.length > 0 && !w.some(function (q) { return causes && ELK[causes[q]]; });
   }
   function sixOf(m, rate, k) {
-    var unit = BASE / m.n, s = { con: 100, rea: 100, str: 100, cal: 100, fin: 100 };
+    var unit = BASE / Math.max(m.n, MIN_N), s = { con: 100, rea: 100, str: 100, cal: 100, fin: 100 };
     for (var q = 1; q <= m.n; q++) {
       var p = pEff(q, m, rate, k);
       if (m.wrong.indexOf(q) >= 0) {
