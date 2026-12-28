@@ -465,6 +465,7 @@ const LIB_SRI={
 };
 const WD='일월화수목금토';
 const unfold=new Set();   // 학생 이름을 펼친 반 (다시 그려도 유지)
+let moreOpen=false;       // '수업 요일이 정해지지 않은 반'을 펼쳤는지 (다시 그려도 유지)
 let mk=null, ansCache=null;   // mk: 정오 확인 중인 작업 {id,status,tests,dirty}
 let hw=null, hwToday={}, hwOn=false;   // hw: 숙제 검사 중인 반 {cls,date,items:{학생:{b,p,n}},dirty}  hwToday: 오늘 표시된 것(반 카드의 숫자)  hwOn: 서버가 숙제 검사를 받는 버전인지
 let students=[], classDays={}, jobs=[], keepDays=7, selDay=0, cur=null, pickFiles=[], pollT=null, _libs=null, busy=false;
@@ -616,7 +617,7 @@ function render(){
   const on=classesOn(selDay).filter(c=>m[c]).sort((a,b)=>a.localeCompare(b,'ko'));
   const noDay=Object.keys(m).filter(c=>!classDays[c]).sort((a,b)=>a.localeCompare(b,'ko'));
   let h=on.length?on.map(c=>clsCard(c,m[c])).join(''):`<div class="empty">${WD[selDay]}요일에 수업하는 반이 없어요<br>다른 요일을 누르거나 이름으로 찾아 주세요</div>`;
-  if(noDay.length) h+=`<details class="more"><summary>수업 요일이 정해지지 않은 반 (${noDay.length})</summary>${noDay.map(c=>clsCard(c,m[c])).join('')}</details>`;
+  if(noDay.length) h+=`<details class="more"${moreOpen?' open':''} ontoggle="moreOpen=this.open"><summary>수업 요일이 정해지지 않은 반 (${noDay.length})</summary>${noDay.map(c=>clsCard(c,m[c])).join('')}</details>`;
   el.innerHTML=h;
 }
 
