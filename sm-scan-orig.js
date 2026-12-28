@@ -1,5 +1,5 @@
 /* 시험지 원본 받기 (2026-12 더함) — student.html, view.html
-   조교가 올린 학생 시험지를 노트북이 시험별로 나눠 올려 두면(30일 보관),
+   조교가 올린 학생 시험지를 노트북이 시험별로 나눠 올려 두면(3일 보관),
    학생·학부모가 시험 결과 줄의 '진단지 보기' 옆 '시험지 원본'으로 받는다.
    sm-diag.js 다음에 불러온다. smDiagBtn을 감싸 단추 하나를 더한다.
    서버: 로그인 서버 /scan/orig/find {date} → 그날 원본 목록 (자기 것만), /scan/orig/get/<fid> */
@@ -67,7 +67,7 @@
       if (!d || !d.date) throw new Error('시험 날짜를 찾지 못했어요');
       var r = await window.smWorkerJson('/scan/orig/find', JSON.stringify({ date: d.date }), { 'Content-Type': 'application/json' });
       var files = r.files || [];
-      if (!files.length) { say('이 시험의 원본이 아직 없어요 (올린 뒤 ' + (r.keepDays || 30) + '일 보관)'); return; }
+      if (!files.length) { say('이 시험의 원본이 아직 없어요 (올린 뒤 ' + (r.keepDays || 3) + '일 보관)'); return; }
       // 같은 시험(코드·이름)이 있으면 그것만, 없으면 그날 것을 모두 보여 준다
       var same = files.filter(function (f) { return (d.code && f.code && f.code === d.code) || (d.title && f.title && f.title === d.title); });
       var pick = same.length ? same : files;

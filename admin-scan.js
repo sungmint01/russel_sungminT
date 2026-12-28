@@ -98,7 +98,7 @@ function scRender() {
   if (!el) return;
   var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2><button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
     '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 엑셀은 받아서 \'엑셀 결과 불러오기\'로 직접 등록해 주세요. ' +
-    '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 30일 뒤 자동으로 지워져요.</div>';
+    '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 3일 뒤 자동으로 지워져요. 수업 기록에 불러온 점수와 진단지는 계속 남아요.</div>';
   if (_scErr) h += '<div class="scv-empty">' + scEsc(_scErr) + '</div>';
   else if (!_scJobs) h += '<div class="scv-empty">불러오는 중…</div>';
   else if (!_scJobs.length) h += '<div class="scv-empty">아직 올라온 스캔이 없어요</div>';
