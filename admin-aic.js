@@ -164,10 +164,11 @@ function aicLogDraw() {
   el.innerHTML = h;
 }
 // Gemini가 만든 초안을 기록에 남긴다 (runAic 이 부른다). 실패해도 초안 창은 그대로 쓴다
-function aicLogSave(texts) {
-  var c = _aicCtx;
+// ctx, kind: 초안을 부탁할 때의 학생과 종류 (만드는 사이 다른 학생 창을 열었을 때)
+function aicLogSave(texts, ctx, kind) {
+  var c = ctx || _aicCtx;
   if (!c || !c.sid || !texts || !texts.length) return;
-  aicApi('log', { sid: c.sid, date: c.date, kind: _aicKind, pid: c.pid, texts: texts, src: 'g' })
+  aicApi('log', { sid: c.sid, date: c.date, kind: kind || _aicKind, pid: c.pid, texts: texts, src: 'g' })
     .then(function () { if (_aicCtx === c) aicLogLoad(); })
     .catch(function (e) { if (_aicCtx === c && !_aicLog) { _aicLogNote = aivServerMsg(e); aicLogDraw(); } });
 }
@@ -447,7 +448,7 @@ async function aivSavePlanner(el) {
     if (old.trim() && old.trim() !== val && !confirm('이미 코멘트가 있어요. 이 글로 바꿀까요?')) { el.disabled = false; return; }
     // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다 (기록 창의 플래너 코멘트 저장과 같은 규칙)
     await ref.update(val !== old ? { comment: val, cRead: null } : { comment: val });
-    if (planners[r.sid] && planners[r.sid][r.pid]) planners[r.sid][r.pid].comment = val;
+    if (window.plannerTouched) plannerTouched(r.sid, r.pid, { comment: val });
     delete _avText[r.key];
     toast((students[r.sid] || {}).name + ' ' + (r.type === 'done' ? '완료' : '계획') + ' 플래너 코멘트를 저장했어요');
     aivRender();

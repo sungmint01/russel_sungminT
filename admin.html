@@ -61,6 +61,8 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
   .sb-overlay{display:none;position:fixed;inset:0;background:rgba(45,38,80,.45);backdrop-filter:blur(2px);z-index:850}
   .sb-overlay.mob-open{display:block}
   #detail,#hwMgr{padding:56px 14px 22px!important}
+  /* 왼쪽 위 메뉴 단추가 화면 제목을 가리지 않게 */
+  #clinicMgr,#ansMgr,#textbookMgr,#od4pStatus,#plannerStatus,#consultView,#noticeView,#todayView,#claudeView,#aicView,#scanView,#xlsMgr{padding-top:64px!important}
 }
 .sb-head{padding:20px 16px 12px}
 .sb-head h1{color:#fff;font-size:15px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
@@ -212,6 +214,7 @@ textarea.inp{resize:vertical;min-height:68px}
 .ps-badge{display:inline-flex;align-items:center;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
 .ps-done{background:#E2F4EC;color:#357A63}
 .ps-missing{background:#F2EFFC;color:#6E6C78}
+.ps-cm{display:inline-block;margin-left:7px;font-size:12px;font-weight:600;color:#8A5312;white-space:nowrap}.ps-cm.ok{color:#6E6C78;font-weight:500}
 .ps-empty{text-align:center;padding:32px;color:#6E6C78;font-size:13px}
 .ps-badge.ps-done.clickable{cursor:pointer;transition:.15s}
 .ps-badge.ps-done.clickable:hover{background:#C9EADD;color:#2F6B58}
@@ -820,7 +823,7 @@ textarea.inp{resize:vertical;min-height:68px}
       </div>
       <div class="fr">
         <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="bmDate" type="date" onchange="if(bmSelectedClass)updateBMStudentList(bmSelectedClass,true)"></div>
-        <div class="fg"><label class="fl">회차</label><input class="inp" id="bmNum" type="number" min="1" placeholder="자동"></div>
+        <div class="fg"><label class="fl">회차</label><input class="inp" id="bmNum" type="number" min="1" placeholder="선택"></div>
       </div>
       <div class="fg"><label class="fl">진도</label><input class="inp" id="bmProg" type="text" placeholder="예: 수I 삼각함수 3단원"></div>
       <div class="fg"><label class="fl">오늘 숙제</label><input class="inp" id="bmHwC" type="text" placeholder="숙제 내용 (선택)"></div>
@@ -837,7 +840,7 @@ textarea.inp{resize:vertical;min-height:68px}
       <input type="hidden" id="rmId">
       <div class="fr">
         <div class="fg"><label class="fl">날짜 *</label><input class="inp" id="rmDate" type="date" onchange="rmDateChange()"></div>
-        <div class="fg"><label class="fl">회차</label><input class="inp" id="rmNum" type="number" min="1" placeholder="1"></div>
+        <div class="fg"><label class="fl">회차</label><input class="inp" id="rmNum" type="number" min="1" placeholder="선택"></div>
       </div>
       <div class="hw-miss-note" id="rmHave" style="display:none;grid-column:1/-1;background:#F1EFFA;color:#5B4FA8;margin:0 0 4px"></div>
       <div class="fg"><label class="fl">진도</label><input class="inp" id="rmProg" type="text" placeholder="예: 수I 삼각함수 3단원 p.125~140"></div>
@@ -1842,13 +1845,16 @@ async function runDateMover(){
   const allSessions=sessSnap.val()||{};
   const allPlanners=planSnap.val()||{};
   const updates={};
-  let sessCnt=0, planCnt=0;
+  let sessCnt=0, planCnt=0; const kept=[];
   Object.entries(students).forEach(function([sid,s]){
     if(selCls && (s.cls||'미지정')!==selCls) return;
     // 세션 이동
     const sess=allSessions[sid]||{};
-    Object.entries(sess).forEach(function([rid,r]){
-      if(r.date===from){
+    // 새 날짜에 이미 기록이 있으면 하루에 기록이 둘이 되어 하나가 가려진다: 그 학생은 그대로 둔다
+    const clash=recIdOn(sess,to)&&recIdOn(sess,from);
+    if(clash) kept.push(s.name||'?');
+    else Object.entries(sess).forEach(function([rid,r]){
+      if(r&&r.date===from){
         updates[`smSessions/${sid}/${rid}/date`]=to;
         sessCnt++;
       }
@@ -1856,14 +1862,16 @@ async function runDateMover(){
     // 플래너 이동
     const plans=allPlanners[sid]||{};
     Object.entries(plans).forEach(function([pid,p]){
-      if(p.date===from){
+      if(p&&p.date===from){
         updates[`smPlanners/${sid}/${pid}/date`]=to;
         planCnt++;
       }
     });
   });
-  if(!sessCnt&&!planCnt){toast('해당 날짜의 데이터가 없습니다');document.getElementById('dmInfo').textContent='해당 조건의 데이터 없음';return;}
-  await db.ref().update(updates);
+  const keptMsg=kept.length?`${to}에 이미 수업 기록이 있어 옮기지 않은 학생: ${kept.join(', ')}`:'';
+  if(!sessCnt&&!planCnt){toast(kept.length?'옮긴 기록이 없습니다':'해당 날짜의 데이터가 없습니다');document.getElementById('dmInfo').textContent=keptMsg||'해당 조건의 데이터 없음';return;}
+  try{ await db.ref().update(updates); }catch(e){ document.getElementById('dmInfo').textContent='옮기지 못했습니다: '+e.message; return; }
+  if(keptMsg) alert(keptMsg+'\n그 학생 화면에서 직접 옮겨 주세요.');
   toast(`✅ 세션 ${sessCnt}개 · 플래너 ${planCnt}개를 ${to}로 이동했습니다`);
   closeDateMover();
 }
@@ -2079,6 +2087,7 @@ async function cleanOldPlanners(){
     const deletes=[];
     Object.entries(all).forEach(function([stuId,stuPlanners]){
       Object.entries(stuPlanners).forEach(function([pid,p]){
+        if(!p) return;
         if((p.ts||0)<limit){
           deletes.push(db.ref('smPlanners/'+stuId+'/'+pid).remove());
           deletes.push(db.ref('smPlannerImages/'+pid).remove());
@@ -2863,10 +2872,12 @@ function buildCliEntry(title, r){
          (r.earnedPts !== null && r.earnedPts !== undefined ? ', ' + r.earnedPts + '점' : '');
 }
 // cli는 여러 클리닉이 줄 단위로 쌓이므로 해당 제목 줄만 교체
+function cliIsLine(line, title){ line = String(line).trim(); return line === title || line.indexOf(title + ',') === 0; }   // '1회'가 '10회' 줄과 섞이지 않게
+function cliHas(cli, title){ return String(cli || '').split('\n').some(function(l){ return cliIsLine(l, title); }); }
 function mergeCliLines(prevCli, title, entry){
   var lines = (prevCli || '').trim() ? String(prevCli).trim().split('\n') : [];
   var i = -1;
-  for (var k = 0; k < lines.length; k++) { if (lines[k].indexOf(title) === 0) { i = k; break; } }
+  for (var k = 0; k < lines.length; k++) { if (cliIsLine(lines[k], title)) { i = k; break; } }
   if (i >= 0) lines[i] = entry; else lines.push(entry);
   return lines.join('\n');
 }
@@ -2893,7 +2904,7 @@ async function adminRegrade(cid,sid){
   // 학생 기록(cli)의 해당 클리닉 줄만 교체. note는 '학부모 전달 메모'이므로 건드리지 않는다.
   const sesSnap=await db.ref('smSessions/'+sid).get();
   const sessions=sesSnap.val()||{};
-  const sesEntry=Object.entries(sessions).find(([,s])=>s.cli&&s.cli.startsWith(cs.title));
+  const sesEntry=Object.entries(sessions).find(([,s])=>s&&cliHas(s.cli,cs.title));
   if(sesEntry){
     const entry=buildCliEntry(cs.title,{score:score,total:total,earnedPts:earnedPts});
     const fresh=await db.ref('smSessions/'+sid+'/'+sesEntry[0]+'/cli').get();
@@ -2912,8 +2923,9 @@ async function deleteClinicResult(cid,sid,name){
   const sessions=sesSnap.val()||{};
   const cs=clinicSets[cid];
   if(cs){
-    const entry=Object.entries(sessions).find(([,s])=>s.cli&&s.cli.startsWith(cs.title));
-    if(entry) await db.ref('smSessions/'+sid+'/'+entry[0]).remove();
+    // 수업 기록은 그대로 두고 클리닉 칸에서 이 클리닉 줄만 뺀다
+    const entry=Object.entries(sessions).find(([,s])=>s&&cliHas(s.cli,cs.title));
+    if(entry) await db.ref('smSessions/'+sid+'/'+entry[0]).update({cli:String(entry[1].cli).split('\n').filter(l=>!cliIsLine(l,cs.title)).join('\n')||null,upd:Date.now()});
   }
   toast(name+' 채점 결과 삭제됨');
 }
@@ -2935,7 +2947,7 @@ async function applyClinicResultsToSessions(cid){
     // 우선순위: ①이미 이 클리닉 cli 있는 세션 ②cli가 있는 세션(다른 클리닉) ③클리닉 날짜 세션(hwC) ④클리닉 날짜 세션 ⑤가장 최근
     const sortedSes = sesList.slice().sort(([,a],[,b])=>((b.upd||b.at||0)-(a.upd||a.at||0)));
     let target =
-      sortedSes.find(([,s])=>s.cli&&s.cli.includes(cs.title)) ||
+      sortedSes.find(([,s])=>cliHas(s.cli,cs.title)) ||
       sortedSes.find(([,s])=>s.cli) ||
       (cs.date && sortedSes.find(([,s])=>s.date===cs.date&&s.hwC)) ||
       (cs.date && sortedSes.find(([,s])=>s.date===cs.date)) ||
@@ -2945,7 +2957,7 @@ async function applyClinicResultsToSessions(cid){
       const freshSnap = await db.ref('smSessions/'+stuId+'/'+target[0]+'/cli').get();
       const prevCli = (freshSnap.val()||'').trim();
       let lines = prevCli ? prevCli.split('\n') : [];
-      const idx = lines.findIndex(l=>l.startsWith(cs.title));
+      const idx = lines.findIndex(l=>cliIsLine(l,cs.title));
       if(idx>=0) lines[idx]=newEntry;
       else lines.push(newEntry);
       const cliText = lines.join('\n');
@@ -3109,6 +3121,23 @@ async function od4pSaveEdit(subId){
   await db.ref('od4p/'+_od4pSelDate+'/'+_od4pSelSubj+'/submissions/'+subId+'/answers').set(newAnswers);
   toast('수정 저장됨');
 }
+// 플래너를 고치거나 지웠을 때: 이 화면이 가진 목록과 지금 보이는 표에 바로 반영한다 (목록은 실시간 구독이 아니다)
+// patch: 바꾼 칸들, 지웠으면 null
+function plannerTouched(sid,pid,patch){
+  const m=planners[sid]=planners[sid]||{};
+  if(patch===null) delete m[pid]; else m[pid]=Object.assign({},m[pid],patch);
+  if(mode==='planner') renderPsTable();
+  if(window.tdPlannerTouched) tdPlannerTouched(sid,pid,patch);
+}
+// 플래너 코멘트 저장. 그사이 학생이 사진을 바꿔 올려 없어진 플래너에는 쓰지 않는다
+async function plannerComment(sid,pid,val){
+  const ref=db.ref('smPlanners/'+sid+'/'+pid), cur=(await ref.get()).val();
+  if(!cur||!cur.date) throw new Error('학생이 사진을 바꿨거나 지운 플래너예요. 창을 닫았다가 다시 열어 주세요');
+  // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다
+  const old=cur.comment||'';
+  await ref.update(val!==old?{comment:val||null,cRead:null}:{comment:val||null});
+  plannerTouched(sid,pid,{comment:val});
+}
 function showPlannerStatus(){
   mode='planner';uid_=null;
   smShowPanel('plannerStatus');
@@ -3125,6 +3154,12 @@ function changePsDate(dir){
   renderPsTable();
 }
 
+// 제출 표시 옆: 코멘트를 달았는지
+function psCmt(items){
+  const s=document.createElement('span'), ok=items.every(function(p){return String(p.comment||'').trim();});
+  s.className='ps-cm'+(ok?' ok':'');s.textContent=ok?'코멘트 함':'코멘트 전';
+  return s;
+}
 function renderPsTable(){
   const lbl = document.getElementById('psDateLabel');
   const el = document.getElementById('psContent');
@@ -3163,7 +3198,7 @@ function renderPsTable(){
       badge.className='ps-badge ps-done clickable';
       badge.textContent='✓ 제출';
       badge.onclick=(function(name,items,sid){return function(){openPlannerPreview(name,'계획 플래너',items,sid);};})(stu.name,planItems,sid);
-      tdPlan.appendChild(badge);
+      tdPlan.appendChild(badge);tdPlan.appendChild(psCmt(planItems));
     }else{
       tdPlan.innerHTML='<span class="ps-badge ps-missing">미제출</span>';
     }
@@ -3175,7 +3210,7 @@ function renderPsTable(){
       badge.className='ps-badge ps-done clickable';
       badge.textContent='✓ 제출';
       badge.onclick=(function(name,items,sid){return function(){openPlannerPreview(name,'완료 플래너',items,sid);};})(stu.name,doneItems,sid);
-      tdDone.appendChild(badge);
+      tdDone.appendChild(badge);tdDone.appendChild(psCmt(doneItems));
     }else{
       tdDone.innerHTML='<span class="ps-badge ps-missing">미제출</span>';
     }
@@ -3189,21 +3224,25 @@ function renderPsTable(){
   el.appendChild(box);
 }
 
+let _ppTok=0;
 async function openPlannerPreview(stuName, type, items, stuId){
+  const tok=++_ppTok;
   document.getElementById('ppTitle').textContent=stuName+' · '+type;
   const body=document.getElementById('ppBody');
   body.innerHTML='<div style="text-align:center;padding:20px;color:#6E6C78;font-size:13px">로딩 중...</div>';
   document.getElementById('plannerPreviewOv').classList.add('open');
 
-  // Firebase에서 직접 최신 플래너 데이터 fetch
-  const snap=await db.ref('smPlanners/'+stuId).get();
-  const freshData=snap.val()||{};
+  // Firebase에서 최신 플래너를 다시 읽는다. 학생이 사진을 바꿔 올렸으면 번호가 달라지므로 날짜와 종류로 찾는다
+  let freshData={};
+  try{ freshData=(await db.ref('smPlanners/'+stuId).get()).val()||{}; }
+  catch(e){ if(tok===_ppTok) body.innerHTML='<div style="text-align:center;padding:20px;color:#6E6C78">불러오지 못했어요. 창을 닫았다가 다시 열어 주세요</div>'; return; }
+  if(tok!==_ppTok) return;   // 그사이 다른 플래너를 열었거나 창을 닫았다
+  planners[stuId]=freshData;
+  if(mode==='planner') renderPsTable();
   body.innerHTML='';
-
-  const freshItems=items.map(function(p){
-    const pid=p._pid||'';
-    return Object.assign({},p,pid&&freshData[pid]?freshData[pid]:{},{_pid:pid});
-  }).filter(function(p){return p._pid;});
+  const want=items[0]||{};
+  const freshItems=Object.entries(freshData).map(function([pid,p]){return Object.assign({},p,{_pid:pid});})
+    .filter(function(p){return p.date===want.date&&(p.type==='done')===(want.type==='done');}).sort(function(a,b){return(a.ts||0)-(b.ts||0);});
 
   if(!freshItems.length){
     body.innerHTML='<div style="text-align:center;padding:20px;color:#6E6C78">이미지가 없습니다</div>';
@@ -3252,19 +3291,16 @@ async function openPlannerPreview(stuName, type, items, stuId){
       lbl.appendChild(ab);
     })();
     ta.style.cssText='width:100%;border:1.5px solid #EAE6F5;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;resize:vertical;min-height:70px;outline:none;color:#3D3860;box-sizing:border-box';
-    ta.placeholder='코멘트를 입력하세요...';ta.value=p.comment||'';cbox.appendChild(ta);
+    ta.placeholder='코멘트를 입력하세요...';ta.value=ta.defaultValue=p.comment||'';cbox.appendChild(ta);
     const btn=document.createElement('button');
     btn.style.cssText='margin-top:8px;background:linear-gradient(135deg,#5a8ae0,#6B5FB8);color:#fff;border:none;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;float:right;font-family:inherit';
     btn.textContent='저장';
-    btn.onclick=(function(taEl,id,nm,pp){return async function(){
-      var val=taEl.value.trim();
-      // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다
-      var upd={comment:val};
-      if(val!==(pp.comment||'')) upd.cRead=null;
-      await db.ref('smPlanners/'+stuId+'/'+id).update(upd);
-      pp.comment=val;
-      toast(nm+' 코멘트 저장됨');
-    };})(ta,p._pid,stuName,p);
+    btn.onclick=(function(taEl,id,nm,b){return async function(){
+      b.disabled=true;
+      try{ await plannerComment(stuId,id,taEl.value.trim()); taEl.defaultValue=taEl.value; toast(nm+' 코멘트 저장됨'); }
+      catch(e){ alert('코멘트를 저장하지 못했어요: '+(e.message||e)); }
+      b.disabled=false;
+    };})(ta,p._pid,stuName,btn);
     // 날짜 변경
     const dateRow=document.createElement('div');dateRow.style.cssText='margin-top:10px;display:flex;align-items:center;gap:8px;';
     const dateLbl=document.createElement('span');dateLbl.style.cssText='font-size:12px;font-weight:700;color:#6E6C78;white-space:nowrap';dateLbl.textContent='날짜';
@@ -3275,7 +3311,8 @@ async function openPlannerPreview(stuName, type, items, stuId){
     dateSaveBtn.textContent='날짜 변경';
     dateSaveBtn.onclick=(function(dinp,id,nm){return async function(){
       var nd=dinp.value;if(!nd)return;
-      await db.ref('smPlanners/'+stuId+'/'+id+'/date').set(nd);
+      try{ await db.ref('smPlanners/'+stuId+'/'+id+'/date').set(nd); }catch(e){alert('바꾸지 못했어요: '+e.message);return;}
+      plannerTouched(stuId,id,{date:nd});
       toast(nm+' 날짜 변경됨 → '+nd);
     };})(dateInp,p._pid,stuName);
     dateRow.appendChild(dateLbl);dateRow.appendChild(dateInp);dateRow.appendChild(dateSaveBtn);
@@ -3289,9 +3326,13 @@ async function openPlannerPreview(stuName, type, items, stuId){
     typeBtn.style.cssText='flex:1;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;background:'+(isPlan?'#fef9c3':'#E2F4EC')+';color:'+(isPlan?'#854d0e':'#357A63');
     typeBtn.textContent=isPlan?'계획 → ✅ 완료로 변경':'✅ 완료 → 계획으로 변경';
     typeBtn.onclick=(function(id,nm,btn){return async function(){
-      var cur=(await db.ref('smPlanners/'+stuId+'/'+id+'/type').get()).val();
-      var next=cur==='done'?'plan':'done';
-      await db.ref('smPlanners/'+stuId+'/'+id+'/type').set(next);
+      var next;
+      try{
+        var cur=(await db.ref('smPlanners/'+stuId+'/'+id+'/type').get()).val();
+        next=cur==='done'?'plan':'done';
+        await db.ref('smPlanners/'+stuId+'/'+id+'/type').set(next);
+      }catch(e){alert('바꾸지 못했어요: '+e.message);return;}
+      plannerTouched(stuId,id,{type:next});
       btn.style.background=next==='done'?'#E2F4EC':'#fef9c3';
       btn.style.color=next==='done'?'#357A63':'#854d0e';
       btn.textContent=next==='done'?'✅ 완료 → 계획으로 변경':'계획 → ✅ 완료로 변경';
@@ -3305,9 +3346,7 @@ async function openPlannerPreview(stuName, type, items, stuId){
     delBtn.textContent='삭제';
     delBtn.onclick=(function(id,wrapEl,nm){return async function(){
       if(!confirm(nm+' 플래너를 삭제할까요?')) return;
-      await db.ref('smPlanners/'+stuId+'/'+id).remove();
-      await db.ref('smPlannerImages/'+id).remove();
-      PIC.del(id);
+      try{ await plannerRemove(stuId,id); }catch(e){alert('지우지 못했어요: '+e.message);return;}
       wrapEl.remove();
       toast(nm+' 플래너 삭제됨');
     };})(p._pid,wrap,stuName);
@@ -3317,8 +3356,18 @@ async function openPlannerPreview(stuName, type, items, stuId){
     wrap.appendChild(cbox);body.appendChild(wrap);
   });
 }
+// 플래너 기록과 사진을 한 번에 지운다
+async function plannerRemove(sid,pid){
+  await db.ref().update({['smPlanners/'+sid+'/'+pid]:null,['smPlannerImages/'+pid]:null});
+  PIC.del(pid);
+  plannerTouched(sid,pid,null);
+}
 function closePlannerPreview(){
-  document.getElementById('plannerPreviewOv').classList.remove('open');
+  const ov=document.getElementById('plannerPreviewOv');
+  if(!ov.classList.contains('open')) return;
+  if([].some.call(ov.querySelectorAll('textarea'),function(x){return x.value!==x.defaultValue;})&&!confirm('적은 코멘트를 저장하지 않았어요. 닫을까요?')) return;
+  _ppTok++;
+  ov.classList.remove('open');
 }
 
 function showConsultView(){
@@ -3831,6 +3880,7 @@ const RM_TXT={rmProg:'prog',rmPrevHw:'prevHw',rmComment:'comment',rmSpecial:'spe
 // 새 기록 창에서 날짜를 바꿨을 때: 그날 기록이 있으면 이어서 적는다. 이미 적은 게 있으면 저장할 때 합친다
 function rmDateChange(){
   rmMissShow();
+  loadRmPlanners(document.getElementById('rmDate').value);
   if(document.getElementById('rmId').value) return;
   const date=document.getElementById('rmDate').value, ex=recIdOn(sessions[uid_],date);
   if(!ex){rmHave('');return;}
@@ -3844,6 +3894,9 @@ function openRM(sid=null,dateStr=null){
   if(have) sid=have;
   document.getElementById('rmId').value=sid||'';
   document.getElementById('rmDelBtn').style.display=sid?'':'none';
+  // 저장할 때 견줄 원래 기록 (바꾼 칸만 저장하려고)
+  _rmBase=sid?JSON.parse(JSON.stringify((sessions[uid_]||{})[sid]||{})):null;
+  document.getElementById('rmEval').value='-1';   // 앞서 연 기록과 별점이 같으면 '다시 누름'으로 보고 꺼지던 것을 막는다
   if(sid){
     const r=(sessions[uid_]||{})[sid];
     document.getElementById('rmTitle').textContent='수업 기록 수정';
@@ -3886,19 +3939,30 @@ function openRM(sid=null,dateStr=null){
   rtFill(sid?(((sessions[uid_]||{})[sid]||{}).tests||null):null);
   rmHave(have?'이 날짜 기록이 이미 있어서 이어서 적어요'+(((sessions[uid_]||{})[sid]||{}).tests?' (시험·숙제 결과 포함)':'')+'.':'');
   document.getElementById('rm').classList.add('open');
+  _rmSnap=rmFormKey();
   rmMissShow();
   // Load planners for this date
   const rmDate = document.getElementById('rmDate').value;
+  document.getElementById('rmPlannerSection').innerHTML='';
   loadRmPlanners(rmDate);
+  // 관리자 화면을 켜 둔 동안 학생이 올린 플래너도 보이게 이 학생 것만 새로 읽는다
+  const pu=uid_;
+  db.ref('smPlanners/'+pu).get().then(s=>{
+    planners[pu]=s.val()||{};
+    if(uid_===pu&&document.getElementById('rm').classList.contains('open')) loadRmPlanners(document.getElementById('rmDate').value);
+  }).catch(()=>{});
 }
 
-function loadRmPlanners(date) {
+// saved: 방금 저장한 플래너 번호. 다른 플래너에 쓰던 코멘트는 다시 그려도 남긴다
+function loadRmPlanners(date, saved) {
   var sec = document.getElementById('rmPlannerSection');
   if (!sec || !uid_) return;
+  var keep = {};
+  sec.querySelectorAll('.rm-pcomment-form.open').forEach(function(f){ var pid=f.id.slice(5), ta=f.querySelector('textarea'); if(pid!==saved&&ta) keep[pid]=ta.value; });
   var sp = planners[uid_] || {};
   var items = Object.entries(sp).filter(function(e){ return e[1].date === date; })
     .sort(function(a,b){ return (a[1].ts||0)-(b[1].ts||0); });
-  if (!items.length) { sec.style.display = 'none'; return; }
+  if (!items.length) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
   sec.style.display = '';
   var html = '<div class="rm-planner-head">플래너 (' + items.length + '개)</div>';
   items.forEach(function(entry) {
@@ -3932,15 +3996,23 @@ function loadRmPlanners(date) {
     html += '<button class="btn-rpc-cancel" onclick="toggleRpcForm(' + pidJ + ')">취소</button>';
     html += '</div></div>';
     html += '<div style="padding:6px 12px 8px;display:flex;gap:10px">';
+    if(hasFull) html += '<button class="lnk le" onclick="rmPlannerPhoto(this,' + pidJ + ')" style="font-size:12px">사진 보기</button>';
     html += '<button class="lnk le" onclick="toggleRpcForm(' + pidJ + ')" style="font-size:12px">' + btnEdit + '</button>';
     html += '<button class="lnk ld" onclick="deletePlanner(' + pidJ + ')" style="font-size:12px">삭제</button>';
     html += '</div></div>';
   });
   sec.innerHTML = html;
+  Object.keys(keep).forEach(function(pid){ var f=document.getElementById('rpcf_'+pid); if(f){ f.classList.add('open'); document.getElementById('rpct_'+pid).value=keep[pid]; } });
+}
+async function rmPlannerPhoto(btn, pid) {
+  btn.disabled=true;
+  const src=await loadPlannerImg(pid);
+  btn.disabled=false;
+  if(src) openLightbox(src); else toast('사진을 찾지 못했어요');
 }
 async function deletePlanner(pid) {
   if(!confirm('이 플래너 사진을 삭제하시겠습니까?')) return;
-  await db.ref('smPlanners/' + uid_ + '/' + pid).remove();
+  try{ await plannerRemove(uid_,pid); }catch(e){ alert('지우지 못했어요: '+e.message); return; }
   toast('삭제되었습니다');
   loadRmPlanners(document.getElementById('rmDate').value);
 }
@@ -3955,19 +4027,34 @@ function toggleRpcForm(pid) {
 async function saveRmComment(btn, pid) {
   const ta = document.getElementById(`rpct_${pid}`);
   if (!ta) return;
-  const val=ta.value.trim(), ref=db.ref(`smPlanners/${uid_}/${pid}`);
-  const old=(await ref.child('comment').get()).val()||'';
-  // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다
-  await ref.update(val!==old?{comment:val,cRead:null}:{comment:val});
+  btn.disabled=true;
+  try{ await plannerComment(uid_,pid,ta.value.trim()); }
+  catch(e){ btn.disabled=false; alert('코멘트를 저장하지 못했어요: '+(e.message||e)); return; }
   toast('코멘트가 저장되었습니다');
-  loadRmPlanners(document.getElementById('rmDate').value);
+  loadRmPlanners(document.getElementById('rmDate').value, pid);
 }
-function closeRM(){document.getElementById('rm').classList.remove('open');}
+// 창을 열었을 때와 달라졌는지 보려고 적힌 내용을 한 줄로 모은다
+let _rmBase=null,_rmSnap='',_rmBusy=false;
+function rmFormKey(){
+  const v=id=>document.getElementById(id).value;
+  return JSON.stringify([v('rmDate'),v('rmNum'),v('rmEval'),document.getElementById('rmAbsent').checked,document.getElementById('rmLate').checked,Object.keys(RM_TXT).map(v),
+    [].map.call(document.querySelectorAll('#rtRows .rt-row'),r=>[].map.call(r.querySelectorAll('input,select'),x=>x.type==='checkbox'?x.checked:x.value))]);
+}
+function rmDirty(){
+  return rmFormKey()!==_rmSnap||[].some.call(document.querySelectorAll('#rmPlannerSection .rm-pcomment-form.open textarea'),x=>x.value!==x.defaultValue);
+}
+function closeRM(force){
+  const el=document.getElementById('rm');
+  if(!el.classList.contains('open')) return;
+  if(force!==true&&(_rmBusy||(rmDirty()&&!confirm('적은 내용을 저장하지 않았어요. 닫을까요?')))) return;
+  el.classList.remove('open');
+}
 // 새 기록으로 저장하려는데 그날 기록이 이미 있으면(다른 곳에서 방금 생긴 것 포함) 두 개로 갈라지지 않게 합친다
 let rmMergeStop=false;
-async function rmMergeInto(stu,date,data,tests){
+async function rmMergeInto(stu,date,data,tests,skip){
   rmMergeStop=false;
-  const all=(await db.ref('smSessions/'+stu).get()).val()||{}, id=recIdOn(all,date);
+  const all=(await db.ref('smSessions/'+stu).get()).val()||{}; if(skip) delete all[skip];
+  const id=recIdOn(all,date);
   if(!id) return false;
   const cur=all[id], up={upd:Date.now()}, NM={prog:'진도',prevHw:'지난 숙제',comment:'숙제 코멘트',special:'특이사항',hwC:'숙제 내용',cli:'클리닉',note:'메모',eval:'숙제완성도'}, clash=[];
   Object.keys(NM).forEach(k=>{
@@ -3985,51 +4072,72 @@ async function rmMergeInto(stu,date,data,tests){
   return true;
 }
 async function saveRecord(){
+  if(_rmBusy) return;
   const date=document.getElementById('rmDate').value;
   if(!date){alert('날짜를 입력하세요');return;}
   const rt=rtCollect();
   if(rt.err){alert(rt.err);return;}
+  const btn=document.querySelector('#rm .btn-sv');
+  _rmBusy=true;btn.disabled=true;btn.textContent='저장 중...';
+  let ok=false;
+  try{ ok=await rmSaveRun(uid_,date,rt); }
+  catch(e){ alert('저장하지 못했어요: '+(e.message||e)+'\n적은 내용은 그대로 있어요. 다시 눌러 주세요.'); }
+  _rmBusy=false;btn.disabled=false;btn.textContent='저장';
+  if(!ok) return;
   const[y,m]=date.split('-');calYear=parseInt(y);calMonth=parseInt(m)-1;
-  const data={date,num:parseInt(document.getElementById('rmNum').value)||1,prog:document.getElementById('rmProg').value,eval:(()=>{const v=parseInt(document.getElementById('rmEval').value);return v<0?null:v;})(),absent:document.getElementById('rmAbsent').checked,late:document.getElementById('rmLate').checked,prevHw:document.getElementById('rmPrevHw').value,comment:document.getElementById('rmComment').value,special:document.getElementById('rmSpecial').value,hwC:document.getElementById('rmHwC').value,cli:document.getElementById('rmCli').value,note:document.getElementById('rmNote').value,tests:rt.tests,upd:Date.now()};
-  const sid=document.getElementById('rmId').value;
-  // eval이 null이면 update에서 제외 (Firebase에서 null = 필드 삭제)
-  const safeData=Object.fromEntries(Object.entries(data).filter(([,v])=>v!==null&&v!==undefined));
-  if(data.eval===null) safeData.eval=null; // eval 의도적 해제는 별도 set
-  if(sid){
-    // eval: 사용자가 바꾸지 않았으면 기존 값 유지 (null 전송 → Firebase 삭제 방지)
-    const curSes=(sessions[uid_]||{})[sid]||{};
-    const updates={};
-    for(const [k,v] of Object.entries(data)){
-      if(k==='eval'&&v===null&&curSes.eval!=null){
-        updates[k]=curSes.eval; // 기존 eval 보존
-      }else if(v===null||v===undefined){
-        updates[k]=null;
-      }else{
-        updates[k]=v;
-      }
+  if(uid_&&mode==='student') renderCal();
+  closeRM(true);
+}
+// 시험·숙제 결과 한 개가 원래 것과 같은지 (칸 순서는 상관없이)
+function rtSame(a,b){
+  const s=o=>JSON.stringify(Object.keys(o||{}).filter(k=>o[k]!=null&&o[k]!==''&&o[k]!==false).sort().map(k=>[k,o[k]]));
+  return s(a)===s(b);
+}
+async function rmSaveRun(stu,date,rt){
+  const v=id=>document.getElementById(id).value, ev=parseInt(v('rmEval'));
+  const data={date,num:parseInt(v('rmNum'))||null,prog:v('rmProg'),eval:ev>=0?ev:null,absent:document.getElementById('rmAbsent').checked,late:document.getElementById('rmLate').checked,prevHw:v('rmPrevHw'),comment:v('rmComment'),special:v('rmSpecial'),hwC:v('rmHwC'),cli:v('rmCli'),note:v('rmNote'),upd:Date.now()};
+  const sid=v('rmId'), tests=rt.tests||{}, base=_rmBase||{};
+  const cur=sid?(await db.ref(`smSessions/${stu}/${sid}`).get()).val():null;
+  if(cur){
+    if(date!==cur.date&&recIdOn(Object.fromEntries(Object.entries((await db.ref('smSessions/'+stu).get()).val()||{}).filter(([k])=>k!==sid)),date)){
+      // 옮기려는 날짜에 이미 다른 기록이 있다: 하루에 둘이 되면 하나가 가려지므로 합친다
+      if(!confirm(date+'에 이미 다른 수업 기록이 있어요.\n두 기록을 하나로 합칠까요?')) return false;
+      const mt=Object.assign({},cur.tests||{},tests);
+      Object.keys(base.tests||{}).forEach(k=>{ if(!tests[k]) delete mt[k]; });   // 창에서 뺀 결과는 옮기지 않는다
+      await rmMergeInto(stu,date,data,mt,sid);
+      if(rmMergeStop) return false;
+      await db.ref(`smSessions/${stu}/${sid}`).remove();
+      toast('두 기록을 합쳤습니다');
+    }else{
+      // 바꾼 칸만 저장한다: 창을 열어 둔 사이 채점 PC가 넣은 결과나 다른 화면에서 적은 것을 되돌리지 않게
+      const n=x=>x==null||x===false?'':String(x), up={upd:data.upd};
+      Object.keys(data).forEach(k=>{ if(k!=='upd'&&n(data[k])!==n(base[k])) up[k]=n(data[k])===''?null:data[k]; });
+      const bt=base.tests&&typeof base.tests==='object'?base.tests:{};
+      Object.keys(tests).forEach(k=>{ if(!rtSame(tests[k],bt[k])) up['tests/'+k]=tests[k]; });
+      Object.keys(bt).forEach(k=>{ if(bt[k]&&!tests[k]) up['tests/'+k]=null; });
+      await db.ref(`smSessions/${stu}/${sid}`).update(up);
+      toast('수정되었습니다');
     }
-    await db.ref(`smSessions/${uid_}/${sid}`).update(updates);
-    toast('수정되었습니다');
-  }else if(await rmMergeInto(uid_,date,data,rt.tests)){
+  }else if(await rmMergeInto(stu,date,data,tests)){
     // 그날 기록이 이미 있어 거기에 합쳤거나, 확인 창에서 그만두었다
-    if(rmMergeStop) return;
+    if(rmMergeStop) return false;
     toast('이 날짜 기록에 합쳤습니다');
   }else{
-    data.at=Date.now();
-    // 새 세션: null 필드 제외하고 push
-    const pushData=Object.fromEntries(Object.entries(data).filter(([,v])=>v!==null&&v!==undefined&&v!==''));
-    pushData.at=Date.now();
-    await db.ref(`smSessions/${uid_}`).push(pushData);
+    // 새 기록: 빈 칸은 빼고 저장
+    const push=Object.fromEntries(Object.entries(data).filter(([,x])=>x!==null&&x!==undefined&&x!==''));
+    if(Object.keys(tests).length) push.tests=tests;
+    push.at=Date.now();
+    await db.ref(`smSessions/${stu}`).push(push);
     toast('기록이 추가되었습니다');
   }
-  if(window.smPushTell) smPushTell('lesson',[uid_]);   // 알림을 켠 학생·학부모에게 (10분에 한 번)
-  closeRM();
+  if(window.smPushTell) smPushTell('lesson',[stu]);   // 알림을 켠 학생·학부모에게 (10분에 한 번)
+  return true;
 }
 async function delCurrentRec(){
   const sid=document.getElementById('rmId').value;
   if(!sid||!confirm('이 기록을 삭제하시겠습니까?'))return;
-  await db.ref(`smSessions/${uid_}/${sid}`).remove();
-  closeRM();toast('삭제되었습니다');
+  try{ await db.ref(`smSessions/${uid_}/${sid}`).remove(); }catch(e){ alert('지우지 못했어요: '+e.message); return; }
+  closeRM(true);toast('삭제되었습니다');
 }
 // 예전에 저장된 평문 비밀번호 사본을 지운다 (로그인은 해시로 하므로 영향 없음)
 async function purgePlainPw(){
@@ -4279,7 +4387,18 @@ function updateBMStudentList(cls,namesOnly){
   sum.textContent=n?'조교 숙제 검사('+date.slice(5).replace('-','/')+') · 안 한 숙제가 있는 학생 '+n+'명':'';
   if(!namesOnly) bmTestRender(cls);
 }
-function closeBM(){document.getElementById('bm').classList.remove('open');}
+let _bmBusy=false;
+function closeBM(force){
+  const el=document.getElementById('bm');
+  if(!el.classList.contains('open')) return;
+  if(force!==true){
+    if(_bmBusy) return;
+    const typed=['bmNum','bmProg','bmHwC','bmNote','bmTTitle','bmTTotal'].some(id=>{const x=document.getElementById(id);return x&&x.value.trim();})
+      ||[].some.call(document.querySelectorAll('#bmTTbl .rt-in'),x=>x.value.trim())||!!document.querySelector('#bmTTbl .rt-a:checked');
+    if(typed&&!confirm('적은 내용을 저장하지 않았어요. 닫을까요?')) return;
+  }
+  el.classList.remove('open');
+}
 async function saveBulkHW(){
   if(!bmSelectedClass){alert('반을 선택하세요');return;}
   const date=document.getElementById('bmDate').value;
@@ -4291,13 +4410,13 @@ async function saveBulkHW(){
   if(bt.err){alert(bt.err);return;}
   const btN=Object.keys(bt.map).length;
   const btn=document.querySelector('#bm .btn-sv');
-  btn.disabled=true;btn.textContent='등록 중...';
+  btn.disabled=true;btn.textContent='등록 중...';_bmBusy=true;
   try{
     await Promise.all(targets.map(async([stuId])=>{
       // auto num: count existing sessions + 1
       const snap=await db.ref('smSessions/'+stuId).get();
       const existing=snap.val()||{};
-      const num=parseInt(document.getElementById('bmNum').value)||1;
+      const num=parseInt(document.getElementById('bmNum').value)||0;   // 비우면 회차는 건드리지 않는다
       // 같은 날짜 세션 찾기
       const dateRecs = Object.entries(existing).filter(([,r])=>r.date===date);
       let targetKey = null;
@@ -4309,7 +4428,7 @@ async function saveBulkHW(){
         targetKey = dateRecs[0][0]; // 남길 세션 (이 키에만 update)
         // 나머지 세션의 유의미한 필드를 target에 병합 (field별 set, 전체 update 아님)
         for(const [sesKey,r] of dateRecs.slice(1)){
-          const fields=['prevHw','eval','prog','cli','comment','special','note','absent','late','num','tests'];
+          const fields=['prevHw','hwC','eval','prog','cli','comment','special','note','absent','late','num','tests'];
           for(const k of fields){
             if(k==='tests'&&r.tests&&typeof r.tests==='object'){
               // 결과는 결과 id별로 합친다 (target에 같은 id가 없을 때만)
@@ -4356,9 +4475,9 @@ async function saveBulkHW(){
     }));
     if(window.smPushTell) smPushTell('lesson',targets.map(([id])=>id));
     toast(`${bmSelectedClass} 학생 ${targets.length}명 숙제 등록 완료`+(btN?` · 결과 ${btN}명`:'')+' (기존 기록 유지)');
-    closeBM();
-  }catch(e){toast('오류: '+e.message);}
-  btn.disabled=false;btn.textContent='반 전체 등록';
+    closeBM(true);
+  }catch(e){alert('등록하지 못한 학생이 있어요: '+e.message+'\n다시 눌러 주세요. 이미 등록된 학생은 같은 내용이 덮어써져요.');}
+  _bmBusy=false;btn.disabled=false;btn.textContent='반 전체 등록';
 }
 
 
@@ -4430,7 +4549,7 @@ var AIC_TITLE = { planner:'코멘트 초안 만들기', homework:'코멘트 초�
                   clinic:'클리닉 내용 초안 만들기', parent:'학부모 메모 초안 만들기' };
 // 기존 내용을 지우지 않고 뒤에 붙이는 칸 (cli는 줄 단위 누적, note는 선생님 메모 보존)
 var AIC_APPEND = { clinic:true, parent:true };
-var _aicTarget=null, _aicKind='planner', _aicTone='warm';
+var _aicTarget=null, _aicKind='planner', _aicTone='warm', _aicSeq=0;   // _aicSeq: 초안 창을 열고 닫을 때마다 바뀌는 번호
 // 말씨: 'ban' 반말(학생에게 친근하게) | 'jon' 높임말. 고른 것은 이 브라우저에 기억한다.
 // 반말은 학생만 읽는 글(플래너·숙제)에만 쓴다. 클리닉 기록(학부모도 읽음)과 학부모 전달 메모는 늘 높임말
 function aicCasual(){ return (_aicKind==='planner'||_aicKind==='homework') && _aicSpeech==='ban'; }
@@ -4458,7 +4577,7 @@ function aicBanmal(s){
 function openAic(target, kind, opt){
   _aicTarget = (typeof target === 'string') ? document.getElementById(target) : target;
   if(!_aicTarget){ toast('입력칸을 찾지 못했습니다'); return; }
-  _aicKind = AIC_PRESET[kind] ? kind : 'planner';
+  _aicKind = AIC_PRESET[kind] ? kind : 'planner'; _aicSeq++;
   var tt = document.querySelector('#aicOv .aic-t');
   if(tt) tt.textContent = AIC_TITLE[_aicKind] || AIC_TITLE.planner;
   _aicTone = 'warm';
@@ -4488,7 +4607,7 @@ function openAic(target, kind, opt){
   }
   document.getElementById('aicOv').classList.add('open');
 }
-function closeAic(){ document.getElementById('aicOv').classList.remove('open'); _aicPhotos=[]; if(window.aicLogClose) aicLogClose(); }
+function closeAic(){ document.getElementById('aicOv').classList.remove('open'); _aicPhotos=[]; _aicSeq++; if(window.aicLogClose) aicLogClose(); }
 
 /* ── 사진 보고 쓰기 ──
    사진(플래너·숙제·채점한 시험지)을 AI가 읽어 '사진에서 읽은 내용' 칸에 적는다. 선생님이 고친 뒤,
@@ -4535,20 +4654,22 @@ async function aicToken(){
 }
 async function aicPhotoRead(){
   if(_aicReading||!_aicPhotos.length) return;
+  var seq=_aicSeq;
   var ta=document.getElementById('aicPhotoNotes'), res=document.getElementById('aicRes');
   _aicReading=true; aicPhotoDraw(); res.innerHTML='';
   try{
     var r=await fetch(AIC_ENDPOINT,{ method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({ mode:'read', kind:_aicKind, images:_aicPhotos, idToken: await aicToken() }) });
     var d=await r.json();
+    if(seq!==_aicSeq) return;   // 그사이 다른 학생의 초안 창을 열었다
     if(!r.ok||!d.notes){
       res.innerHTML='<div class="aic-err">'+csEsc((d.drafts||d.error==='키워드를 입력하세요')?'초안 서버가 예전 판이라 사진을 읽지 못합니다. Apps Script 코드를 새것으로 바꿔 주세요':(d.error||'사진을 읽지 못했습니다'))+'</div>';
     }else{
       ta.style.display=''; ta.value=d.notes;
       toast('사진에서 읽은 내용을 적었어요. 틀린 곳은 고친 뒤 초안을 만드세요');
     }
-  }catch(e){ res.innerHTML='<div class="aic-err">'+csEsc(e.message||'사진을 읽지 못했습니다')+'</div>'; }
-  _aicReading=false; aicPhotoDraw();
+  }catch(e){ if(seq===_aicSeq) res.innerHTML='<div class="aic-err">'+csEsc(e.message||'사진을 읽지 못했습니다')+'</div>'; }
+  if(seq===_aicSeq){ _aicReading=false; aicPhotoDraw(); }
 }
 // 초안 창에 붙여 넣은 사진(Ctrl+V)도 받는다
 document.addEventListener('paste',function(e){
@@ -4577,7 +4698,7 @@ async function runAic(){
   var notes = ((document.getElementById('aicPhotoNotes')||{}).value||'').trim();
   if(!kw && !notes){ res.innerHTML = '<div class="aic-err">'+(_aicPhotos.length?'"사진 읽기"를 먼저 누르거나, 상황을 고르거나 메모를 적어 주세요.':'상황을 하나 이상 고르거나 메모를 적어 주세요.')+'</div>'; return; }
   if(!AIC_ENDPOINT){ res.innerHTML = '<div class="aic-err">AIC_ENDPOINT가 설정되지 않았습니다. admin.html 상단의 주소를 채워 주세요.</div>'; return; }
-  var btn = document.getElementById('aicGo');
+  var btn = document.getElementById('aicGo'), seq = _aicSeq, kind = _aicKind, casual = aicCasual(), ctx = window._aicCtx || null;
   btn.disabled = true; btn.textContent = '만드는 중...';
   res.innerHTML = '';
   try{
@@ -4588,7 +4709,9 @@ async function runAic(){
       body: JSON.stringify({ keywords: kw, photoNotes: notes, kind: _aicKind, tone: _aicTone, speech: aicCasual()?'ban':'jon', idToken: await aicToken() })
     });
     var d = await r.json();
-    if(!r.ok || !d.drafts){
+    if(seq !== _aicSeq){   // 창을 닫았거나 다른 학생을 열었다: 화면은 두고, 만든 초안은 원래 학생의 기록에만 남긴다
+      if(r.ok && d.drafts && window.aicLogSave) aicLogSave(d.drafts.map(function(t){ return kind === 'parent' ? aicFillName(t, (ctx||{}).sid) : casual ? aicBanmal(t) : t; }), ctx, kind);
+    }else if(!r.ok || !d.drafts){
       res.innerHTML = '<div class="aic-err">'+ csEsc(d.error || '초안을 만들지 못했습니다') +'</div>';
     }else{
       var made = [];
@@ -4602,7 +4725,7 @@ async function runAic(){
       if(window.aicLogSave) aicLogSave(made);   // 초안 기록에 남긴다 (학생에게 가지 않는다)
     }
   }catch(e){
-    res.innerHTML = '<div class="aic-err">연결 실패: '+csEsc(e.message)+'</div>';
+    if(seq === _aicSeq) res.innerHTML = '<div class="aic-err">연결 실패: '+csEsc(e.message)+'</div>';
   }finally{
     btn.disabled = false; btn.textContent = '초안 만들기';
   }
@@ -4637,7 +4760,14 @@ function useAicDraft(el){
 /* ===== AI 코멘트 초안 끝 ===== */
 
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSM();closeRM();closeBM();closeClinicForm();closePlannerPreview();}});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  // 맨 위에 뜬 창 하나만 닫는다 (사진 → AI 초안 → 플래너 보기 → 나머지)
+  if(document.getElementById('lightbox').classList.contains('open')){closeLightbox();return;}
+  if(document.getElementById('aicOv').classList.contains('open')){closeAic();return;}
+  if(document.getElementById('plannerPreviewOv').classList.contains('open')){closePlannerPreview();return;}
+  closeSM();closeRM();closeBM();closeClinicForm();
+});
 document.getElementById('clinicModal').addEventListener('click',e=>{if(e.target.id==='clinicModal')closeClinicForm();});
 document.getElementById('sm').addEventListener('click',e=>{if(e.target.id==='sm')closeSM();});
 document.getElementById('bm').addEventListener('click',e=>{if(e.target.id==='bm')closeBM();});

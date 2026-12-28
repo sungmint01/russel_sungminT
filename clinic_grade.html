@@ -366,7 +366,7 @@ details.more[open] summary:before{content:'▾ '}
     <div class="lico">T</div>
     <div class="l-ttl">조교</div>
     <div class="l-sub">학생 시험지 올리기 · 채점 결과 받기</div>
-    <input class="inp" type="password" id="pwInp" placeholder="조교 비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter')taLogin()">
+    <input class="inp" type="password" id="pwInp" placeholder="조교 비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter'||event.code==='Enter'||event.code==='NumpadEnter')taLogin()">
     <button class="btn pri" id="loginBtn" style="margin-top:12px" onclick="taLogin()">들어가기</button>
     <div class="err" id="loginErr"></div>
     <a class="l-home" href="./main.html">← 처음 화면</a>
@@ -675,7 +675,7 @@ function closeStu(){
   $('dim').classList.remove('on');$('sheet').classList.remove('on');cur=null;mk=null;hw=null;
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeStu();});
-window.addEventListener('beforeunload',e=>{if(hw&&hw.dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(busy||(hw&&hw.dirty)||(mk&&mk.dirty)){e.preventDefault();e.returnValue='';}});
 
 function initDrop(){
   const el=$('drop');
@@ -754,7 +754,7 @@ function hwCount(list){
   $('hwCnt').textContent=list.length+'명 중 안 한 학생 '+n+'명';
 }
 function hwTog(sid,k,btn){
-  if(!hw||!hw.ready||!hw.items[sid]) return;
+  if(!hw||!hw.ready||hw.saving||!hw.items[sid]) return;
   const x=hw.items[sid];x[k]=x[k]?0:1;hw.dirty=true;
   btn.classList.toggle('on',!!x[k]);btn.setAttribute('aria-pressed',x[k]?'true':'false');
   btn.parentNode.classList.toggle('miss',hwAny(x));
@@ -763,6 +763,7 @@ function hwTog(sid,k,btn){
 async function hwSaveAll(){
   if(!hw||!hw.ready) return;
   const me=hw, btn=$('hwSave');
+  me.saving=true;
   btn.disabled=true;btn.textContent='저장 중…';$('hwErr').textContent='';
   try{
     const r=await smWorkerJson('/scan/hwsave',JSON.stringify({date:me.date,cls:me.cls,items:me.items}),{'Content-Type':'application/json'});
@@ -772,7 +773,7 @@ async function hwSaveAll(){
   }catch(e){
     $('hwErr').textContent=e.code===404?'서버가 아직 새 버전이 아니에요. 성민T에게 알려 주세요':e.message;
   }
-  btn.disabled=false;btn.textContent='저장';
+  me.saving=false;btn.disabled=false;btn.textContent='저장';
 }
 
 /* ── 용량 줄이기 ── */
@@ -964,6 +965,7 @@ function renderMarks(){
   // 단추: 고를 게 남았으면 막고, 바뀐 게 없으면 지금 상태를 보여 준다
   let lab='고친 정오로 다시 채점', off=false;
   if(mk.load){off=true;}
+  else if(mk.saving){lab='맡기는 중…';off=true;}
   else if(make&&!mk.tests.length){lab='시험을 먼저 추가해 주세요';off=true;}
   else if(q){lab='? 문항 '+q+'개를 골라 주세요';off=true;}
   else if(make){lab='이 정오로 결과 만들기';}
@@ -998,7 +1000,7 @@ function renderMarks(){
 }
 function setMark(ti,i,m){
   if(!mk||mk.load) return;
-  const x=mk.tests[ti]&&mk.tests[ti].items[i]; if(!x||x.mark===m) return;
+  const x=mk.tests[ti]&&mk.tests[ti].items[i]; if(!x||x.mark===m||mk.saving) return;
   x.mark=m;
   mk.dirty=mk.tests.some(t=>(t.items||[]).some(y=>y.mark!==y.orig));
   renderMarks();
@@ -1033,17 +1035,19 @@ async function ansTitles(){
 }
 async function saveMarks(){
   if(!mk||mk.load) return;
-  const btn=$('mkSave'), id=mk.id, make=mk.manual&&mk.status==='failed';
+  const btn=$('mkSave'), me=mk, id=mk.id, make=mk.manual&&mk.status==='failed';
+  if(me.saving) return;
+  me.saving=true;   // 보내는 동안 누른 것은 저장에 안 들어가므로 잠깐 막는다
   btn.disabled=true;btn.textContent='맡기는 중…';$('mkErr').textContent='';
   const body=make?{tests:mk.tests.map(t=>({kind:t.kind,title:t.title,items:t.items.map(x=>({mark:x.mark}))}))}
     :{tests:mk.tests.map(t=>({items:(t.items||[]).map(x=>({mark:x.mark}))}))};
   try{
-    await smWorkerJson('/scan/marks/'+id,JSON.stringify(body));
-    mk.status='regrade';mk.dirty=false;mk.tests.forEach(t=>(t.items||[]).forEach(x=>{x.orig=x.mark;}));
+    await smWorkerJson('/scan/marks/'+id,JSON.stringify(body)).finally(()=>{me.saving=false;});
+    me.status='regrade';me.dirty=false;me.tests.forEach(t=>(t.items||[]).forEach(x=>{x.orig=x.mark;}));   // 그사이 다른 학생을 열었으면 그 학생 것은 건드리지 않는다
     const j=jobs.find(x=>x.id===id); if(j){j.status='regrade';j.unsure=0;j.hasMarks=true;j.msg='';}
     toast('저장했어요. 채점 중이에요');
     renderMarks();render();renderJobs();
-  }catch(e){$('mkErr').textContent=e.message||'맡기지 못했어요';renderMarks();}
+  }catch(e){if(mk===me){$('mkErr').textContent=e.message||'맡기지 못했어요';renderMarks();}else toast('정오를 저장하지 못했어요: '+(e.message||''));}
 }
 
 /* ── 빠른 답안·해설지 ── */

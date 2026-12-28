@@ -108,6 +108,16 @@ async function tdLoad() {
   } finally { _tdBusy = false; }
 }
 
+// 플래너 코멘트를 달거나 지웠을 때: 다시 읽지 않고 '코멘트 안 단 플래너'에서 바로 뺀다 (admin.html의 plannerTouched가 부른다)
+function tdPlannerTouched(sid, pid, patch) {
+  if (!_tdLast) return;
+  var ps = _tdLast._planners || {}, m = ps[sid] = ps[sid] || {};
+  if (patch === null) delete m[pid]; else m[pid] = Object.assign({}, m[pid], patch);
+  if (patch && !('comment' in patch) || patch && !String(patch.comment || '').trim()) { if (mode === 'today') tdLoad(); return; }
+  _tdLast.noComment = _tdLast.noComment.filter(function (w) { return !(w.sid === sid && w.pid === pid); });
+  tdBadge();
+  if (mode === 'today') tdRender(_tdLast);
+}
 // 상담 요청 수는 실시간으로 바뀌므로 화면을 그릴 때 다시 센다
 function tdConsultsNow() {
   if (!_tdLast) return [];

@@ -119,7 +119,7 @@ html.preauth #splash{display:flex}
     <div class="lbox-t" role="heading" aria-level="1">빠른답안·해설지</div>
     <p class="sub">학생 비밀번호를 입력하세요</p>
     <input class="inp" type="password" id="pwInp" placeholder="비밀번호 입력" autocomplete="off"
-      onkeydown="if(event.key==='Enter')doLogin()">
+      onkeydown="if(event.key==='Enter'||event.code==='Enter'||event.code==='NumpadEnter')doLogin()">
     <button class="btn-pri" onclick="doLogin()">로그인</button>
     <div class="errmsg" id="errLogin"></div>
     <a href="./main.html" class="back-link">← 홈으로</a>

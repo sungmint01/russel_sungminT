@@ -282,6 +282,7 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .pdm-comment{padding:12px 14px;font-size:14px;color:var(--mint-ink);background:var(--mint-tint);line-height:1.65;white-space:pre-wrap}
 .pdm-comment-head{font-size:12px;font-weight:700;color:var(--mint);margin-bottom:3px}
 .pdm-no-comment{padding:10px 14px;font-size:13px;color:var(--faint)}
+.pdm-rec{background:var(--surface);border:1px solid var(--rule);border-radius:12px;margin:0 10px 10px;padding:4px 12px}
 .pdm-empty{text-align:center;padding:28px;color:var(--faint);font-size:13px}
 .plan-type-badge{display:inline-flex;align-items:center;flex:none;white-space:nowrap;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
 .badge-plan{background:var(--panel-2);color:var(--accent-ink)}
@@ -379,7 +380,7 @@ html.preauth #splash{display:flex}
     <div class="ico">S</div>
     <div class="lbox-t" role="heading" aria-level="1">성민T 학생</div>
     <p class="sub">플래너 · 숙제 · 교재 질문</p>
-    <input class="inp" type="password" id="pwIn" placeholder="학생 비밀번호 입력" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+    <input class="inp" type="password" id="pwIn" placeholder="학생 비밀번호 입력" autocomplete="off" onkeydown="if(event.key==='Enter'||event.code==='Enter'||event.code==='NumpadEnter')doLogin()">
     <button class="btn-pri" onclick="doLogin()">로그인</button>
     <div class="errmsg" id="lerr"></div>
     <p class="pw-forgot">비밀번호를 잊었다면 선생님께 말해 주세요.<br>임시 비밀번호로 바꿔 드려요.</p>
@@ -437,7 +438,7 @@ html.preauth #splash{display:flex}
     </div>
 
     <div class="dc-yest" id="nodeYest" style="display:none">
-      <div class="dc-yest-cap">어제 완료 플래너 · 선생님 코멘트</div>
+      <div class="dc-yest-cap" id="yestCap">어제 완료 플래너 · 선생님 코멘트</div>
       <div class="tl-cmt" id="cmtYest"></div>
       <button class="cmt-read" onclick="markCmtRead(event)">확인했어요</button>
     </div>
@@ -700,6 +701,13 @@ function showApp() {
   }
 }
 
+// 수업 기록 한 건의 줄들. 선생님 코멘트(숙제 피드백)는 민트
+function hwRows(r, noTests) {
+  const one = (k, v, c) => v && String(v).trim() ? `<div class="hw-row"><span class="hw-row-k${c || ''}">${k}</span><span class="hw-row-v">${esc(String(v).trim()).split('\n').join('<br>')}</span></div>` : '';
+  return one('진도', r.prog) + one('숙제', r.hwC) + one('클리닉', r.cli) +
+    (!noTests && window.smHasTests && smHasTests(r) ? `<div class="hw-row"><span class="hw-row-k">시험·숙제</span><span class="hw-row-v">${smTestsHtml(r.tests, r.date)}</span></div>` : '') +
+    one('숙제 피드백', r.comment, ' fb');
+}
 // ── Homework ──
 function renderHomework() {
   const todayStr = today();
@@ -726,12 +734,7 @@ function renderHomework() {
     ? `<div class="hw-more">이전 기록 ${arr.length - 1}건은 아래 달력에서 볼 수 있어요</div>` : '';
 
   let rows = '';
-  if (r.prog) rows += `<div class="hw-row"><span class="hw-row-k">진도</span><span class="hw-row-v">${esc(r.prog).split('\n').join('<br>')}</span></div>`;
-  if (r.hwC) rows += `<div class="hw-row"><span class="hw-row-k">숙제</span><span class="hw-row-v">${esc(r.hwC).split('\n').join('<br>')}</span></div>`;
-  if (r.cli && String(r.cli).trim()) rows += `<div class="hw-row"><span class="hw-row-k">클리닉</span><span class="hw-row-v">${esc(String(r.cli).trim()).split('\n').join('<br>')}</span></div>`;
-  if (window.smHasTests && smHasTests(r)) rows += `<div class="hw-row"><span class="hw-row-k">시험·숙제</span><span class="hw-row-v">${smTestsHtml(r.tests,r.date)}</span></div>`;
-  // 숙제 피드백도 같은 줄 형식 (선생님 코멘트 = 민트)
-  if (r.comment && String(r.comment).trim()) rows += `<div class="hw-row"><span class="hw-row-k fb">숙제 피드백</span><span class="hw-row-v">${esc(String(r.comment).trim()).split('\n').join('<br>')}</span></div>`;
+  rows = hwRows(r);
 
   el.innerHTML = `<div class="hw-latest">
       <div class="hw-item-date">${+m}월 ${+d}일${isToday ? '<span class="hw-item-today">오늘</span>' : ''}</div>
@@ -922,11 +925,16 @@ function renderPlanSlots() {
     doneBox.style.display = 'block';
     upWrap.style.display = 'none';
     var t = document.getElementById('doneThumb');
-    t.textContent = '불러오는 중...';
-    loadPlannerImg(sub.pid).then(function (src) {
-      if (src) { var im = document.createElement('img'); im.src = src; im.alt = '플래너 사진'; t.replaceChildren(im); }
-      else t.textContent = '사진을 불러오지 못했습니다';
-    }).catch(function () { t.textContent = '사진을 불러오지 못했습니다'; });
+    if (_showSub && t.dataset.pid !== sub.pid) {
+      t.dataset.pid = sub.pid;
+      t.textContent = '불러오는 중...';
+      var mine = function () { return t.dataset.pid === sub.pid; };
+      loadPlannerImg(sub.pid).then(function (src) {
+        if (!mine()) return;
+        if (src) { var im = document.createElement('img'); im.src = src; im.alt = '플래너 사진'; im.style.cursor = 'zoom-in'; im.onclick = function () { openLightbox(src); }; t.replaceChildren(im); }
+        else { t.dataset.pid = ''; t.textContent = '사진을 불러오지 못했습니다'; }
+      });
+    }
   } else {
     doneBox.style.display = 'none';
     upWrap.style.display = 'block';
@@ -1042,28 +1050,32 @@ function renderStuConsults(data) {
       '</div>';
   }).join('');
 }
-// 어제 완료 플래너에 아직 안 읽은 코멘트가 있으면 오늘 위에 띄운다
-var _yestPid = null;
+// 지난 사흘 플래너에 아직 안 읽은 코멘트가 있으면 오늘 위에 모아 띄운다 (오늘 것은 아래 칸 안에 보인다)
+var _yestPids = [];
 function renderYesterdayNode() {
   var node = document.getElementById('nodeYest');
   if (!node) return;
-  var nat = today();
-  var yest = addDays(nat, -1);
-  var sub = findSubmission(yest, 'done');
-  // 오늘 화면에서, 어제 완료 코멘트가 있고, 아직 안 읽었을 때만
-  var show = (baseDate() === nat) && sub && sub.comment && !sub.cRead;
-  node.style.display = show ? 'block' : 'none';
-  if (!show) { _yestPid = null; return; }
-  _yestPid = sub.pid;
-  document.getElementById('cmtYest').innerHTML =
-    '<div class="tl-cmt-h">선생님 코멘트</div><div class="tl-cmt-b">' + esc(sub.comment).split('\n').join('<br>') + '</div>';
+  var nat = today(), list = [];
+  if (baseDate() === nat) {
+    for (var i = 1; i <= 3; i++) ['done', 'plan'].forEach(function (type) {
+      var ds = addDays(nat, -i), sub = findSubmission(ds, type);
+      if (sub && String(sub.comment || '').trim() && !sub.cRead) list.push({ pid: sub.pid, lb: (i === 1 ? '어제' : fmtDay(ds)) + ' ' + (type === 'done' ? '완료' : '계획') + ' 플래너', text: String(sub.comment).trim() });
+    });
+  }
+  _yestPids = list.map(function (x) { return x.pid; });
+  node.style.display = list.length ? 'block' : 'none';
+  if (!list.length) return;
+  document.getElementById('yestCap').textContent = list.length > 1 ? '아직 안 읽은 선생님 코멘트 ' + list.length + '개' : list[0].lb + ' · 선생님 코멘트';
+  document.getElementById('cmtYest').innerHTML = list.map(function (x) {
+    return '<div class="tl-cmt-h">' + (list.length > 1 ? esc(x.lb) : '선생님 코멘트') + '</div><div class="tl-cmt-b">' + esc(x.text).split('\n').join('<br>') + '</div>';
+  }).join('');
 }
 function markCmtRead(e) {
   if (e) e.stopPropagation();
-  if (!_yestPid || !stuId) return;
-  var pid = _yestPid;
+  if (!_yestPids.length || !stuId) return;
+  var pids = _yestPids;
   document.getElementById('nodeYest').style.display = 'none';
-  db.ref('smPlanners/' + stuId + '/' + pid + '/cRead').set(true).catch(function () {});
+  pids.forEach(function (pid) { db.ref('smPlanners/' + stuId + '/' + pid + '/cRead').set(true).catch(function () {}); });
 }
 
 // 달력에서 특정 날짜로 이동 (null이면 오늘)
@@ -1184,28 +1196,31 @@ function onFileSelect(e) {
     if (w && w.scrollIntoView) setTimeout(function () { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
   };
   reader.readAsDataURL(file);
-  document.getElementById('uploadBtn').disabled = false;
-  document.getElementById('uploadMsg').textContent = '';
+  document.getElementById('uploadBtn').disabled = _upBusy;
+  if (!_upBusy) document.getElementById('uploadMsg').textContent = '';
 }
 
+let _upBusy = false;
 async function uploadPlanner() {
-  if (!selectedFile) return;
+  if (!selectedFile || _upBusy) return;
+  const type = planType, file = selectedFile;   // 올리는 동안 다른 칸을 눌러도 처음 고른 칸에 저장한다
   const date = document.getElementById('planDate').value;
   if (!date) { alert('날짜를 선택하세요'); return; }
-  const _lab = (planType === 'done' ? '완료' : '계획');
+  const _lab = (type === 'done' ? '완료' : '계획');
   const _t = today();
   if (date !== _t && date !== addDays(_t, 1)) {
     if (!confirm(fmtDay(date) + ' ' + _lab + ' 플래너로 제출합니다.\n계속할까요?')) return;
   }
-  const _prev = findSubmission(date, planType);
+  const _prev = findSubmission(date, type);
   if (_prev) {
-    if (!confirm('이미 ' + _lab + ' 플래너를 제출했습니다.\n새 사진으로 바꿀까요? 기존 사진은 지워집니다.')) return;
+    if (!confirm('이미 ' + _lab + ' 플래너를 제출했습니다.\n새 사진으로 바꿀까요? 기존 사진' + (_prev.comment ? '과 선생님이 달아 주신 코멘트가 함께' : '은') + ' 지워집니다.')) return;
   }
 
   const btn = document.getElementById('uploadBtn');
   const msg = document.getElementById('uploadMsg');
   const prog = document.getElementById('progBar');
   const fill = document.getElementById('progFill');
+  _upBusy = true;
   btn.disabled = true;
   btn.innerHTML = '압축 중...';
   prog.style.display = 'block';
@@ -1214,7 +1229,7 @@ async function uploadPlanner() {
 
   try {
     // 종이 배경을 하얗게 정리한 뒤 약 120KB 이하로 줄여서 저장
-    let imageData = await compressPlannerPhoto(selectedFile);
+    let imageData = await compressPlannerPhoto(file);
     if (imageData.length > 3000000) {
       throw new Error('사진 용량이 너무 큽니다. 다른 사진을 사용해 주세요.');
     }
@@ -1227,7 +1242,8 @@ async function uploadPlanner() {
     await db.ref(`smPlannerImages/${pid}`).set(imageData);
     fill.style.width = '80%';
     // 이미지 저장 성공 후 메타데이터 기록
-    await newRef.set({ date, type: planType, hasImage: true, ts: Date.now() });
+    await newRef.set({ date, type, hasImage: true, ts: Date.now() });
+    PIC.set(pid, imageData);   // 방금 올린 사진은 다시 내려받지 않는다
 
     fill.style.width = '100%';
     // 기존 제출본 정리 (새 사진 저장에 성공한 뒤에만)
@@ -1235,29 +1251,30 @@ async function uploadPlanner() {
       try {
         await db.ref(`smPlannerImages/${_prev.pid}`).remove();
         await db.ref(`smPlanners/${stuId}/${_prev.pid}`).remove();
+        PIC.del(_prev.pid);
       } catch (e) {}
     }
-    _redo = false;
-    _showSub = true;     // 방금 올린 사진은 펼쳐서 보여준다
-    const label = planType === 'plan' ? '계획' : '완료';
-    msg.textContent = `${label} 플래너 제출 완료!`;
+    _upBusy = false;
+    msg.textContent = `${_lab} 플래너 제출 완료!`;
     msg.className = 'upload-msg ok';
     setTimeout(() => { prog.style.display = 'none'; fill.style.width = '0%'; }, 600);
-    document.getElementById('previewImg').style.display = 'none';
-    document.getElementById('previewImg').src = '';
-    document.getElementById('fileInput').value = '';
-    selectedFile = null;
-    _stagedKey = null;
-    btn.disabled = false;
+    setTimeout(() => { if (msg.className.indexOf('ok') >= 0) msg.textContent = ''; }, 4000);
     btn.innerHTML = '플래너 제출하기';
-    setTimeout(() => { msg.textContent = ''; }, 4000);
+    // 그사이 다른 칸에서 새 사진을 골랐으면 그 사진은 건드리지 않는다
+    if (selectedFile === file || !selectedFile) {
+      _redo = false;
+      clearStaged();
+      if (planType === type && planTargetDate() === date) _showSub = true;   // 방금 올린 사진은 펼쳐서 보여준다
+    } else btn.disabled = false;
+    renderPlanSlots();
 
   } catch(e) {
     console.error(e);
     msg.textContent = '제출하지 못했어요: ' + e.message;
     msg.className = 'upload-msg err';
     prog.style.display = 'none';
-    btn.disabled = false;
+    _upBusy = false;
+    btn.disabled = !selectedFile;
     btn.innerHTML = '플래너 제출하기';
   }
 }
@@ -1472,7 +1489,7 @@ function renderPlanCal() {
     (function(date, ps, hasOd) {
       cell.addEventListener('click', function() {
         // 기록이 있으면 상세, 없으면 바로 그날 타임라인으로 이동해 제출
-        if (ps.length || hasOd || Object.keys(dayTests(date)).length) openPlanDetail(date, ps);
+        if (ps.length || hasOd || Object.keys(dayTests(date)).length || dayRows(date)) openPlanDetail(date, ps);
         else jumpToDate(date === today() ? null : date);
       });
       cell.dataset.d = date;
@@ -1487,6 +1504,10 @@ function renderPlanCal() {
     cell.innerHTML = '<span class="plan-cal-day-num">' + d + '</span>';
     grid.appendChild(cell);
   }
+}
+// 그날 수업 기록에서 학생에게 보이는 줄 (시험·숙제 결과는 따로)
+function dayRows(ds) {
+  return Object.values(sessions || {}).filter(function (r) { return r && r.date === ds; }).map(function (r) { return hwRows(r, true); }).join('');
 }
 function dayTests(ds) {
   var out = {};
@@ -1519,6 +1540,8 @@ function openPlanDetail(ds, plans) {
     });
   }
   // 그날 시험·숙제 결과와 진단지 단추 (학부모 화면의 하루 기록처럼)
+  var dr = dayRows(ds);
+  if (dr) html += '<div class="pdm-item"><div class="pdm-item-head"><span class="plan-type-badge badge-plan">수업 기록</span></div><div class="pdm-rec">' + dr + '</div></div>';
   var dt = dayTests(ds);
   if (Object.keys(dt).length) html += '<div class="pdm-item"><div class="pdm-item-head"><span class="plan-type-badge badge-plan">시험·숙제</span></div>' + smTestsHtml(dt, ds) + '</div>';
   plans.sort(function(a,b){ return (a.ts||0)-(b.ts||0); }).forEach(function(p) {
@@ -1547,7 +1570,7 @@ function openPlanDetail(ds, plans) {
     var el=document.getElementById('pdmimg_'+pid_);
     if(!el) return;
     loadPlannerImg(pid_).then(function(src){
-      if(!src){el.style.display='none';return;}
+      if(!src){el.textContent='사진을 불러오지 못했어요';return;}
       var img=document.createElement('img');
       img.className='pdm-img';img.src=src;img.loading='lazy';img.alt='플래너 사진';
       img.onclick=function(){ openLightbox(src); };
