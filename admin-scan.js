@@ -2,12 +2,14 @@
    조교가 조교 화면에서 올린 스캔을 노트북이 채점해 올린 결과를 본다.
    채점 PDF와 업로드 엑셀(결과입력 양식)을 받을 수 있다. 엑셀은 관리자만 받을 수 있다.
    채점이 끝난 결과는 관리자 화면이 열려 있는 동안 저절로 수업 기록과 진단지에 들어간다(scAuto, 성민 결정 12/28).
+   화면이 닫혀 있으면 채점 PC(scan_worker.py register)가 이 사이트의 admin-xlsx-import.js·sm-diag.js·sm-grades.js 사본으로 계산해 넣는다.
+   그 세 파일을 고치면 채점 PC의 '기록넣기/site' 사본도 같이 바꾼다.
    정오 확인이 남은 채점은 넣지 않는다. 이미 넣은 채점은 '확인·고치기'로 열어 원인·피드백을 고쳐 다시 저장한다(xlsFromScan 창).
    넣은 채점은 smScanReg/{채점 번호} = { d: 채점 끝난 때, s: 'ok'|'hold', t } 에 적어 다른 기기에서 두 번 넣지 않는다.
    파일은 로그인 서버(Cloudflare Worker)의 KV에 있고 POST /scan/list, /scan/file/<id>/<pdf|xlsx|scan> 로 받는다.
    admin.html의 mode, uid_, smShowPanel, SM_PANELS, renderSidebar, closeSidebar,
    sm-auth.js의 smWorkerJson·smWorkerFetch를 그대로 쓴다. admin.html에는 이 파일을 불러오는 줄만 있다. */
-var _scJobs = null, _scBusy = false, _scErr = '', _scKeep = 7;
+var _scJobs = null, _scBusy = false, _scErr = '', _scKeep = 7, _scSrv = false;   // _scSrv: 서버와 채점 PC가 기록에 넣어 준다 (화면이 닫혀 있어도)
 
 var SC_ST = { uploaded: '처리 기다림', grading: '채점 중', done: '채점완료', failed: '다시 필요', check: '정오 확인 전', regrade: '다시 채점 중' };
 
@@ -232,7 +234,7 @@ async function scLoad(quiet) {
   var was = JSON.stringify(_scJobs), errWas = _scErr;
   try {
     var d = await smWorkerJson('/scan/list', '{}', { 'Content-Type': 'application/json' });
-    _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scErr = '';
+    _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scSrv = !!d.reg; _scErr = '';
   } catch (e) {
     _scErr = (e && (e.code === 404 || e.code === 500)) ?
       '로그인 서버에 스캔 채점 기능이 아직 없어요. 로그인 서버(Worker)를 새 코드로 바꾸면 보여요.' :
@@ -277,7 +279,7 @@ function scRender() {
   var el = document.getElementById('scanView');
   if (!el) return;
   var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2><button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
-    '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 채점이 끝나면 점수와 진단지가 자동으로 수업 기록에 들어가고, 이 관리자 화면이 닫혀 있었다면 다음에 열 때 들어가요. 정오 확인이 남은 학생은 확인이 끝난 뒤에 들어가요. ' +
+    '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 채점이 끝나면 점수와 진단지가 자동으로 수업 기록에 들어가요. ' + (_scSrv ? '이 화면이 닫혀 있어도 들어가요.' : '이 관리자 화면이 닫혀 있었다면 다음에 열 때 들어가요.') + ' 정오 확인이 남은 학생은 확인이 끝난 뒤에 들어가요. ' +
     '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 3일 뒤 자동으로 지워져요. 수업 기록에 넣은 점수와 진단지는 계속 남아요.</div>' + scRegBox();
   if (_scErr) h += '<div class="scv-empty">' + scEsc(_scErr) + '</div>';
   else if (!_scJobs) h += '<div class="scv-empty">불러오는 중…</div>';
