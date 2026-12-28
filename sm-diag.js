@@ -189,7 +189,7 @@
       '.smd-el{display:flex;align-items:center;gap:8px;font-size:12.5px}' +
       '.smd-el .nm{width:64px;font-weight:700}.smd-el .bar{flex:1;height:8px;background:#F0EEF8;border-radius:5px;position:relative;overflow:hidden}' +
       '.smd-el .bar i{position:absolute;left:0;top:0;bottom:0;background:#7C6FD0;border-radius:5px}' +
-      '.smd-el .sc{width:58px;text-align:right;font-weight:800}.smd-el .sc small{font-weight:600;color:#A09BC0}' +
+      '.smd-el .smd-v{width:58px;text-align:right;font-weight:800;white-space:nowrap}.smd-el .smd-v small{font-weight:600;color:#A09BC0}' +
       '.smd-cz{display:flex;flex-direction:column;gap:4px}' +
       '.smd-cz div{font-size:12.5px}.smd-cz b{display:inline-block;min-width:44px;color:#B0497A}' +
       '.smd-two{display:flex;gap:8px;flex-wrap:wrap}' +
@@ -244,6 +244,12 @@
       '<div class="s">' + (pv ? esc(pv.title || '') + (pdp.length === 3 ? ' · ' + +pdp[1] + '/' + +pdp[2] : '') : '이전 기록 없음') + '</div></div>' +
       '<div class="smd-box"><div class="l">이번 회차</div><div class="v">' + esc(d.score) + (d.total != null ? '<small> / ' + esc(d.total) + '</small>' : '') + '</div>' +
       '<div class="s">' + esc(d.title || '') + (dp.length === 3 ? ' · ' + +dp[1] + '/' + +dp[2] : '') + '</div></div></div>';
+    // 결론부터: 선생님 한 줄이 점수 바로 아래 (2026-12-28)
+    if (d.good || d.weak) {
+      h += '<div class="smd-sec">선생님 한 줄</div><div class="smd-two">' +
+        (d.good ? '<div class="smd-good"><div class="l">잘한 점</div>' + mathText(d.good) + '</div>' : '') +
+        (d.weak ? '<div class="smd-weak"><div class="l">보완할 점</div>' + mathText(d.weak) + '</div>' : '') + '</div>';
+    }
     if (n) {
       h += '<div class="smd-sec">문항별 결과</div><div class="smd-grid">';
       for (var q = 1; q <= n; q++) {
@@ -261,7 +267,7 @@
     if (!none) EL.forEach(function (e) {
       var v = d.six && d.six[e.k] != null && isFinite(Number(d.six[e.k])) ? Number(d.six[e.k]) : null;
       h += '<div class="smd-el" title="' + esc(e.d) + '"><span class="nm">' + e.f + '</span><span class="bar"><i style="width:' + (v || 0) + '%"></i></span>' +
-        '<span class="sc">' + (v == null ? '–' : v) + '</span></div>';
+        '<span class="smd-v">' + (v == null ? '–' : v) + '</span></div>';
     });
     if (!none) h += '</div></div>' + (lost.length ? '<div class="smd-none">원인을 알 수 없는 ' + lost.length + '문항은 6요소에 넣지 않았어요.</div>' : '');
     var byC = {};
@@ -283,11 +289,6 @@
         h += '<div class="smd-fb"><div class="h"><span>' + esc(q) + '번 ' + (x ? '✕' : '○') + '</span><i class="smf-' + v[1] + '">' + v[0] + '</i>' +
           (x && ELK[c] ? '<i class="smf-c">' + ELK[c].s + '</i>' : '') + '</div><div class="t">' + mathText(f.t) + '</div></div>';
       });
-    }
-    if (d.good || d.weak) {
-      h += '<div class="smd-sec">선생님 한 줄</div><div class="smd-two">' +
-        (d.good ? '<div class="smd-good"><div class="l">잘한 점</div>' + mathText(d.good) + '</div>' : '') +
-        (d.weak ? '<div class="smd-weak"><div class="l">보완할 점</div>' + mathText(d.weak) + '</div>' : '') + '</div>';
     }
     if (!none) h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요. 숙제는 숙제완성도 최근 4번 평균이에요(A 100 · B 80 · C 60 · D 40 · E 20).</div>';
     return h;

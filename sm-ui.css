@@ -760,3 +760,24 @@ html[data-smp="main"] .smui-wx-credit{margin:10px 0 0}
 @media screen and (min-width:1024px) and (prefers-color-scheme:dark){
   html[data-smp="clinic_grade"] #app{--side:#1C1C1E;--side-line:rgba(255,255,255,.12);--side-hover:rgba(255,255,255,.07);--side-ink:#F5F5F7;--side-faint:#98989D;--side-field:rgba(120,120,128,.32)}
 }
+
+/* ── 누적테스트 점수 흐름 (sm-grades.js smTrendDraw, 2026-12-28) ── */
+#trendCard[hidden]{display:none !important}
+.smg{padding:10px 20px 16px}
+.smg-v{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.25;color:var(--ink)}
+.smg-v small{font-size:14px;font-weight:500;color:var(--muted)}
+.smg-n{font-size:13px;color:var(--muted);word-break:keep-all}
+.smg-c{height:136px;margin-top:10px}
+.smg-c svg{display:block}
+.smg-h{margin-top:8px;font-size:12px;color:var(--faint);word-break:keep-all}
+.smg-g{stroke:var(--rule);stroke-width:1}
+.smg-l{fill:none;stroke:var(--accent-ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.smg-t{font-size:11.5px;fill:var(--faint);font-variant-numeric:tabular-nums}
+.smg-p{cursor:pointer;outline:none}
+.smg-p circle{fill:var(--accent-ink);stroke:var(--surface);stroke-width:2;transition:r .15s}
+.smg-p.on circle{r:6.5px}
+.smg-p.on .smg-t{fill:var(--ink);font-weight:700}
+.smg-p:focus-visible circle{stroke:var(--accent-soft);stroke-width:3}
+@media screen and (min-width:1024px){
+  html[data-smp="student"] #trendCard[hidden]+.planner-card{margin-top:16px !important}
+}

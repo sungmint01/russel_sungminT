@@ -47,7 +47,7 @@
       secs.forEach(function (s) {
         var bad = s.ns.filter(function (n) { return wrong.indexOf(n) >= 0; }).length, ok = s.ns.length - bad;
         h += '<div class="smb-row"><div class="smb-n"><b>' + esc(s.name || s.grp) + '</b>' + (s.name ? '<span>' + esc(s.grp) + '</span>' : '') + '</div>' +
-          '<div class="smd-el"><span class="bar"><i style="width:' + Math.round(ok / s.ns.length * 100) + '%"></i></span><span class="sc">' + ok + '<small> / ' + s.ns.length + '</small></span></div></div>';
+          '<div class="smd-el"><span class="bar"><i style="width:' + Math.round(ok / s.ns.length * 100) + '%"></i></span><span class="smd-v">' + ok + '<small> / ' + s.ns.length + '</small></span></div></div>';
       });
       h += '</div><div class="smd-sec">문항별 결과</div>';
       secs.forEach(function (s) {
