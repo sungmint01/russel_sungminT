@@ -3181,7 +3181,7 @@ async function openPlannerPreview(stuName, type, items, stuId){
     (function(){
       const ab=document.createElement('button');
       ab.type='button'; ab.className='btn-aic'; ab.textContent='✨ AI 초안';
-      ab.onclick=function(){ openAic(ta,'planner',{photo: legacySrc || (p._pid?loadPlannerImg(p._pid):null)}); };
+      ab.onclick=function(){ openAic(ta,'planner',{photo: legacySrc || (p._pid?loadPlannerImg(p._pid):null), sid: stuId, date: p.date, pid: p._pid}); };
       lbl.appendChild(ab);
     })();
     ta.style.cssText='width:100%;border:1.5px solid #EAE6F5;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;resize:vertical;min-height:70px;outline:none;color:#3D3860;box-sizing:border-box';
@@ -3779,7 +3779,7 @@ function loadRmPlanners(date) {
     html += '<textarea id="rpct_' + pidA + '" placeholder="코멘트 입력">' + csEsc(p.comment||'') + '</textarea>';
     html += '<div class="rm-pcomment-form-row">';
     html += '<button class="btn-rpc-save" onclick="saveRmComment(this,' + pidJ + ')">저장</button> ';
-    html += '<button type="button" class="btn-aic" onclick="openAic(' + jsArg('rpct_' + pid) + ',&quot;planner&quot;,{photo:loadPlannerImg(' + jsArg(pid) + ')})">✨ AI 초안</button> ';
+    html += '<button type="button" class="btn-aic" onclick="openAic(' + jsArg('rpct_' + pid) + ',&quot;planner&quot;,{photo:loadPlannerImg(' + jsArg(pid) + '),pid:' + jsArg(pid) + '})">✨ AI 초안</button> ';
     html += '<button class="btn-rpc-cancel" onclick="toggleRpcForm(' + pidJ + ')">취소</button>';
     html += '</div></div>';
     html += '<div style="padding:6px 12px 8px;display:flex;gap:10px">';
@@ -4280,8 +4280,9 @@ function openAic(target, kind, opt){
   aicPhotoDraw();
   if(opt&&opt.photo){
     var _t=_aicTarget;
-    Promise.resolve(opt.photo).then(function(src){ if(src&&_aicTarget===_t&&document.getElementById('aicOv').classList.contains('open')&&!_aicPhotos.length) aicPhotoAdd(src); }).catch(function(){});
+    Promise.resolve(opt.photo).then(function(src){ if(src&&_aicTarget===_t&&document.getElementById('aicOv').classList.contains('open')&&!_aicPhotos.length) return aicPhotoAdd(src).then(function(){ if(window.aicAutoPhoto) aicAutoPhoto(_aicPhotos[0]); }); }).catch(function(){});
   }
+  if(window.aicLogOpen) aicLogOpen(opt);   // 이 학생·날짜의 초안 기록 (admin-aic.js)
   var tb = document.querySelectorAll('#aicTone .aic-chip');
   for(var i=0;i<tb.length;i++) tb[i].className = 'aic-chip' + (i===0?' on':'');
   var sp = document.getElementById('aicSpeech');
@@ -4292,7 +4293,7 @@ function openAic(target, kind, opt){
   }
   document.getElementById('aicOv').classList.add('open');
 }
-function closeAic(){ document.getElementById('aicOv').classList.remove('open'); _aicPhotos=[]; }
+function closeAic(){ document.getElementById('aicOv').classList.remove('open'); _aicPhotos=[]; if(window.aicLogClose) aicLogClose(); }
 
 /* ── 사진 보고 쓰기 ──
    사진(플래너·숙제·채점한 시험지)을 AI가 읽어 '사진에서 읽은 내용' 칸에 적는다. 선생님이 고친 뒤,
@@ -4395,12 +4396,15 @@ async function runAic(){
     if(!r.ok || !d.drafts){
       res.innerHTML = '<div class="aic-err">'+ csEsc(d.error || '초안을 만들지 못했습니다') +'</div>';
     }else{
+      var made = [];
       res.innerHTML = d.drafts.map(function(t){
-        if(_aicKind === 'parent') t = aicFillName(t);   // {이름} → 선택한 학생 이름 (브라우저 안에서만)
+        if(_aicKind === 'parent') t = aicFillName(t, (window._aicCtx||{}).sid);   // {이름} → 선택한 학생 이름 (브라우저 안에서만)
         else if(aicCasual()) t = aicBanmal(t);
+        made.push(t);
         var esc = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         return '<div class="aic-card" onclick="useAicDraft(this)">'+esc+'</div>';
       }).join('');
+      if(window.aicLogSave) aicLogSave(made);   // 초안 기록에 남긴다 (학생에게 가지 않는다)
     }
   }catch(e){
     res.innerHTML = '<div class="aic-err">연결 실패: '+csEsc(e.message)+'</div>';
@@ -4420,8 +4424,8 @@ function aicNameStem(full){
 }
 var AIC_JOSA = { '이에게':'에게','이한테':'한테','이에요':'예요','이가':'가','이는':'는','이를':'를','이와':'와',
                  '이랑':'랑','이도':'도','이의':'의','은':'는','을':'를','과':'와','이':'가' };
-function aicFillName(t){
-  var stem = aicNameStem((students[uid_]||{}).name);
+function aicFillName(t, sid){
+  var stem = aicNameStem((students[sid||uid_]||{}).name);
   // 단독 '이'는 뒤가 띄어쓰기·문장부호일 때만 조사로 본다 ({이름}이번 주 같은 경우 보호)
   return String(t).replace(/\{이름\}(이에게|이한테|이에요|이가|이는|이를|이와|이랑|이도|이의|은|을|과|이(?=[\s.,!?]|$))?/g,
     function(m, j){ return stem + (j ? AIC_JOSA[j] : ''); });
@@ -4484,7 +4488,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
       <div class="aic-t">코멘트 초안 만들기</div>
       <button class="aic-x" onclick="closeAic()">✕</button>
     </div>
-    <div class="aic-sub">고른 상황과 메모를 AI(구글 Gemini)에 보냅니다. 사진을 넣으면 그 사진도 보냅니다. 학생 이름은 따로 보내지 않습니다.</div>
+    <div class="aic-sub">고른 상황과 메모, 넣은 사진을 AI(구글 Gemini 또는 Claude)에 보냅니다. 학생 이름은 따로 보내지 않습니다. 초안은 기록에만 남고, 저장해야 학생에게 갑니다.</div>
 
     <div class="aic-lb">상황 (눌러서 추가)</div>
     <div id="aicChips"></div>
@@ -4509,7 +4513,9 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
     </div>
 
     <button class="aic-go" id="aicGo" onclick="runAic()">초안 만들기</button>
+    <button class="aic-go2" id="aicClaudeBtn" onclick="aicAskClaude()">Claude에게 부탁<small>기록과 사진을 직접 보고 써요 · 1~3분</small></button>
     <div class="aic-res" id="aicRes"></div>
+    <div class="aic-log" id="aicLog"></div>
   </div>
 </div>
 <script src="admin-rec-tests.js"></script>
@@ -4518,6 +4524,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="sm-today.js"></script>
 <script src="admin-today.js"></script>
 <script src="admin-claude.js"></script>
+<script src="admin-aic.js"></script>
 <script src="admin-sol.js"></script>
 <script src="sm-push.js"></script>
 <script src="admin-scan.js"></script>
