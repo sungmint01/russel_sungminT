@@ -175,12 +175,13 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
   window.smPushNotify = function (kind) {
     try { window.smWorkerJson('/push/notify', JSON.stringify({ kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
   };
-  // 폰 알림(관리자 → 학생·학부모): 질문에 답했거나('answer') 수업 기록을 올린('lesson') 직후 부른다. sids: 학생 ID 목록
-  window.smPushTell = function (kind, sids) {
-    try {
-      sids = (sids || []).filter(Boolean); if (!sids.length) return;
-      window.smWorkerJson('/push/tell', JSON.stringify({ kind: kind, sids: sids }), { 'Content-Type': 'application/json' }).catch(function () {});
-    } catch (e) {}
+  // 폰 알림(관리자 → 학생·학부모): 질문에 답했거나('answer') 수업 기록을 올렸거나('lesson') 전달사항을 보낸('notice', 학생에게만) 직후 부른다. sids: 학생 ID 목록
+  // 서버가 한 번에 처리할 수 있는 양이 정해져 있어 10명씩 차례로 보낸다. 실패해도 화면에는 아무 일도 없다
+  window.smPushTell = async function (kind, sids) {
+    sids = (sids || []).filter(Boolean);
+    for (var i = 0; i < sids.length; i += 10) {
+      try { await window.smWorkerJson('/push/tell', JSON.stringify({ kind: kind, sids: sids.slice(i, i + 10) }), { 'Content-Type': 'application/json' }); } catch (e) {}
+    }
   };
   // JSON 응답을 받는 경우. 실패하면 Error(안내 문구)
   window.smWorkerJson = async function (path, body, headers) {

@@ -2,6 +2,7 @@
    smNotices/{학생 id}/{전달 id} = { text, at, until, seen }   학생이 읽는 것 (학생마다 한 벌)
    smNoticeLog/{전달 id} = { text, at, until, to:'고1 수금반', sids:{학생 id:true} }   보낸 목록 (관리자만)
    - 보내기를 눌러 확인해야만 나간다. 나중에 반에 들어온 학생에게는 가지 않는다.
+   - 보내거나 고치면 알림을 켜 둔 학생의 폰으로도 알림이 간다.
    - 고치면 받은 학생 모두의 글이 바뀌고 '확인'이 풀려 다시 맨 위에 보인다. 지우면 학생 화면에서도 사라진다.
    admin.html의 db, students, mode, uid_, today, csEsc, toast, smShowPanel, SM_PANELS, renderSidebar, closeSidebar 를 쓴다. */
 (function () {
@@ -167,6 +168,7 @@
     _busy = true; drawBtn();
     try {
       await db.ref().update(up);
+      if (window.smPushTell) smPushTell('notice', ids);   // 알림을 켠 학생의 폰으로도 (내용은 담지 않는다)
       _log[k] = { text: text, at: now, until: until, to: to, sids: sids }; delete _seen[k]; delete _open[k];
       toast(ids.length + '명에게 보냈어요');
       _edit = null; _pick = {}; _fold = true; el('ntcText').value = ''; el('ntcTerm').value = '7';
