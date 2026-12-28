@@ -151,6 +151,12 @@ function scBadge() {
   el.textContent = n; el.style.display = n ? '' : 'none';
 }
 
+// 반 전체 파일의 옛 글('3명 나눔, 이름 없는 시험 1개는 앞뒤를 보고 채움')을 알아듣기 쉬운 말로
+function scMsg(x) {
+  if (!x.whole || !x.msg) return x.msg || '';
+  return x.msg.replace(/(, )?이름 못 읽은 쪽 \d+장/, '').replace(/^\d+명 나눔(, )?/, '').replace(/이름 없는 시험 (\d+)개는 앞뒤를 보고 채움/, '이름이 없던 시험 $1개는 앞뒤 시험을 보고 누구 것인지 정함');
+}
+
 function scRow(x) {
   var acts = [];
   if (x.hasPdf) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'pdf\',this)">' + (x.whole ? '못 읽은 쪽' : '채점 결과') + '</button>');
@@ -159,8 +165,8 @@ function scRow(x) {
   if (x.hasXlsx) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'xlsx\',this)">엑셀</button>');
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
-    '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? x.splitN + '명에게 나눔' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체에서 나눔' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교 확인 후 엑셀 받기)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
-    (x.msg ? ' · ' + scEsc(x.msg) : '') + '</div></div>' +
+    '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? '학생 ' + x.splitN + '명' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체 파일로 올림' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교가 정하면 기록에 넣을 수 있어요)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
+    (scMsg(x) ? ' · ' + scEsc(scMsg(x)) : '') + '</div></div>' +
     '<span class="scv-pill ' + (reg ? 'reg' : scEsc(x.status)) + '">' + (reg ? '기록에 넣음' : scEsc(SC_ST[x.status] || x.status)) + '</span>' +
     '<div class="scv-acts">' + acts.join('') + '</div></div>';
 }

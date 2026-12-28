@@ -580,11 +580,18 @@ function stuBtn(s,withCls){
   return `<button class="stu ${st.c}" onclick="openStu('${esc(s.id)}')">${esc(s.name)}<span class="st">${esc(st.t||(withCls?s.cls:''))||'&nbsp;'}</span></button>`;
 }
 // 반 전체 작업 상태 한 줄
+// 반 전체 파일의 상태: 학생별로 갈라진 뒤에는 그 학생들의 채점이 얼마나 끝났는지 센다
 function wholeText(x){
   if(x.status==='uploaded') return ['run',jobs.some(y=>y.status==='grading'&&y.id!==x.id)?'앞에 올린 것을 채점하고 있어요. 끝나면 시작해요':'처리 기다림 · 보통 5분 안에 시작해요'];
-  if(x.status==='grading') return ['run',x.splitN?x.splitN+'명 나눠서 채점 중':'이름 읽는 중'];
-  if(x.status==='done') return ['ok',x.splitN+'명에게 나눔'+(x.unmatched?' · 이름 못 읽은 쪽 '+x.unmatched+'쪽':'')];
-  return ['fail',(x.msg||'나누지 못했어요')+' · 다시 올려 주세요'];
+  if(x.status==='grading') return ['run',x.splitN?'학생 '+x.splitN+'명 채점 중':'이름 읽는 중'];
+  if(x.status==='done'){
+    const k=jobs.filter(y=>y.parent===x.id), n=x.splitN||k.length, run=k.filter(y=>/^(uploaded|grading|regrade)$/.test(y.status)).length;
+    const chk=k.filter(y=>y.status==='check').length, bad=k.filter(y=>y.status==='failed').length;
+    const tail=(chk?' · 정오 확인할 학생 '+chk+'명':'')+(bad?' · 채점 못 한 학생 '+bad+'명':'')+(x.unmatched?' · 이름을 못 읽은 쪽 '+x.unmatched+'쪽':'');
+    if(!n) return ['fail','이름을 읽은 학생이 없어요'+tail];
+    return run?['run','학생 '+n+'명 중 '+Math.max(0,n-run)+'명 채점 끝남'+tail]:['ok','학생 '+n+'명 채점 끝남'+tail];
+  }
+  return ['fail',(x.msg||'학생을 찾지 못했어요')+' · 다시 올려 주세요'];
 }
 function wholeState(cls,k){
   const t0=dayStart();
@@ -642,7 +649,7 @@ function openCls(cls,k){
   const n=students.filter(s=>s.cls===cls).length; if(!n) return;
   k=WK[k]?k:'all';
   cur={whole:true,cls,name:cls,kind:k};
-  openSheet(cls+' '+WK[k].tag,n+'명 · 이름을 읽어 학생별로 나눠요',WK[k].note+'<br>시험마다 이름이 있어야 해요. 못 읽은 쪽은 따로 받아서 그 학생만 다시 올리면 돼요');
+  openSheet(cls+' '+WK[k].tag,n+'명 · 이름을 읽어 학생별로 채점해요',WK[k].note+'<br>시험마다 이름이 있어야 해요. 못 읽은 쪽은 따로 받아서 그 학생만 다시 올리면 돼요');
 }
 function openSheet(title,sub,note){
   pickFiles=[];renderFiles();$('upErr').textContent='';$('upMsg').textContent='';$('mkErr').textContent='';
@@ -847,7 +854,7 @@ async function uploadScans(){
       done++;$('upBar').style.width=Math.round(done/total*100)+'%';
     }
     pickFiles=[];renderFiles();msg.textContent='';
-    toast(stu.whole?stu.cls+' '+WK[stu.kind].tag+' '+done+'개 올렸어요. 나눠지면 학생마다 결과가 생겨요':stu.name+' · '+done+'개 올렸어요. 채점이 끝나면 결과 받기 버튼이 생겨요');
+    toast(stu.whole?stu.cls+' '+WK[stu.kind].tag+' '+done+'개 올렸어요. 채점이 끝나면 학생마다 결과가 생겨요':stu.name+' · '+done+'개 올렸어요. 채점이 끝나면 결과 받기 버튼이 생겨요');
     await loadJobs();
   }catch(e){
     err.textContent=(done?done+'개는 올렸어요. ':'')+(e.message||'처리하지 못했어요');
@@ -885,7 +892,7 @@ function renderJobs(){
   syncMarks(mine);
   setH($('jobList'),mine.length?mine.map(x=>{
     const s=x.status==='regrade'&&x.retry?['run','채점 중']:(ST[x.status]||ST.uploaded);
-    const meta=[fmtTime(x.upAt)+' 올림',x.parent?'반 전체에서 나눔':'',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
+    const meta=[fmtTime(x.upAt)+' 올림',x.parent?'반 전체 파일로 올림':'',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
     const right=x.status==='done'&&x.hasPdf
       ?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">결과 받기</button>`
       :x.status==='check'||x.status==='failed'?`<button class="dl" style="background:var(--rose)" onclick="pickMarks('${esc(x.id)}',true)">${x.status==='check'?'정오 확인':'정오 적기'}</button>`
