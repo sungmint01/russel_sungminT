@@ -375,8 +375,8 @@ textarea.inp{resize:vertical;min-height:68px}
     <div class="ico">A</div>
     <h1>관리자 로그인</h1>
     <p class="sub">성민T 학생관리 시스템</p>
-    <input class="inp" type="password" id="pwIn" placeholder="비밀번호 입력" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="btn-pri" onclick="doLogin()">로그인</button>
+    <input class="inp" type="password" id="pwIn" placeholder="비밀번호 입력" autocomplete="off" autofocus onkeydown="if(event.key==='Enter'||event.code==='Enter'||event.code==='NumpadEnter')doLogin()">
+    <button class="btn-pri" id="loginBtn" onclick="doLogin()">로그인</button>
     <div class="errmsg" id="lerr"></div>
   </div>
 </div>
@@ -1939,14 +1939,16 @@ function answersEqual(val,correct){
   return false;
 }
 async function doLogin(){
-  const pw=document.getElementById('pwIn').value;if(!pw)return;
-  // 비밀번호 확인은 로그인 서버가 한다
+  const pw=document.getElementById('pwIn').value,btn=document.getElementById('loginBtn');if(!pw||btn.disabled)return;
+  document.getElementById('lerr').textContent='';btn.disabled=true;btn.textContent='확인 중…';
+  // 비밀번호 확인은 로그인 서버가 한다. 한글 입력 상태의 엔터는 key가 'Process'로 와서 code로도 본다
   try{
     await smLogin('admin',{pw:pw});
     showApp();
   }catch(e){
     document.getElementById('lerr').textContent=e.message;
   }
+  btn.disabled=false;btn.textContent='로그인';
 }
 function logout(){smLogout().then(function(){location.reload();});}
 function showApp(){

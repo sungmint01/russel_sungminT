@@ -4,6 +4,7 @@
    채점이 끝난 결과는 관리자 화면이 열려 있는 동안 저절로 수업 기록과 진단지에 들어간다(scAuto, 성민 결정 12/28).
    화면이 닫혀 있으면 채점 PC(scan_worker.py register)가 이 사이트의 admin-xlsx-import.js·sm-diag.js·sm-grades.js 사본으로 계산해 넣는다.
    그 세 파일을 고치면 채점 PC의 '기록넣기/site' 사본도 같이 바꾼다.
+   O·X(정오)는 조교 화면처럼 여기서도 고친다('정오 고치기', scMk*). 저장하면 채점 PC가 다시 채점하고 기록도 새 점수로 바뀐다.
    정오 확인이 남은 채점은 넣지 않는다. 이미 넣은 채점은 '확인·고치기'로 열어 원인·피드백을 고쳐 다시 저장한다(xlsFromScan 창).
    넣은 채점은 smScanReg/{채점 번호} = { d: 채점 끝난 때, s: 'ok'|'hold', t } 에 적어 다른 기기에서 두 번 넣지 않는다.
    파일은 로그인 서버(Cloudflare Worker)의 KV에 있고 POST /scan/list, /scan/file/<id>/<pdf|xlsx|scan> 로 받는다.
@@ -175,7 +176,7 @@ function scRegBox() {
   if (_scRegBusy) h += '<div class="scv-m">' + scEsc(_scRegBusy) + '</div>';
   else if (gs.length) h += '<div class="scv-m">' + (hold ? '자동으로 넣지 못한 학생이 ' + hold + '명 있어요. 눌러서 확인하고 저장해 주세요.' : '같은 반 채점이 모두 끝나면 자동으로 들어가요. 바로 넣으려면 눌러 주세요.') + '</div><div class="scv-rb">' +
     gs.map(function (g, i) { return '<button class="btn-sm bo" onclick="scRegCls(' + i + ')">' + scEsc(g.cls) + ' ' + Object.keys(g.stu).length + '명 넣기</button>'; }).join('') + '</div>';
-  if (w) h += '<div class="scv-m">정오 확인이 남은 학생 ' + w + '명은 조교 화면에서 O·X를 모두 정하면 다시 채점된 뒤 넣을 수 있어요.</div>';
+  if (w) h += '<div class="scv-m">정오 확인이 남은 학생 ' + w + '명은 아래 \'정오 고치기\'나 조교 화면에서 O·X를 모두 정하면 다시 채점된 뒤 기록에 들어가요.</div>';
   return h + '</div>';
 }
 
@@ -199,6 +200,17 @@ function scEnsureDom() {
     '.scv-rt{font-size:14px;font-weight:800;color:#3D3860}.scv-rb{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px}' +
     '@media(max-width:768px){.scv-top{padding-left:44px;min-height:36px}}' +
     '@media(max-width:560px){.scv-row{flex-wrap:wrap}.scv-main{flex:1 1 60%}.scv-acts{flex:1 1 100%;flex-wrap:wrap}}' +
+    '.scmk{position:fixed;inset:0;z-index:1050;display:flex;align-items:center;justify-content:center;background:rgba(29,28,36,.38);padding:20px}' +
+    '.scmk-b{background:#fff;border-radius:20px;width:100%;max-width:760px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px -18px rgba(20,16,48,.35)}' +
+    '.scmk-h{display:flex;align-items:center;gap:10px;padding:16px 18px 12px}.scmk-h b{flex:1;min-width:0;font-size:16px;font-weight:800;color:#1D1C24}.scmk-h small{display:block;font-size:12px;font-weight:500;color:#6E6C78;margin-top:2px}' +
+    '.scmk-c{overflow:auto;padding:0 18px 6px;flex:1;-webkit-overflow-scrolling:touch}.scmk-f{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #EFEDF7}.scmk-f .scv-m{flex:1;margin:0}' +
+    '.scmk-t{font-size:13.5px;font-weight:800;color:#3D3860;margin:10px 0 8px}.scmk-t small{font-weight:600;color:#6E6C78;margin-left:6px}' +
+    '.scmk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}' +
+    '.scmk-i{background:#F7F6FB;border-radius:12px;padding:7px 6px 6px;text-align:center;min-width:0}.scmk-i>b{font-size:12.5px;color:#5F5B85}.scmk-i>i{display:block;font-style:normal;font-size:11px;color:#6E6C78;min-height:14px;margin:1px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.scmk-i.q{background:#FEF3E5}.scmk-i.ed{box-shadow:inset 0 0 0 2px #A89BEB}.scmk-ox{display:flex;gap:4px}' +
+    '.scmk-ox button{flex:1;height:36px;border:1px solid #DDD9EE;border-radius:9px;background:#fff;color:#8A87A0;font:800 15px inherit;font-family:inherit;cursor:pointer}' +
+    '.scmk-ox .o.on{background:#127556;border-color:#127556;color:#fff}.scmk-ox .x.on{background:#C0346F;border-color:#C0346F;color:#fff}' +
+    '@media(max-width:560px){.scmk{padding:0;align-items:flex-end}.scmk-b{border-radius:20px 20px 0 0;max-height:92%}.scmk-f{flex-wrap:wrap;padding-bottom:calc(12px + env(safe-area-inset-bottom))}.scmk-f .scv-m{flex:1 1 100%}.scmk-f button{flex:1;min-height:44px}}' +
     '.scv-empty{font-size:12.5px;color:#6E6C78;background:#fff;border-radius:14px;padding:14px;text-align:center}';
   document.head.appendChild(st);
 
@@ -266,6 +278,7 @@ function scRow(x) {
   if (x.hasPdf) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'pdf\',this)">' + (x.whole ? '못 읽은 쪽' : '채점 결과') + '</button>');
   var reg = scIsReg(x);
   if (scReady(x)) acts.push('<button class="btn-sm bo" onclick="scRegOne(\'' + scEsc(x.id) + '\')"' + (_scRegBusy ? ' disabled' : '') + '>' + (reg ? '확인·고치기' : '기록에 넣기') + '</button>');
+  if (scMkOk(x)) acts.push('<button class="btn-sm bo" onclick="scMkOpen(\'' + scEsc(x.id) + '\')">정오 고치기</button>');
   if (x.hasXlsx) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'xlsx\',this)">엑셀</button>');
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
@@ -287,6 +300,76 @@ function scRender() {
   else h += _scJobs.map(scRow).join('');
   el.innerHTML = h + '</div>';
 }
+
+/* ── 정오(O·X) 고치기: 조교 화면과 같은 서버 길(/scan/mget, /scan/marks)을 쓴다 ── */
+var _scMk = null;   // { id, name, status, tests, busy, err }
+function scMkOk(x) { return !x.whole && !!x.hasMarks && /^(done|check|failed|regrade)$/.test(x.status); }
+function scMkDirty() { return !!_scMk && _scMk.tests.some(function (t) { return t.items.some(function (i) { return i.mark !== i.orig; }); }); }
+async function scMkOpen(id) {
+  var x = (_scJobs || []).filter(function (y) { return y.id === id; })[0];
+  if (!x || _scMk) return;
+  var m = _scMk = { id: id, name: (x.stu || '?') + (x.cls ? ' · ' + x.cls : ''), status: x.status, tests: [], busy: '불러오는 중…', err: '' };
+  scMkRender();
+  try {
+    var j = await smWorkerJson('/scan/mget/' + encodeURIComponent(id), '{}', { 'Content-Type': 'application/json' });
+    m.status = j.status;
+    m.tests = (j.tests || []).map(function (t) { return { kind: t.kind, title: t.title, items: (t.items || []).map(function (i) { return { no: i.no, ans: i.ans, key: i.key, mark: i.mark, orig: i.mark }; }) }; });
+  } catch (e) { m.err = e && e.message || '정오를 불러오지 못했어요'; }
+  m.busy = '';
+  if (_scMk === m) scMkRender();
+}
+function scMkClose() {
+  if (!_scMk || _scMk.saving) return;
+  if (scMkDirty() && !confirm('고친 정오를 저장하지 않았어요. 닫을까요?')) return;
+  _scMk = null; scMkRender();
+}
+function scMkSet(ti, i, v) {
+  var it = _scMk && !_scMk.saving && _scMk.tests[ti] && _scMk.tests[ti].items[i];
+  if (!it || it.mark === v) return;
+  it.mark = v; _scMk.err = ''; scMkRender();
+}
+async function scMkSave() {
+  var m = _scMk;
+  if (!m || m.saving) return;
+  m.saving = true; m.err = ''; scMkRender();
+  try {
+    await smWorkerJson('/scan/marks/' + encodeURIComponent(m.id), JSON.stringify({ tests: m.tests.map(function (t) { return { items: t.items.map(function (i) { return { mark: i.mark }; }) }; }) }), { 'Content-Type': 'application/json' });
+    var x = (_scJobs || []).filter(function (y) { return y.id === m.id; })[0];
+    if (x) { x.status = 'regrade'; x.unsure = 0; x.msg = ''; }
+    _scMk = null; scMkRender(); scBadge();
+    if (mode === 'scan') scRender();
+    toast('저장했어요. 다시 채점한 뒤 기록에 들어가요');
+    scPoll();
+  } catch (e) { m.saving = false; m.err = e && e.message || '저장하지 못했어요'; scMkRender(); }
+}
+function scMkRender() {
+  var el = document.getElementById('scMk'), m = _scMk;
+  if (!m) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'scMk'; el.className = 'scmk';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '정오 고치기');
+    el.addEventListener('click', function (e) { if (e.target === el) scMkClose(); });
+    document.body.appendChild(el);
+  }
+  var c = el.querySelector('.scmk-c'), top = c ? c.scrollTop : 0, q = 0, ed = 0;
+  var at = [].indexOf.call(el.querySelectorAll('button'), document.activeElement);   // 다시 그려도 누르던 자리를 지킨다 (키보드)
+  m.tests.forEach(function (t) { t.items.forEach(function (i) { if (i.mark !== 'O' && i.mark !== 'X') q++; if (i.mark !== i.orig) ed++; }); });
+  var h = m.busy ? '<div class="scv-empty">' + scEsc(m.busy) + '</div>' : m.tests.map(function (t, ti) {
+    return '<div class="scmk-t">' + scEsc([t.kind, t.title].filter(Boolean).join(' · ') || '시험 ' + (ti + 1)) + '<small>' + t.items.filter(function (i) { return i.mark === 'O'; }).length + '/' + t.items.length + '</small></div><div class="scmk-g">' +
+      t.items.map(function (i, k) {
+        var no = scEsc(i.no || k + 1), tip = scEsc([i.ans !== '' && i.ans != null ? '답 ' + i.ans : '', i.key !== '' && i.key != null ? '정답 ' + i.key : ''].filter(Boolean).join(' / '));
+        var b = function (v, cl) { return '<button class="' + cl + (i.mark === v ? ' on' : '') + '" onclick="scMkSet(' + ti + ',' + k + ',\'' + v + '\')" aria-label="' + no + '번 ' + v + '" aria-pressed="' + (i.mark === v) + '">' + v + '</button>'; };
+        return '<div class="scmk-i' + (i.mark !== 'O' && i.mark !== 'X' ? ' q' : '') + (i.mark !== i.orig ? ' ed' : '') + '"><b>' + no + '번</b><i title="' + tip + '">' + tip + '</i><div class="scmk-ox">' + b('O', 'o') + b('X', 'x') + '</div></div>';
+      }).join('') + '</div>';
+  }).join('') || (m.err ? '' : '<div class="scv-empty">정오 정보가 없어요</div>');
+  var can = !m.busy && !m.saving && m.tests.length && !q && (ed || m.status === 'check' || m.status === 'failed');
+  el.innerHTML = '<div class="scmk-b"><div class="scmk-h"><b>' + scEsc(m.name) + '<small>틀리게 읽은 문항의 O·X를 고치면 다시 채점해서 기록까지 바꿔요</small></b></div><div class="scmk-c">' + h + '</div>' +
+    '<div class="scmk-f"><div class="scv-m" role="status"' + (m.err ? ' style="color:#C0346F"' : '') + '>' + scEsc(m.err || (q ? '아직 안 정한 문항 ' + q + '개' : ed ? ed + '개 고침' : m.status === 'regrade' ? '다시 채점 중이에요. 그 전에 또 고쳐도 돼요' : '')) + '</div>' +
+    '<button class="btn-sm bo" onclick="scMkClose()"' + (m.saving ? ' disabled' : '') + '>닫기</button><button class="btn-sv" onclick="scMkSave()"' + (can ? '' : ' disabled style="opacity:.45;cursor:default"') + '>' + (m.saving ? '저장하는 중…' : '저장하고 다시 채점') + '</button></div></div>';
+  el.querySelector('.scmk-c').scrollTop = top;
+  if (at >= 0 && el.querySelectorAll('button')[at]) el.querySelectorAll('button')[at].focus({ preventScroll: true });
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && _scMk) scMkClose(); });
 
 async function scGet(id, which, btn) {
   var old = btn.textContent; btn.disabled = true; btn.textContent = '받는 중…';
