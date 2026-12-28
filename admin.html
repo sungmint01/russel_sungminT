@@ -3601,22 +3601,33 @@ async function saveStudent(){
   // 비밀번호만으로 로그인하므로 다른 학생과 같은 비밀번호는 쓸 수 없다
   // 형제·자매로 묶인 학생은 학부모 비밀번호를 함께 쓴다 (겹침으로 보지 않고, 아래에서 함께 바꾼다)
   const sibs=eid?famSibs(eid):[];
-  const dup=f=>data[f]&&Object.keys(students).some(k=>k!==eid&&!(f==='parentPwHash'&&sibs.includes(k))&&students[k]&&students[k][f]===data[f]);
-  if(dup('parentPwHash')){alert('다른 학생의 학부모가 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
-  if(dup('studentPwHash')){alert('다른 학생이 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
+  const clash=f=>data[f]?Object.keys(students).filter(k=>k!==eid&&!(f==='parentPwHash'&&sibs.includes(k))&&students[k]&&students[k][f]===data[f]):[];
+  if(clash('studentPwHash').length){alert('다른 학생이 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.\n(쌍둥이라서 휴대전화 뒷 4자리가 같다면 가운데 4자리를 써 주세요.)');return;}
+  // 학부모 비밀번호가 다른 학생과 같으면: 형제·자매인지 묻고, 맞으면 가족 묶음(fam)으로 묶는다 (학부모가 로그인 하나로 자녀를 바꿔 본다)
+  const pc=clash('parentPwHash'); let famLink=null;
+  if(pc.length){
+    const nm=pc.map(k=>students[k].name||'?').join(', ');
+    if(!confirm(nm+' 학생의 학부모와 같은 비밀번호예요.\n\n형제·자매(쌍둥이)라면 [확인]을 눌러 주세요.\n두 학생을 묶어서, 학부모가 로그인 하나로 자녀를 바꿔 볼 수 있게 저장합니다.\n\n형제·자매가 아니면 [취소]를 누르고 다른 비밀번호를 정해 주세요.')) return;
+    famLink=pc.map(k=>students[k].fam).find(Boolean)||('f'+tuid().slice(-20));
+    data.fam=famLink;
+  }
+  // 묶을 학생들(비밀번호가 같은 학생 + 지금 학생과 이미 묶여 있던 학생)에게 같은 묶음 표시를 적는다
+  const linkFam=async()=>{if(!famLink)return;for(const k of pc.concat(sibs))if(students[k]&&students[k].fam!==famLink)await db.ref(`smStudents/${k}`).update({fam:famLink});};
   if(eid){
     const oldCls=(students[eid]&&students[eid].cls)||'미지정', newCls=data.cls||'미지정';
     await db.ref(`smStudents/${eid}`).update(data);
     // 반이 바뀌었으면 교재도 새 반의 교재로 바꾼다
     if(newCls!==oldCls&&window.clsBooksGive){try{await clsBooksGive([eid],newCls,oldCls);}catch(e){}}
     if(data.parentPwHash)for(const k of sibs)await db.ref(`smStudents/${k}`).update({parentPwHash:data.parentPwHash,parentPwTemp:null,parentPw:null});
-    toast('수정되었습니다');
+    await linkFam();
+    toast(famLink?'수정했고, 형제·자매로 묶었어요':'수정되었습니다');
   }
   else{
     data.token=tuid();data.at=Date.now();
     const nr=db.ref('smStudents').push();await nr.set(data);
+    await linkFam();
     if(window.clsBooksGive){try{await clsBooksGive([nr.key],data.cls||'미지정');}catch(e){}}   // 그 반의 교재를 자동으로 배정
-    toast('학생이 추가되었습니다');
+    toast(famLink?'학생을 추가했고, 형제·자매로 묶었어요':'학생이 추가되었습니다');
   }
   closeSM();
 }
