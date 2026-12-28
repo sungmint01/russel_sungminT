@@ -1,5 +1,5 @@
 /* sm-sol.js — 손글씨 풀이지 (admin.html · textbook_q.html 공용)
-   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand3.otf, 2026-12-28 새 글씨)·수식(KaTeX)도 그때 받는다.
+   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand4.otf, 2026-12-28 새 글씨를 크기·기울기·굵기만 고르게 맞춘 것)·수식(KaTeX)도 그때 받는다.
    SmSol.norm(값)                 풀이 JSON을 검사해서 { ok, sol, err } 로 돌려준다
    SmSol.render(칸, 풀이, 정보)    풀이지를 그린다 → Promise<{ pages, warns, missing }>
    SmSol.print(풀이, 정보)         A4 쪽으로 다시 그려 인쇄(PDF로 저장) 창을 연다
@@ -12,7 +12,7 @@ var KX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 var KX_CSS = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+';
 var KX_JS = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
 var GFONT = 'https://fonts.googleapis.com/css2?family=Single+Day&family=Noto+Serif+KR:wght@400;600&display=swap';
-var FONT_URL = 'fonts/SungminHand3.otf';
+var FONT_URL = 'fonts/SungminHand4.otf';
 // 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 7.5pt와 같은 크기로 보이게 12px
 // (손글씨체는 같은 숫자여도 작게 보인다. 한글 높이가 문제 글씨체의 0.83배). 줄 간격 ROW, 선 굵기 LW
 // 2026-12-28 새 글씨체는 한글이 예전보다 1.1배 크게 그려져 있어, 보이는 크기가 그대로이게 11px로 쓴다
@@ -22,7 +22,7 @@ function P(n) { return (Math.round(n * K * 10) / 10) + 'px'; }
 var HAN = "가각간갈감값갔강갖같개객거건걸검것게겠겨격견결겹경계고곡곱곳공과관광괜교구국군굵궁권귀규균그극근글금급기긴길김깊까깔깝꺼꺾께꼭꼴꼼꽤꾸꿀끊끔끝나난날남납났낮내낸낼냈냐너널넓넘넣네넷년념노논높놓누눈눗눠뉴느는늘능늦니닌님다단닫달닮담답당닿대댓더던덜덟덧데도독돌동됐되된될됩두둔둘뒤드득든들듭등디따때떤떨떻또뚜뜻라란랄람랑래램랬량러런럴럼럽렇레려력련렬렴렵렷령례로록론뢰료루룬류률르른를름리린릴림립링마막만많말망맞매머먼멀메며면명몇모목몫무묶문물므미민밀및밑바박밖반받발방배백버번벌범법베벡변별병보복본볼봐봤부북분불브비빠빨빼뺄뽑뾰뿐사산살삼삿상새색생서석선설섯성세센셈셋소속솟송쇄수숙순술숫쉬쉽스습승시식신실심쌍써썼쓰쓴쓸씬아악안않알암았앙앞애야약얇양얕어억언얻얼엄업없엇었에여역연열였영옆예오온올옮옳와완왔왕왜외왼요용우운울움워원월위유육율으은을음응의이인일임입잇있자작잘잡장재쟁저적전절점접정제젠져졌조족존좀좁종좋좌주준줄중줬즉증지직진질짐집짓징짝짧째쪼쪽찍차찮찰참창찾채책챙처천철첫청체쳐초총최추축출충취츠측층치칙친칭카커컴케코크큰클큼키킨타탄탕태택터턴테템토통투트특틀티팁팅파판패퍼페편평폐포폭표풀퓨프플피필하학한할함합항해핵했행향허헌험헷현형호홀홉화확환활황회획효후훨휘히힌";
 var OTH = "!\"%'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]abcdefghijklmnopqrstuvwxyz{|}~°±·×÷ΔΣαβγθπφω…′※←↑→↓↔⇒⇔∈∑−∙√∞∠∣∥∩∪∫∴∵∼≈≠≤≥⊂⊥⋅⋯①②③④⑤△▵○★✓";
 // 같은 글자의 다른 모양 (자주 쓰는 숫자·문자·기호)
-var ALT = {"0":[57344,57345,57346],"1":[57347,57348,57349],"2":[57350,57351,57352],"3":[57353,57354,57355],"4":[57356,57357,57358],"5":[57359,57360,57361],"6":[57362,57363,57364],"7":[57365,57366,57367],"8":[57368,57369,57370],"9":[57371],"y":[57372,57373,57374],"=":[57375,57376,57377],"(":[57378,57379,57380],"−":[57381,57382,57383],"x":[57384,57385,57386],"+":[57387,57388,57389],"a":[57390,57391,57392],")":[57393,57394,57395],"⇒":[57396,57397,57398],">":[57399],"<":[57400,57401,57402],",":[57403,57404,57405],":":[57406,57407,57408],".":[57409,57410],"∴":[57411,57412,57413],"b":[57414,57415,57416],"≤":[57417,57418,57419],"M":[57420,57421],"f":[57422,57423,57424],"m":[57425],"A":[57426,57427,57428],"B":[57429,57430,57431],"t":[57432,57433,57434],"k":[57435,57436,57437],"q":[57438,57439,57440],"n":[57441,57442,57443],"c":[57444],"×":[57445],"p":[57446,57447,57448],"→":[57449]};
+var ALT = {"0":[57344,57345,57346],"1":[57347,57349],"2":[57350,57351,57352],"3":[57353,57354,57355],"4":[57356,57357,57358],"5":[57359,57360,57361],"6":[57362,57363,57364],"y":[57372,57373,57374],"x":[57384,57385,57386],"a":[57390,57391],"b":[57414,57415,57416],"M":[57420,57421],"f":[57422,57423,57424],"m":[57425],"A":[57426,57427,57428],"B":[57429,57430,57431],"t":[57432,57433,57434],"k":[57435,57436,57437],"q":[57438,57439,57440],"n":[57441,57442],"c":[57444],"p":[57446,57447,57448],"8":[57370]};
 var LOG = [57600,57601,57602,57603];   // log 한 낱말로 쓴 모양
 var COV = {};
 Array.from(HAN + OTH + ' ').forEach(function (c) { COV[c] = 1; });
@@ -225,17 +225,12 @@ function glyph(c, C, dy) {
   if (out === c && C.alt && PUA[c]) out = String.fromCharCode(PUA[c]);
   if (!COV[c] && c !== 'log') C.miss[c] = 1;
   var e = el('span', 'ss-g', out);
-  // 손으로 쓴 것처럼: 같은 글자도 쓸 때마다 조금씩 다르게. 글자 하나하나를 조금 돌리고·기울이고·크기를 바꾼다.
-  // 줄 높이(by)와 기울기(sk)는 앞 글자에서 조금씩 이어지며 흔들린다(손이 서서히 오르내리고 기우는 모양). 같은 풀이는 늘 같은 모양으로 나온다(seed)
-  C.by = Math.max(-0.9, Math.min(0.9, (C.by || 0) * 0.82 + (C.R() - 0.5) * 0.7));
-  C.sk = Math.max(-4, Math.min(4, (C.sk || 0) * 0.88 + (C.R() - 0.5) * 2.6));
-  var rot = (C.R() * 2 - 1) * 2.4, sx = 1 + (C.R() - 0.5) * 0.09, sy = 1 + (C.R() - 0.5) * 0.1;
-  e.style.transformOrigin = '50% 72%';
-  e.style.transform = (dy ? 'translateY(' + dy + 'px) ' : '') + 'translateY(' + (C.by + (C.R() - 0.5) * 0.4).toFixed(2) + 'px) rotate(' + rot.toFixed(1) + 'deg) skewX(' + (C.sk + (C.R() - 0.5) * 2).toFixed(1) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
-  e.style.marginRight = (0.03 + (C.R() - 0.5) * 0.04).toFixed(3) + 'em';   // 새 글씨체는 글자 옆 여백이 좁아 0.03em 띄운다
+  // 글자를 흔들지 않는다(돌리기·기울이기·크기 바꾸기 없음). 삐뚤삐뚤해 보여서 2026-12-28 에 뺐다
+  if (dy) e.style.transform = 'translateY(' + dy + 'px)';
+  e.style.marginRight = '0.03em';
   return e;
 }
-function space(C, w) { var e = el('span', 'ss-sp'); e.style.width = (w || (0.26 + C.R() * 0.08)).toFixed(2) + 'em'; return e; }
+function space(C, w) { var e = el('span', 'ss-sp'); e.style.width = (w || 0.3).toFixed(2) + 'em'; return e; }
 function hasSup(ns) { return ns.some(function (n) { return n.k === 'sup' || (n.kids && n.k !== 'sub' && hasSup(n.kids)); }); }
 function tick() {
   var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -327,7 +322,7 @@ function mkLine(L, no, C) {
   words.forEach(function (w, i) {
     var e = el('span', 'ss-w' + (hasFr(w) ? ' ss-tall' : ''));
     put(e, w, C, 0, marks);
-    if (i < words.length - 1) e.style.marginRight = (0.26 + C.R() * 0.08 + Math.min(4, gaps[i] - 1) * 0.55).toFixed(2) + 'em';
+    if (i < words.length - 1) e.style.marginRight = (0.3 + Math.min(4, gaps[i] - 1) * 0.55).toFixed(2) + 'em';
     ln.appendChild(e);
   });
   if (L.aside && String(L.aside).trim()) {
