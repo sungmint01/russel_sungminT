@@ -209,6 +209,8 @@ select.inp{appearance:none;-webkit-appearance:none;background:var(--surface) url
 .day.on{background:var(--accent-ink);color:#fff;box-shadow:0 8px 18px -10px rgba(84,67,214,.8)}
 .day.on small{color:rgba(255,255,255,.8)}
 .day.none{opacity:.45}
+.day i{display:none;font-style:normal}   /* 큰 화면 왼쪽 메뉴에서만 "월요일"로 다 적는다 (sm-ui.css 끝) */
+.day-ttl{display:none}
 .find{position:relative;margin-bottom:14px}
 .find input{width:100%;height:46px;border:1.5px solid var(--border);border-radius:14px;padding:0 14px 0 40px;font-size:15px;background:var(--surface);outline:none}
 .find input:focus{border-color:var(--accent)}
@@ -384,6 +386,7 @@ details.more[open] summary:before{content:'▾ '}
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" placeholder="학생 이름 찾기" autocomplete="off" oninput="render()">
     </div>
+    <h1 class="day-ttl" id="dayTtl"></h1>
     <div id="list"></div>
   </div>
 </div>
@@ -533,7 +536,7 @@ function renderDays(){
   const today=now3().getDay();
   $('days').innerHTML=[1,2,3,4,5,6,0].map(d=>{
     const n=classesOn(d).length;
-    return `<button class="day${d===selDay?' on':''}${n?'':' none'}" onclick="pickDay(${d})">${WD[d]}<small>${d===today?'오늘':(n?n+'반':'')}</small></button>`;
+    return `<button class="day${d===selDay?' on':''}${n?'':' none'}" onclick="pickDay(${d})">${WD[d]}<i>요일</i><small>${d===today?'오늘':(n?n+'반':'')}</small></button>`;
   }).join('');
 }
 function pickDay(d){selDay=d;$('q').value='';renderDays();render();}
@@ -622,6 +625,7 @@ function setH(el,h,quiet){
 }
 function render(quiet){
   const q=$('q').value.trim(), m=byCls(), el=$('list');
+  $('dayTtl').textContent=q?'학생 찾기':WD[selDay]+'요일 수업';
   if(q){
     const hit=students.filter(s=>s.name.indexOf(q)>=0).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     setH(el,hit.length?`<div class="card"><div class="cls-h"><div class="cls-n">찾은 학생</div><div class="cls-m">${hit.length}명</div></div><div class="stus">${hit.map(s=>stuBtn(s,true)).join('')}</div></div>`:'<div class="empty">그런 이름의 학생이 없어요</div>',quiet);

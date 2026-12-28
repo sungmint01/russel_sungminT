@@ -726,3 +726,37 @@ html[data-smp="main"] .smui-wx-credit{margin:10px 0 0}
   body:has(.tabbar[style*="flex"]) .tb-badge{background:rgba(255,120,170,.2) !important;color:#FFB3D0 !important}
 }
 }
+
+/* ── 조교 화면: 큰 화면에서는 학생 찾기와 요일이 왼쪽 메뉴로 (2026-12-28) ──
+   너비·줄 높이·고른 표시는 위의 학생·학부모 메뉴, 관리자 메뉴와 같다. 폰에서는 전과 같다 */
+@media screen and (min-width:1024px){
+  html[data-smp="clinic_grade"] #app{--side:#EDEDF0;--side-line:rgba(20,16,48,.1);--side-hover:rgba(20,16,48,.05);--side-ink:#1D1D1F;--side-faint:#636366;--side-field:rgba(120,120,128,.16);padding:0 0 0 248px !important}
+  html[data-smp="clinic_grade"] #app::before{content:'';position:fixed;left:0;top:0;bottom:0;width:248px;z-index:14;background:var(--side);box-shadow:.5px 0 0 var(--side-line)}
+  html[data-smp="clinic_grade"] #app>.app-bar{position:fixed;left:0;top:0;width:248px;height:64px !important;margin:0;padding:0 14px 0 20px;z-index:20;background:none !important;border:none !important;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-smp="clinic_grade"] .app-bar::before,html[data-smp="clinic_grade"] .app-bar::after{display:none}
+  html[data-smp="clinic_grade"] .bar-date{margin-left:auto;font-size:12px;white-space:nowrap}
+  html[data-smp="clinic_grade"] .app-bar .smui-acct-btn{width:34px;height:34px;min-width:34px;min-height:34px}
+  html[data-smp="clinic_grade"] .app-bar .smui-menu{right:auto;left:-150px}
+  html[data-smp="clinic_grade"] .wrap{max-width:1164px;padding:28px 32px 56px}
+  html[data-smp="clinic_grade"] .find{position:fixed;left:10px;top:66px;width:228px;z-index:16;margin:0}
+  html[data-smp="clinic_grade"] .find input{height:34px;border:none !important;border-radius:10px;padding:0 12px 0 34px;font-size:13.5px;background:var(--side-field) !important}
+  html[data-smp="clinic_grade"] .find input:focus{box-shadow:0 0 0 3px rgba(106,90,232,.3)}
+  html[data-smp="clinic_grade"] .find svg{left:10px;top:9px;width:16px;height:16px}
+  html[data-smp="clinic_grade"] .days{position:fixed;left:10px;top:112px;width:228px;z-index:16;display:flex;flex-direction:column;gap:2px;margin:0}
+  html[data-smp="clinic_grade"] .days::before{content:'수업 요일';padding:0 10px 4px;font-size:12px;font-weight:600;color:var(--side-faint)}
+  html[data-smp="clinic_grade"] .day{height:auto;min-height:34px;flex-direction:row;justify-content:flex-start;gap:0;padding:0 12px;border-radius:10px;background:none;box-shadow:none;font-size:14px;font-weight:500;color:var(--side-ink);transition:background .15s}
+  html[data-smp="clinic_grade"] .day i{display:inline}
+  html[data-smp="clinic_grade"] .day small{margin-left:auto;font-size:12px;font-weight:600;color:var(--side-faint)}
+  html[data-smp="clinic_grade"] .day:hover{background:var(--side-hover)}
+  html[data-smp="clinic_grade"] .day.on{background:#5443D6;color:#fff;font-weight:700;box-shadow:none}
+  html[data-smp="clinic_grade"] .day.on small{color:rgba(255,255,255,.85)}
+  html[data-smp="clinic_grade"] .day.none{opacity:1}
+  html[data-smp="clinic_grade"] .day.none:not(.on){color:var(--side-faint)}
+  html[data-smp="clinic_grade"] .day-ttl{display:block;margin:0 4px 18px;font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+  html[data-smp="clinic_grade"] #list,html[data-smp="clinic_grade"] details.more[open]{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px;align-items:start}
+  html[data-smp="clinic_grade"] #list .card{margin:0}
+  html[data-smp="clinic_grade"] #list>:is(.empty,details),html[data-smp="clinic_grade"] details.more>summary{grid-column:1/-1}
+}
+@media screen and (min-width:1024px) and (prefers-color-scheme:dark){
+  html[data-smp="clinic_grade"] #app{--side:#1C1C1E;--side-line:rgba(255,255,255,.12);--side-hover:rgba(255,255,255,.07);--side-ink:#F5F5F7;--side-faint:#98989D;--side-field:rgba(120,120,128,.32)}
+}
