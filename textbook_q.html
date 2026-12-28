@@ -14,11 +14,11 @@
 <title>교재 질문 — 성민T</title>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=ab803fe5"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="sm-auth.js"></script>
-<script src="sm-notice.js"></script>
-<script src="sm-push.js"></script>
+<script src="sm-auth.js?v=9714a445"></script>
+<script src="sm-notice.js?v=ecaabf64"></script>
+<script src="sm-push.js?v=6db6ff25"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
@@ -237,8 +237,8 @@ html.preauth #splash{display:flex}
   animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="sm-ui.css">
-<script src="sm-ui.js"></script>
+<link rel="stylesheet" href="sm-ui.css?v=f32c5c1f">
+<script src="sm-ui.js?v=930270a4"></script>
 </head>
 <body>
 <div id="splash"><i></i></div>
@@ -836,7 +836,7 @@ var _fqSol=null;
 function loadSolLib(){
   if(window.SmSol) return Promise.resolve();
   return new Promise(function(res,rej){
-    var s=document.createElement('script'); s.src='sm-sol.js';
+    var s=document.createElement('script'); s.src='sm-sol.js?v=a5629f72';
     s.onload=function(){res();}; s.onerror=function(){rej(new Error('lib'));};
     document.head.appendChild(s);
   });
