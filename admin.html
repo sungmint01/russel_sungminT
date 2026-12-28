@@ -3346,7 +3346,8 @@ function renderHeader(){
   document.getElementById('dName').textContent=s.name||'';
   document.getElementById('dGrade').textContent=s.grade||'';
   document.getElementById('dSubj').textContent=s.subj||'';
-  document.getElementById('dSchool').textContent=s.school||'';
+  const sibs=famSibs(uid_).map(k=>students[k].name||'').filter(Boolean);
+  document.getElementById('dSchool').textContent=[s.school||'',sibs.length?'형제·자매: '+sibs.join(', '):''].filter(Boolean).join(' · ');
   const el=document.getElementById('dPwStatus');
   // 비밀번호는 암호화된 값만 보관하므로 설정 여부만 보여준다
   const pwParts=[];
@@ -3366,6 +3367,12 @@ function renderHeader(){
 //         단추를 다시 누르면 새로 만들지 않고 그 번호를 다시 보여 준다.
 //         적어 둔 번호는 지금 비밀번호와 맞을 때만(= 아직 바꾸지 않았을 때만) 쓴다.
 //         학생·학부모가 비밀번호를 바꾸면 로그인 서버가 그 칸을 지우고, [수정]에서 직접 정해도 지운다.
+// 형제·자매: 가족 묶음(fam)이 같고 학부모 비밀번호도 같은 다른 학생들 (학부모가 로그인 하나로 함께 본다. 로그인 서버와 같은 기준)
+function famSibs(id){
+  const s=students[id];
+  if(!s||!s.fam||!s.parentPwHash) return [];
+  return Object.keys(students).filter(k=>k!==id&&students[k]&&students[k].fam===s.fam&&students[k].parentPwHash===s.parentPwHash);
+}
 const pwHashOf=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');};
 // 아직 쓸 수 있는 임시 비밀번호 (없거나 이미 바꿨으면 '')
 async function pwTempOf(s,role){
@@ -3417,7 +3424,9 @@ async function resetPwRun(id,s,role){
   }
   if(!pw){alert('임시 비밀번호를 만들지 못했습니다. 다시 눌러 주세요.');return;}
   const up={};up[field]=h;up[plain]=null;up[role+'PwTemp']=pw;up[role==='student'?'studentPwAt':'parentPwAt']=Date.now();up[role+'PwResetAt']=Date.now();
-  try{await db.ref('smStudents/'+id).update(up);}
+  // 학부모 비밀번호는 형제·자매로 묶인 학생도 함께 바꾼다 (묶음이 풀리지 않게)
+  const sibs=role==='parent'?famSibs(id):[];
+  try{await db.ref('smStudents/'+id).update(up);for(const k of sibs)await db.ref('smStudents/'+k).update(up);}
   catch(e){alert('바꾸지 못했습니다: '+e.message);return;}
   prompt(`${s.name||''} ${who} 임시 비밀번호입니다. ${who}에게 알려 주세요.\n${who}${ga} 직접 바꿀 때까지 이 번호로 로그인할 수 있습니다 (로그인한 뒤 '비밀번호 변경'에서 바꾸도록 안내해 주세요).\n이 단추를 다시 누르면 번호를 바꾸지 않고 같은 번호를 다시 보여 줍니다.`,pw);
   renderHeader();
@@ -3549,10 +3558,16 @@ async function saveStudent(){
     if(eid)data.studentPwTemp=null;
   }
   // 비밀번호만으로 로그인하므로 다른 학생과 같은 비밀번호는 쓸 수 없다
-  const dup=f=>data[f]&&Object.keys(students).some(k=>k!==eid&&students[k]&&students[k][f]===data[f]);
+  // 형제·자매로 묶인 학생은 학부모 비밀번호를 함께 쓴다 (겹침으로 보지 않고, 아래에서 함께 바꾼다)
+  const sibs=eid?famSibs(eid):[];
+  const dup=f=>data[f]&&Object.keys(students).some(k=>k!==eid&&!(f==='parentPwHash'&&sibs.includes(k))&&students[k]&&students[k][f]===data[f]);
   if(dup('parentPwHash')){alert('다른 학생의 학부모가 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
   if(dup('studentPwHash')){alert('다른 학생이 이미 쓰는 비밀번호입니다. 다른 비밀번호를 정해 주세요.');return;}
-  if(eid){await db.ref(`smStudents/${eid}`).update(data);toast('수정되었습니다');}
+  if(eid){
+    await db.ref(`smStudents/${eid}`).update(data);
+    if(data.parentPwHash)for(const k of sibs)await db.ref(`smStudents/${k}`).update({parentPwHash:data.parentPwHash,parentPwTemp:null,parentPw:null});
+    toast('수정되었습니다');
+  }
   else{data.token=tuid();data.at=Date.now();await db.ref('smStudents').push(data);toast('학생이 추가되었습니다');}
   closeSM();
 }

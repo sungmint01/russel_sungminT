@@ -79,6 +79,12 @@ button:focus-visible,a:focus-visible,.inp:focus-visible,.linp:focus-visible{outl
 .app-name{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.2px}
 .app-name span{color:var(--faint);font-weight:500;margin-left:4px}
 /* ── 이름 + 이번 달 ── */
+.kid-bar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.kid-btn{border:1px solid var(--control);background:none;color:var(--muted);border-radius:99px;padding:8px 16px;min-height:38px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.kid-btn:hover{border-color:var(--accent);color:var(--ink)}
+.kid-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;cursor:default}
+.kid-btn:disabled{opacity:.6}
+.kid-btn.on:disabled{opacity:1}
 .hdr{background:var(--panel);border-radius:var(--r-card);padding:20px 20px 16px;margin:0 0 16px}
 .hdr-name{font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.6px;line-height:1.2}
 .hdr-tags{display:flex;gap:6px;margin-top:4px}
@@ -251,6 +257,7 @@ footer{text-align:center;padding:16px 0 8px;color:var(--faint);font-size:12px}
 <div id="load"><div><div class="sp"></div><p class="ld-txt">불러오는 중...</p></div></div>
 <div id="wrap">
   <div class="app-bar"><span class="app-mark">S</span><span class="app-name">성민T<span>학부모</span></span><button class="sm-acct-btn" style="margin-left:auto" onclick="smPushOpen('parent')">알림</button><button class="sm-acct-btn" style="margin-left:0" onclick="smOpenPwChange('parent')">비밀번호 변경</button><button class="logout-btn" onclick="parentLogout()">로그아웃</button></div>
+  <div class="kid-bar" id="kidBar" style="display:none" role="group" aria-label="자녀 선택"></div>
   <div class="hdr">
     <div>
       <h1 class="hdr-name" id="hName"></h1>
@@ -434,6 +441,7 @@ function loadStudentData(stuId, stu){
   document.getElementById('hSubj').textContent=stu.subj||'';
   document.getElementById('load').style.display='none';
   document.getElementById('wrap').style.display='block';
+  renderKids();
   db.ref('smSessions/'+sid_).on('value',function(s){
     try{
       recData=s.val()||{};
@@ -446,6 +454,35 @@ function loadStudentData(stuId, stu){
   const stored=localStorage.getItem('smSent_'+sid_);
   if(stored)try{sent=JSON.parse(stored);}catch(e){}
   db.ref('smConsultations/'+sid_).on('value',function(s){try{consultData=s.val()||{};renderSent();}catch(e){console.error('consult render error:',e);}});
+}
+// 형제·자매: 자녀가 둘 이상 묶여 있으면 이름 단추로 바꿔 본다 (로그아웃·비밀번호 없이. 2026-12-28)
+function kidList(){
+  try{
+    const p=JSON.parse(sessionStorage.getItem('smProfile')||'null');
+    return (p&&p.role==='parent'&&Array.isArray(p.kids)&&p.kids.length>1&&p.kids.some(k=>k&&k.sid===sid_))?p.kids:[];
+  }catch(e){return [];}
+}
+function renderKids(){
+  const bar=document.getElementById('kidBar'),kids=kidList();
+  if(!kids.length){bar.style.display='none';bar.innerHTML='';return;}
+  bar.innerHTML=kids.map(k=>`<button type="button" class="kid-btn${k.sid===sid_?' on':''}" aria-pressed="${k.sid===sid_}" data-sid="${esc(k.sid)}" onclick="switchKid(this.getAttribute('data-sid'))">${esc(k.name||'학생')}</button>`).join('');
+  bar.style.display='flex';
+}
+var _kidBusy=false;
+async function switchKid(to){
+  if(_kidBusy||!to||to===sid_) return;
+  _kidBusy=true;
+  document.querySelectorAll('#kidBar .kid-btn').forEach(b=>{b.disabled=true;});
+  try{
+    await smSwitchChild(to);
+    // 화면을 새로 열어 그 자녀의 기록으로 다시 그린다 (링크로 들어왔어도 주소의 token 은 뺀다)
+    location.replace(location.pathname);
+  }catch(e){
+    _kidBusy=false;
+    if(e&&e.code==='consent'){location.replace(location.pathname);return;}
+    renderKids();
+    alert('자녀를 바꾸지 못했어요: '+(e&&e.message?e.message:e));
+  }
 }
 // 로그아웃: 학부모 링크(token)로 들어왔어도 주소에서 빼고 로그인 화면으로
 function parentLogout(){

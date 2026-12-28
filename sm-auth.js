@@ -62,10 +62,34 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
       }
     }
     var out = { role: data.role, sid: data.sid || null, profile: data.profile || null };
+    if (data.kids && data.kids.length > 1) out.kids = data.kids;   // 형제·자매: 학부모가 볼 수 있는 자녀 목록
     saveProfile(out);
     out.roster = data.roster || null;
     return out;
   }
+  // 학부모: 로그아웃 없이 형제·자매로 묶인 다른 자녀의 화면으로 바꾼다 (2026-12-28).
+  // 로그인 서버가 지금 로그인과 묶음을 확인하고 그 자녀의 로그인으로 바꿔 준다. 비밀번호는 다시 묻지 않는다.
+  // 성공: { role, sid, profile, kids }  /  실패: Error(안내 문구)
+  window.smSwitchChild = async function (sid) {
+    var data = await window.smWorkerJson('/switch', JSON.stringify({ sid: sid }), { 'Content-Type': 'application/json' });
+    if (!data.token) throw new Error('바꾸지 못했습니다');
+    var auth = fbAuth();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    await auth.signInWithCustomToken(data.token);
+    if (data.consentVer && data.consent !== true) {
+      var agreed = await consentGate('parent');
+      if (!agreed) {
+        await window.smLogout();
+        var derr = new Error('개인정보 수집·이용에 동의해야 이용할 수 있습니다');
+        derr.code = 'consent';
+        throw derr;
+      }
+    }
+    var out = { role: 'parent', sid: data.sid || null, profile: data.profile || null };
+    if (data.kids && data.kids.length > 1) out.kids = data.kids;
+    saveProfile(out);
+    return out;
+  };
   // 같은 로그인(역할과 비밀번호가 같은 것)이 아직 끝나지 않았으면 다시 보내지 않고 그 결과를 함께 기다린다.
   // 전: 로그인 단추를 연달아 누르거나 Enter 를 누르고 있으면 누른 만큼 요청이 나갔다
   //     → 틀린 비밀번호가 그만큼 세어져 로그인 제한(10분)에 금방 걸렸고, 동의 창도 겹쳐 떴다.

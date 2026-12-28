@@ -5,6 +5,8 @@
    - 첫 비밀번호 규칙: 학생 = 학생 휴대전화 뒷 4자리, 학부모 = 학부모 휴대전화 뒷 4자리 + 11 (학부모 번호가 없으면 학생 뒷 4자리 + 11).
    - 비밀번호만으로 로그인하므로 겹치는 비밀번호는 등록하지 않는다 (명단 안에서 겹치거나 이미 있는 학생과 겹치면 그 줄은 직접 고쳐야 한다).
    - 같은 반에 같은 이름이 이미 있으면 건너뛴다 (두 번 눌러도 두 번 등록되지 않는다).
+   - 형제·자매: 명단에서 학부모 휴대폰 번호가 완전히 같은 학생들은 가족 묶음(fam)으로 등록한다. 학부모 비밀번호가 같아도 되고,
+     학부모는 로그인 하나로 자녀를 바꿔 본다 (로그인 서버의 /switch). 학생 비밀번호가 서로 겹치면 한 명은 '가운데 4자리'로 바꿀 수 있다.
    admin.html의 db, students, classDays, classTimes, clsTimeOk, clsKey, daysLabel, DAY_KO, tuid, pwHashOf, csEsc, toast 와
    admin-xlsx-import.js의 엑셀 읽기(window.__xlsImport.readXlsx)를 쓴다. */
 (function () {
@@ -116,14 +118,24 @@
     for (var r = hi + 1; r < rows.length; r++) {
       var row = rows[r] || [], name = String(row[col.name] == null ? '' : row[col.name]).trim();
       if (!name) continue;
-      var s4 = dg(row[col.sp]).slice(-4), p4 = col.pp != null ? dg(row[col.pp]).slice(-4) : '';
+      var sd = dg(row[col.sp]), pd = col.pp != null ? dg(row[col.pp]) : '';
+      var s4 = sd.slice(-4), p4 = pd.slice(-4), mid = sd.length >= 8 ? sd.slice(-8, -4) : '';
       if (s4.length < 4) s4 = '';
       if (p4.length < 4) p4 = '';
       var school = col.school != null ? String(row[col.school] == null ? '' : row[col.school]).trim().slice(0, 40) : '';
-      out.push({ name: name, school: school, spw: s4, ppw: (p4 || s4) ? (p4 || s4) + '11' : '', noParent: !p4, on: true, touched: false, st: null });
+      out.push({ name: name, school: school, mid: mid, pkey: pd.length >= 8 ? pd : '', spw: s4, ppw: (p4 || s4) ? (p4 || s4) + '11' : '', noParent: !p4, on: true, touched: false, st: null });
       if (col.birth != null) years.push(dg(row[col.birth]).slice(0, 4));
     }
     if (!out.length) throw new Error('명단에 학생이 없어요');
+    // 학부모 휴대폰 번호가 완전히 같은 학생들 = 형제·자매 (번호는 묶는 데만 쓰고 버린다)
+    var grp = {};
+    out.forEach(function (r) { if (r.pkey) (grp[r.pkey] = grp[r.pkey] || []).push(r); });
+    Object.keys(grp).forEach(function (k) {
+      if (grp[k].length < 2) return;
+      var fam = 'f' + tuid().slice(-20);
+      grp[k].forEach(function (r) { r.fam = fam; r.sibs = grp[k].filter(function (x) { return x !== r; }).map(function (x) { return x.name; }); });
+    });
+    out.forEach(function (r) { delete r.pkey; });
     return { rows: out, grade: guessGrade(years) };
   }
 
@@ -156,7 +168,11 @@
         else if (cntS[r.hs].length > 1) { bad.push('학생 비밀번호가 ' + cntS[r.hs].filter(function (n) { return n !== r.name; }).join(', ') + '와 같아요'); r.badS = true; }
         if (pwBad(r.ppw)) { bad.push(r.ppw ? '학부모 비밀번호는 띄어쓰기 없이 4~40자' : '학부모 비밀번호를 직접 적어 주세요'); r.badP = true; }
         else if (usedP[r.hp]) { bad.push('학부모 비밀번호가 이미 있는 학생(' + usedP[r.hp] + ')과 같아요'); r.badP = true; }
-        else if (cntP[r.hp].length > 1) { bad.push('학부모 비밀번호가 ' + cntP[r.hp].filter(function (n) { return n !== r.name; }).join(', ') + '와 같아요'); r.badP = true; }
+        else {
+          // 형제·자매(같은 묶음)끼리는 학부모 비밀번호가 같아도 된다. 묶음 밖의 학생과 같으면 막는다
+          var clash = _rows.filter(function (x) { return x !== r && !x.here && x.hp === r.hp && !(r.fam && x.fam === r.fam); }).map(function (x) { return x.name; });
+          if (clash.length) { bad.push('학부모 비밀번호가 ' + clash.join(', ') + '와 같아요'); r.badP = true; }
+        }
         var other = Object.keys(students || {}).filter(function (k) { return students[k] && students[k].name === r.name; }).map(function (k) { return students[k].cls || '미지정'; });
         if (other.length) { warn = '다른 반(' + other.join(', ') + ')에 같은 이름이 있어요. 다른 학생이면 체크하세요'; if (!r.touched) r.on = false; }
       }
@@ -187,6 +203,8 @@
       if (r.here) note = '<small class="ok">' + (r.saved ? '등록했어요' : '이미 이 반에 있어요') + '</small>';
       else {
         r.bad.forEach(function (b) { note += '<small class="bad">' + csEsc(b) + '</small>'; });
+        if (r.badS && r.mid && r.spw !== r.mid) note += '<small><button type="button" class="lnk" style="color:#5443D6;font-weight:700;padding:0" onclick="rosterMid(' + i + ')">학생 비밀번호를 가운데 4자리로 바꾸기</button></small>';
+        if (r.fam) note += '<small>' + csEsc(r.sibs.join(', ')) + '와 형제·자매로 묶어요. 학부모는 로그인 하나로 함께 봐요</small>';
         if (r.warn) note += '<small>' + csEsc(r.warn) + '</small>';
         if (!r.bad.length && !r.warn) note += '<small>' + csEsc([r.school, r.noParent ? '학부모 번호가 없어 학생 번호로 만들었어요' : ''].filter(Boolean).join(' · ')) + '</small>';
       }
@@ -260,6 +278,7 @@
   };
   window.rosterTime = function () { _timeTouched = true; };
   window.rosterToggle = function (i, on) { if (_rows[i]) { _rows[i].on = !!on; _rows[i].touched = true; draw(); } };
+  window.rosterMid = function (i) { if (_rows[i] && _rows[i].mid) { _rows[i].spw = _rows[i].mid; check(); } };
   window.rosterEdit = function (i, f, v) { if (_rows[i]) { _rows[i][f] = String(v || '').trim(); check(); } };
 
   window.rosterSave = async function () {
@@ -283,6 +302,7 @@
       list.forEach(function (r, i) {
         var rec = { name: r.name, grade: grade, subj: subj, cls: cls, token: tuid(), at: now + i, studentPwHash: r.hs, parentPwHash: r.hp };
         if (r.school) rec.school = r.school;
+        if (r.fam && list.some(function (x) { return x !== r && x.fam === r.fam && x.hp === r.hp; })) rec.fam = r.fam;   // 함께 등록되고 학부모 비밀번호도 같을 때만 묶는다
         up[db.ref('smStudents').push().key] = rec;
       });
       await db.ref('smStudents').update(up);
