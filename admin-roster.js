@@ -6,7 +6,8 @@
    - 비밀번호만으로 로그인하므로 겹치는 비밀번호는 등록하지 않는다 (명단 안에서 겹치거나 이미 있는 학생과 겹치면 그 줄은 직접 고쳐야 한다).
    - 같은 반에 같은 이름이 이미 있으면 건너뛴다 (두 번 눌러도 두 번 등록되지 않는다).
    - 형제·자매: 명단에서 학부모 휴대폰 번호가 완전히 같은 학생들은 가족 묶음(fam)으로 등록한다. 학부모 비밀번호가 같아도 되고,
-     학부모는 로그인 하나로 자녀를 바꿔 본다 (로그인 서버의 /switch). 학생 비밀번호가 서로 겹치면 한 명은 '가운데 4자리'로 바꿀 수 있다.
+     학부모는 로그인 하나로 자녀를 바꿔 본다 (로그인 서버의 /switch).
+     쌍둥이처럼 묶인 학생끼리 휴대전화 뒷 4자리가 같으면, 그 학생들의 비밀번호는 모두 가운데 4자리로 한다 (성민 결정, 2026-12-28).
    admin.html의 db, students, classDays, classTimes, clsTimeOk, clsKey, daysLabel, DAY_KO, tuid, pwHashOf, csEsc, toast 와
    admin-xlsx-import.js의 엑셀 읽기(window.__xlsImport.readXlsx)를 쓴다. */
 (function () {
@@ -79,7 +80,7 @@
       '<div class="fg"><label class="fl" for="rsSubj">과목</label><input class="inp" id="rsSubj" type="text" value="수학"></div></div>' +
       '<div class="rs-two"><div><label class="fl">수업 요일 <span style="font-weight:500;color:#6E6C78">(안 골라도 돼요)</span></label><div class="rs-days" id="rsDays"></div></div>' +
       '<div><label class="fl">수업 시간 <span style="font-weight:500;color:#6E6C78">(비워 둬도 돼요)</span></label><div class="rs-time"><input class="inp" id="rsSt" type="time" aria-label="시작 시간" oninput="rosterTime()"><span style="color:#6E6C78">~</span><input class="inp" id="rsEn" type="time" aria-label="끝나는 시간" oninput="rosterTime()"></div></div></div>' +
-      '<div class="rs-rule">첫 비밀번호: 학생은 휴대전화 뒷 4자리, 학부모는 학부모 휴대폰 뒷 4자리 + 11 (학부모 번호가 없으면 학생 뒷 4자리 + 11). ' +
+      '<div class="rs-rule">첫 비밀번호: 학생은 휴대전화 뒷 4자리, 학부모는 학부모 휴대폰 뒷 4자리 + 11 (학부모 번호가 없으면 학생 뒷 4자리 + 11). 뒷 4자리가 같은 쌍둥이는 학생 비밀번호를 가운데 4자리로 해요. ' +
       '아래 칸에서 고칠 수 있어요. 출신학교는 함께 저장하고, 전화번호·생년월일은 저장하지 않아요.</div>' +
       '<div id="rsBody"></div></div>' +
       '<div class="mf"><button class="btn-cn" type="button" onclick="closeRoster()">닫기</button><button class="btn-sv" type="button" id="rsGo" disabled onclick="rosterSave()">등록</button></div></div>';
@@ -123,7 +124,7 @@
       if (s4.length < 4) s4 = '';
       if (p4.length < 4) p4 = '';
       var school = col.school != null ? String(row[col.school] == null ? '' : row[col.school]).trim().slice(0, 40) : '';
-      out.push({ name: name, school: school, mid: mid, pkey: pd.length >= 8 ? pd : '', spw: s4, ppw: (p4 || s4) ? (p4 || s4) + '11' : '', noParent: !p4, on: true, touched: false, st: null });
+      out.push({ name: name, school: school, mid: mid, last4: s4, pkey: pd.length >= 8 ? pd : '', spw: s4, ppw: (p4 || s4) ? (p4 || s4) + '11' : '', noParent: !p4, on: true, touched: false, st: null });
       if (col.birth != null) years.push(dg(row[col.birth]).slice(0, 4));
     }
     if (!out.length) throw new Error('명단에 학생이 없어요');
@@ -134,8 +135,13 @@
       if (grp[k].length < 2) return;
       var fam = 'f' + tuid().slice(-20);
       grp[k].forEach(function (r) { r.fam = fam; r.sibs = grp[k].filter(function (x) { return x !== r; }).map(function (x) { return x.name; }); });
+      // 묶인 학생끼리 뒷 4자리가 같으면(쌍둥이) 그 학생들은 가운데 4자리를 쓴다
+      grp[k].forEach(function (r) {
+        var same = grp[k].filter(function (x) { return x.last4 && x.last4 === r.last4; });
+        if (same.length > 1 && r.mid) { r.spw = r.mid; r.midAuto = true; }
+      });
     });
-    out.forEach(function (r) { delete r.pkey; });
+    out.forEach(function (r) { delete r.pkey; delete r.last4; });
     return { rows: out, grade: guessGrade(years) };
   }
 
@@ -204,7 +210,7 @@
       else {
         r.bad.forEach(function (b) { note += '<small class="bad">' + csEsc(b) + '</small>'; });
         if (r.badS && r.mid && r.spw !== r.mid) note += '<small><button type="button" class="lnk" style="color:#5443D6;font-weight:700;padding:0" onclick="rosterMid(' + i + ')">학생 비밀번호를 가운데 4자리로 바꾸기</button></small>';
-        if (r.fam) note += '<small>' + csEsc(r.sibs.join(', ')) + '와 형제·자매로 묶어요. 학부모는 로그인 하나로 함께 봐요</small>';
+        if (r.fam) note += '<small>' + csEsc(r.sibs.join(', ')) + '와 형제·자매로 묶어요. 학부모는 로그인 하나로 함께 봐요' + (r.midAuto && r.spw === r.mid ? '. 뒷 4자리가 같아 학생 비밀번호는 가운데 4자리로 했어요' : '') + '</small>';
         if (r.warn) note += '<small>' + csEsc(r.warn) + '</small>';
         if (!r.bad.length && !r.warn) note += '<small>' + csEsc([r.school, r.noParent ? '학부모 번호가 없어 학생 번호로 만들었어요' : ''].filter(Boolean).join(' · ')) + '</small>';
       }
