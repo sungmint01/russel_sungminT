@@ -22,6 +22,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-grades.js"></script>
 <script src="sm-diag.js"></script>
+<script src="sm-book.js"></script>
 <script src="sm-scan-orig.js"></script>
 <script src="sm-auth.js"></script>
 <script src="sm-push.js"></script>
@@ -726,7 +727,7 @@ function renderHomework() {
   if (r.prog) rows += `<div class="hw-row"><span class="hw-row-k">진도</span><span class="hw-row-v">${esc(r.prog).split('\n').join('<br>')}</span></div>`;
   if (r.hwC) rows += `<div class="hw-row"><span class="hw-row-k">숙제</span><span class="hw-row-v">${esc(r.hwC).split('\n').join('<br>')}</span></div>`;
   if (r.cli && String(r.cli).trim()) rows += `<div class="hw-row"><span class="hw-row-k">클리닉</span><span class="hw-row-v">${esc(String(r.cli).trim()).split('\n').join('<br>')}</span></div>`;
-  if (window.smHasTests && smHasTests(r)) rows += `<div class="hw-row"><span class="hw-row-k">시험·숙제</span><span class="hw-row-v">${smTestsHtml(r.tests)}</span></div>`;
+  if (window.smHasTests && smHasTests(r)) rows += `<div class="hw-row"><span class="hw-row-k">시험·숙제</span><span class="hw-row-v">${smTestsHtml(r.tests,r.date)}</span></div>`;
   // 숙제 피드백도 같은 줄 형식 (선생님 코멘트 = 민트)
   if (r.comment && String(r.comment).trim()) rows += `<div class="hw-row"><span class="hw-row-k fb">숙제 피드백</span><span class="hw-row-v">${esc(String(r.comment).trim()).split('\n').join('<br>')}</span></div>`;
 

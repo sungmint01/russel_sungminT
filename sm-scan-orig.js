@@ -58,15 +58,21 @@
     document.body.appendChild(ov);
   }
 
+  // 같은 시험지를 다시 올렸으면 마지막에 올린 것만 (서버가 올린 순서대로 준다)
+  function lastOnly(files) {
+    var last = {};
+    files.forEach(function (f, i) { last[(f.kind || '') + '|' + String(f.code || f.title || i).replace(/\s+/g, '')] = i; });
+    return files.filter(function (f, i) { return last[(f.kind || '') + '|' + String(f.code || f.title || i).replace(/\s+/g, '')] === i; });
+  }
   window.smOrigOpen = async function (dk, btn) {
     var s = sid();
     if (!s || !dk || typeof db === 'undefined' || !window.smWorkerJson) return;
     if (btn) btn.disabled = true;
     try {
-      var d = (await db.ref('smDiag/' + s + '/' + dk).get()).val();
+      var d = typeof dk === 'object' ? dk : (await db.ref('smDiag/' + s + '/' + dk).get()).val();
       if (!d || !d.date) throw new Error('시험 날짜를 찾지 못했어요');
       var r = await window.smWorkerJson('/scan/orig/find', JSON.stringify({ date: d.date }), { 'Content-Type': 'application/json' });
-      var files = r.files || [];
+      var files = lastOnly(r.files || []);
       if (!files.length) { say('이 시험의 원본이 아직 없어요 (올린 뒤 ' + (r.keepDays || 3) + '일 보관)'); return; }
       // 같은 시험(코드·이름)이 있으면 그것만, 없으면 그날 것을 모두 보여 준다
       var same = files.filter(function (f) { return (d.code && f.code && f.code === d.code) || (d.title && f.title && f.title === d.title); });
@@ -84,5 +90,18 @@
     style();
     var k = String(dk).replace(/[^A-Za-z0-9_-]/g, '');
     return base(dk) + '<button type="button" class="smo-btn" onclick="smOrigOpen(\'' + k + '\',this)">시험지 원본</button>';
+  };
+  // 교재 숙제 줄 (sm-book.js). 채점 프로그램에서 온 결과(시험 코드 있음)에만
+  var bookBtn = window.smBookBtn;
+  if (typeof bookBtn === 'function') window.smBookBtn = function (g, date) {
+    var h = bookBtn(g, date);
+    if (!h || !g.code) return h;
+    style();
+    var i = /smBookOpen\((\d+)\)/.exec(h)[1];
+    return h + '<button type="button" class="smo-btn" onclick="smOrigBook(' + i + ',this)">답안지 원본</button>';
+  };
+  window.smOrigBook = function (i, btn) {
+    var k = window.smBookKept(i);
+    if (k) window.smOrigOpen({ date: k.date, code: k.g.code, title: k.g.title }, btn);
   };
 })();

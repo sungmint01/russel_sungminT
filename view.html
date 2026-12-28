@@ -15,6 +15,7 @@
 <script src="sm-push.js"></script>
 <script src="sm-grades.js"></script>
 <script src="sm-diag.js"></script>
+<script src="sm-book.js"></script>
 <script src="sm-scan-orig.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <style>
@@ -663,7 +664,7 @@ function renderDay(){
     // 시험·숙제 결과: 같은 날 기록이 여럿이어도 모두 모은다
     var dayTests={};
     Object.values(recData).forEach(function(x){ if(x&&x.date===ds&&x.tests) Object.assign(dayTests,x.tests); });
-    if(window.smTestsHtml&&Object.keys(dayTests).length) h+=`<div class="dc-row"><span class="dc-k">시험·숙제</span><span class="dc-v">${smTestsHtml(dayTests)}</span></div>`;
+    if(window.smTestsHtml&&Object.keys(dayTests).length) h+=`<div class="dc-row"><span class="dc-k">시험·숙제</span><span class="dc-v">${smTestsHtml(dayTests,ds)}</span></div>`;
     if(has(rec.special)) h+=`<div class="dm-box dm-sp" style="margin-top:10px"><div class="dm-box-lb">특이사항</div>${escBr(rec.special)}</div>`;
   }else{
     h+=`<div class="dc-noclass">${ds>td?'아직 기록이 없는 날이에요':'수업 기록이 없는 날이에요'}</div>`;

@@ -119,6 +119,10 @@
     if (k >= MIN_K) return r;
     return (k * r + (MIN_K - k) * MID_P) / MIN_K;
   }
+  function noCause(wrong, causes, n) {
+    var w = (wrong || []).filter(function (q) { return !n || q <= n; });
+    return w.length > 0 && !w.some(function (q) { return causes && ELK[causes[q]]; });
+  }
   function sixOf(m, rate, k) {
     var unit = BASE / m.n, s = { con: 100, rea: 100, str: 100, cal: 100, fin: 100 };
     for (var q = 1; q <= m.n; q++) {
@@ -132,7 +136,9 @@
       }
     }
     var out = {};
-    CAUSE_KEYS.forEach(function (key) { out[key] = Math.round(clamp(s[key])); });
+    // 틀렸는데 원인을 하나도 모르면 깎을 곳이 없어 모두 100점이 된다 → 점수를 내지 않는다
+    var none = noCause(m.wrong, m.causes, m.n);
+    CAUSE_KEYS.forEach(function (key) { out[key] = none ? null : Math.round(clamp(s[key])); });
     out.hw = m.hw == null ? null : Math.round(clamp(m.hw));
     return out;
   }
@@ -171,6 +177,7 @@
       '.smd-two>div{flex:1;min-width:220px;border-radius:14px;padding:10px 12px;font-size:13px}' +
       '.smd-good{background:#EAF6F1}.smd-good .l{color:#2A6352}.smd-weak{background:#FDF2E6}.smd-weak .l{color:#9A5F1F}' +
       '.smd-two .l{font-size:11.5px;font-weight:800;margin-bottom:3px}' +
+      '.smd-none{background:#F7F5FE;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#6B6690;word-break:keep-all;margin-top:6px}' +
       '.smd-foot{margin-top:14px;font-size:11px;color:#9C97BC;line-height:1.6}' +
       '@media print{body>*:not(.smd-ov){display:none!important}.smd-ov{position:static;background:none;padding:0;display:block}.smd-pg{box-shadow:none;max-width:none;padding:0}.smd-x,.smd-pr{display:none}.smd-q.x,.smd-box,.smd-two>div{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
     document.head.appendChild(st);
@@ -191,7 +198,7 @@
       var a = -Math.PI / 2 + i * Math.PI / 3;
       h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R * Math.cos(a)).toFixed(1) + '" y2="' + (cy + R * Math.sin(a)).toFixed(1) + '" stroke="#E7E3F5"/>';
       var lx = cx + (R + 18) * Math.cos(a), ly = cy + (R + 18) * Math.sin(a) + 4;
-      var v = six && isFinite(Number(six[e.k])) ? Number(six[e.k]) : '–';
+      var v = six && six[e.k] != null && isFinite(Number(six[e.k])) ? Number(six[e.k]) : '–';
       h += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#3D3860">' + e.s +
         '<tspan font-size="11" fill="#7C6FD0"> ' + v + '</tspan></text>';
     });
@@ -223,20 +230,23 @@
       }
       h += '</div>';
     }
-    h += '<div class="smd-sec">6요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}) + '</div><div class="smd-els">';
-    EL.forEach(function (e) {
-      var v = d.six && isFinite(Number(d.six[e.k])) ? Number(d.six[e.k]) : null;
+    // 원인을 하나도 모르는 시험은 6요소를 그리지 않는다 (예전에 저장된 '모두 100'도 여기서 걸러진다)
+    var none = noCause(wrong, causes, n), lost = wrong.filter(function (q) { return (!n || q <= n) && !ELK[causes[q]]; });
+    if (none) h += '<div class="smd-sec">6요소</div><div class="smd-none">시험지에 남은 풀이로는 틀린 원인을 알 수 없어 6요소를 내지 않았어요. 풀이 과정을 적으면 어디서 틀렸는지 볼 수 있어요.</div>';
+    else h += '<div class="smd-sec">6요소</div><div class="smd-mid"><div class="smd-hex">' + hexSvg(d.six || {}) + '</div><div class="smd-els">';
+    if (!none) EL.forEach(function (e) {
+      var v = d.six && d.six[e.k] != null && isFinite(Number(d.six[e.k])) ? Number(d.six[e.k]) : null;
       h += '<div class="smd-el" title="' + esc(e.d) + '"><span class="nm">' + e.f + '</span><span class="bar"><i style="width:' + (v || 0) + '%"></i></span>' +
         '<span class="sc">' + (v == null ? '–' : v) + '</span></div>';
     });
-    h += '</div></div>';
+    if (!none) h += '</div></div>' + (lost.length ? '<div class="smd-none">원인을 알 수 없는 ' + lost.length + '문항은 6요소에 넣지 않았어요.</div>' : '');
     var byC = {};
     wrong.forEach(function (q) { if (q <= n || !n) { var c = causes[q] || '_'; (byC[c] = byC[c] || []).push(q); } });
     if (wrong.length) {
       h += '<div class="smd-sec">틀린 문항 원인</div><div class="smd-cz">';
       CAUSE_KEYS.concat(['_']).forEach(function (c) {
         if (!byC[c]) return;
-        h += '<div><b>' + (c === '_' ? '기타' : ELK[c].s) + '</b>' + byC[c].map(function (q) { return q + '번'; }).join(', ') +
+        h += '<div><b>' + (c === '_' ? '알 수 없음' : ELK[c].s) + '</b>' + byC[c].map(function (q) { return q + '번'; }).join(', ') +
           (c === '_' ? '' : ' <span style="color:#9C97BC">— ' + esc(ELK[c].d) + '</span>') + '</div>';
       });
       h += '</div>';
@@ -246,17 +256,18 @@
         (d.good ? '<div class="smd-good"><div class="l">잘한 점</div>' + esc(d.good) + '</div>' : '') +
         (d.weak ? '<div class="smd-weak"><div class="l">보완할 점</div>' + esc(d.weak) + '</div>' : '') + '</div>';
     }
-    h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요. 숙제는 숙제완성도 최근 4번 평균이에요(A 100 · B 80 · C 60 · D 40 · E 20).</div>';
+    if (!none) h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요. 숙제는 숙제완성도 최근 4번 평균이에요(A 100 · B 80 · C 60 · D 40 · E 20).</div>';
     return h;
   }
 
-  function show(d) {
+  function show(d) { showHtml(sheetHtml(d)); }
+  function showHtml(html) {
     ensureStyle();
     smDiagClose();
     var ov = document.createElement('div');
     ov.className = 'smd-ov'; ov.id = 'smdOv';
     ov.onclick = function (ev) { if (ev.target === ov) smDiagClose(); };
-    ov.innerHTML = '<div class="smd-pg">' + sheetHtml(d) + '</div>';
+    ov.innerHTML = '<div class="smd-pg">' + html + '</div>';
     document.body.appendChild(ov);
   }
   window.smDiagClose = function () { var o = document.getElementById('smdOv'); if (o) o.remove(); };
@@ -293,6 +304,6 @@
   window.SM_DIAG = {
     EL: EL, CAUSE_KEYS: CAUSE_KEYS, ALIAS: ALIAS, BASE: BASE,
     expandNums: expandNums, parseCauses: parseCauses, causesText: causesText, parseDiff: parseDiff,
-    hwScore: hwScore, computeGroup: computeGroup, sheetHtml: sheetHtml, show: show
+    hwScore: hwScore, computeGroup: computeGroup, sheetHtml: sheetHtml, show: show, showHtml: showHtml, style: ensureStyle, noCause: noCause
   };
 })();

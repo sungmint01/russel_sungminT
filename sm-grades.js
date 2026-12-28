@@ -40,7 +40,8 @@
   window.smHasTests = function (r) { return !!(r && list(r.tests).length); };
 
   // 결과 묶음 HTML. 결과가 없으면 ''.
-  window.smTestsHtml = function (tests) {
+  // date: 그 수업 기록의 날짜 (교재 숙제의 진단지·시험지 원본 단추에 쓴다)
+  window.smTestsHtml = function (tests, date) {
     var arr = list(tests);
     if (!arr.length) return '';
     ensureStyle();
@@ -51,7 +52,7 @@
         : score !== null ? '<span class="smt-sc">' + esc(score) + (total ? '<small> / ' + esc(total) + '</small>' : '') + '</span>' : '';
       var wrong = (!g.absent && g.wrong && String(g.wrong).trim()) ? '<div class="smt-w">틀린 문제: ' + esc(String(g.wrong).trim()) + '</div>' : '';
       // 진단지가 있는 결과(엑셀로 원인까지 불러온 쪽지시험)는 '진단지 보기' 단추 (sm-diag.js)
-      var diag = (!g.absent && g.dk && window.smDiagBtn) ? window.smDiagBtn(g.dk) : '';
+      var diag = g.absent ? '' : (g.dk && window.smDiagBtn) ? window.smDiagBtn(g.dk) : (type === 'book' && date && window.smBookBtn) ? window.smBookBtn(g, date) : '';
       return '<div class="smt-i"><div class="smt-top"><span class="smt-ty smt-t-' + type + '">' + TYPES[type] + '</span>' +
         '<span class="smt-ti">' + esc(g.title || '') + '</span>' + sc + '</div>' + wrong + diag + '</div>';
     }).join('') + '</div>';
