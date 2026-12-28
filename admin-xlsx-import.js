@@ -30,7 +30,8 @@
     '원인': 'causes', '틀린원인': 'causes', '오답원인': 'causes', '원인분류': 'causes',
     '잘한점': 'good', '강점': 'good',
     '약한점': 'weak', '보완할점': 'weak', '보완점': 'weak', '약점': 'weak',
-    '난이도': 'diff'
+    '난이도': 'diff',
+    '문항피드백': 'fb', '풀이피드백': 'fb', '피드백': 'fb'
   };
   var ABSENT_YES = ['.', 'o', '○', '●', 'v', '✓', '✔', 'y', 'yes', '예', '미응시', '결시', 'true', '1'];
 
@@ -250,7 +251,8 @@
             causesRaw: String(g('causes') == null ? '' : g('causes')).trim(),
             good: String(g('good') == null ? '' : g('good')).trim().slice(0, 300),
             weak: String(g('weak') == null ? '' : g('weak')).trim().slice(0, 300),
-            diff: SM_DIAG.parseDiff(g('diff'))
+            diff: SM_DIAG.parseDiff(g('diff')),
+            fb: SM_DIAG.parseFb ? SM_DIAG.parseFb(g('fb')) : {}
           };
           dgParse(it);
         }
@@ -271,6 +273,8 @@
     d.warn = [];
     if (d.missing.length) d.warn.push('원인 없는 틀린 문항: ' + d.missing.join(', '));
     if (extra.length) d.warn.push('틀린 번호에 없는 원인(무시): ' + extra.join(', '));
+    var odd = Object.keys(d.fb || {}).filter(function (q) { return d.wrongList.indexOf(+q) < 0 && d.fb[q].c !== 'ok'; });
+    if (odd.length) d.warn.push('답은 맞았지만 풀이를 봐야 할 문항: ' + odd.join(', ') + ' (점수는 그대로 두었어요)');
     if (pc.bad.length) d.warn.push('못 읽은 원인: ' + pc.bad.join(', ') + ' (개념·읽기·전략·연산·완주 중 하나로)');
   }
 
@@ -397,6 +401,7 @@
     if (d.good) rec.good = d.good;
     if (d.weak) rec.weak = d.weak;
     if (d.diff && Object.keys(d.diff).length) rec.diff = d.diff;
+    Object.keys(d.fb || {}).forEach(function (q) { var f = d.fb[q]; if (f.t && q <= d.n) (rec.fb = rec.fb || {})[q] = { c: f.c, t: f.t }; });
     if (dk) rec.dk = dk;
     var pv = it.sid ? prevResult(it.sid, it) : null;
     if (pv) rec.prev = pv;
@@ -548,6 +553,10 @@
       '.xls-done{font-size:13px;color:#2A6352;font-weight:700;margin:10px 0}' +
       '.xls-tbl tr.xs-dg td{background:#FBFAFF;border-bottom:1px solid #EFECF9;padding:6px 6px 9px}' +
       '.xls-dg{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:6px;align-items:start}' +
+      '.xls-fb{margin-top:8px;border:1.5px solid #E5E0F7;border-radius:10px;padding:8px 10px;background:#fff}.xls-fb summary{cursor:pointer;font-size:12px;font-weight:700;color:#5F5B85;word-break:keep-all}' +
+      '.xls-fbi{display:grid;grid-template-columns:52px 128px 1fr;gap:6px;align-items:start;margin-top:7px;font-size:12.5px}.xls-fbi b{padding-top:5px}' +
+      '.xls-fbi select,.xls-fbi textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;padding:5px 7px;border:1.5px solid #E5E0F7;border-radius:8px;background:#fff;color:#3D3860}.xls-fbi textarea{line-height:1.55;resize:vertical;field-sizing:content;min-height:58px}' +
+      '@media(max-width:700px){.xs-dg .xls-dg,.xs-dg .xls-fb{position:sticky;left:0;width:min(560px,calc(100vw - 56px));box-sizing:border-box}.xs-dg .xls-dg{grid-template-columns:1fr}.xls-fbi{grid-template-columns:52px 1fr}.xls-fbi textarea{grid-column:1/-1}}' +
       '.xls-dg label{font-size:12px;color:#5F5B85;font-weight:700;display:block;margin-bottom:2px}' +
       '.xls-dg input{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;padding:5px 7px;border:1.5px solid #E5E0F7;border-radius:8px;background:#fff}' +
       '.xls-six{font-size:12px;color:#5B4FA8;margin-top:5px}' +
@@ -665,8 +674,25 @@
       '<div><label>잘한 점</label><input value="' + esc(d.good) + '" maxlength="300" onchange="xlsDg(' + i + ',\'good\',this.value)"></div>' +
       '<div><label>약한 점</label><input value="' + esc(d.weak) + '" maxlength="300" onchange="xlsDg(' + i + ',\'weak\',this.value)"></div>' +
       '<div><button class="xls-pv" onclick="xlsDgView(' + i + ')"' + (r ? '' : ' disabled') + '>진단지 보기</button></div>' +
-      '</div>' + info + warn + '</td></tr>';
+      '</div>' + fbRows(it, i) + info + warn + '</td></tr>';
   }
+  // 문항별 풀이 피드백: 선생님이 보고 고친 뒤 저장한다. 글을 비우면 그 문항은 진단지에 나가지 않는다
+  function fbRows(it, i) {
+    var fb = it.dg.fb || {}, qs = Object.keys(fb).sort(function (a, b) { return a - b; });
+    if (!qs.length) return '';
+    return '<details class="xls-fb" open><summary>풀이 피드백 ' + qs.length + '문항 — 저장하면 학생·학부모 진단지에 보여요. 글을 비우면 그 문항은 빠져요</summary>' + qs.map(function (q) {
+      return '<div class="xls-fbi"><b>' + q + '번 ' + (it.dg.wrongList.indexOf(+q) >= 0 ? '✕' : '○') + '</b><select aria-label="' + q + '번 풀이 판정" onchange="xlsFb(' + i + ',' + q + ',\'c\',this.value)">' +
+        Object.keys(SM_DIAG.FB).map(function (k) { return '<option value="' + k + '"' + (fb[q].c === k ? ' selected' : '') + '>' + SM_DIAG.FB[k][0] + '</option>'; }).join('') +
+        '</select><textarea rows="3" maxlength="600" aria-label="' + q + '번 풀이 피드백" onchange="xlsFb(' + i + ',' + q + ',\'t\',this.value)">' + esc(fb[q].t) + '</textarea></div>';
+    }).join('') + '</details>';
+  }
+  window.xlsFb = function (i, q, k, val) {
+    var it = _items[i], f = it && it.dg && it.dg.fb && it.dg.fb[q];
+    if (!f) return;
+    if (_sheet) _edited = true;
+    if (k === 't') f.t = String(val || '').trim().slice(0, 600);
+    else if (SM_DIAG.FB[val]) f.c = val;
+  };
   window.xlsDg = function (i, field, val) {
     var it = _items[i];
     if (!it || !it.dg) return;

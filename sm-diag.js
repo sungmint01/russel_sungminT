@@ -1,6 +1,7 @@
 /* sm-diag.js — 쪽지시험(누적테스트·숙제프린트 등) 학생별 진단지.
    데이터: smDiag/{학생 id}/{진단 id} — 진단 id는 수업 기록 시험 결과의 id와 같다(tests/{id}.dk).
      { date, type, title, code, cls, name, n, score, total, wrong, causes:{문항:요소}, good, weak,
+       fb:{문항:{c:풀이 판정(ok·gap·wrong·other·none), t:글}},
        six:{con,rea,str,cal,fin,hw}, stat:{k, avg, rate:"90,60,…", six:{…}}, prev:{score,total,title,date}, at }
    - 결과지에는 반 평균·반 정답률을 보여 주지 않는다(계산에만 씀). 위쪽은 이전 회차 점수와 이번 회차 점수.
    - 입력·계산: admin-xlsx-import.js가 엑셀을 불러올 때 여기 함수로 6요소와 반 평균을 계산해 저장한다.
@@ -23,6 +24,8 @@
     '연산': 'cal', '계산': 'cal', '연산정확': 'cal', '실수': 'cal', '부호': 'cal', '전개': 'cal',
     '완주': 'fin', '빈칸': 'fin', '끝까지풀기': 'fin', '멈춤': 'fin', '미완성': 'fin', '무응답': 'fin', '시간부족': 'fin'
   };
+  // 풀이 피드백의 판정: [화면에 보일 말, 색]
+  var FB = { ok: ['맞는 풀이', 'g'], gap: ['빠진 과정', 'y'], wrong: ['잘못된 풀이', 'r'], other: ['문제와 다른 풀이', 'r'], none: ['풀이 없음', 'n'] };
   var ELK = {}; EL.forEach(function (e) { ELK[e.k] = e; });
 
   // 감점·가점 기준 (성민 결정 12/23 + 난이도 보정)
@@ -34,6 +37,22 @@
 
   function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function nospace(s) { return String(s == null ? '' : s).replace(/\s+/g, ''); }
+  // 피드백 속 3^x, 3^(a+1), log_2 x 를 위·아래 첨자로
+  function mathText(t) {
+    return esc(t).replace(/\^(-?(?:\d+|[A-Za-z]))/g, '<sup>$1</sup>').replace(/_(\d+|[A-Za-z])(?![A-Za-z])/g, '<sub>$1</sub>')
+      .replace(/\^(?:\(([^()]*)\)|\{([^{}]*)\})/g, function (m, a, b) { return '<sup>' + (a == null ? b : a) + '</sup>'; })
+      .replace(/_(?:\(([^()]*)\)|\{([^{}]*)\})/g, function (m, a, b) { return '<sub>' + (a == null ? b : a) + '</sub>'; });
+  }
+  // "3 (잘못된 풀이) 글" 줄들 → { 3:{c:'wrong', t:'글'} }
+  function parseFb(s) {
+    var map = {}, last = null;
+    String(s || '').split(/\r?\n/).forEach(function (ln) {
+      var m = /^\s*(\d+)\s*번?\s*\(([^)]*)\)\s*(.*)$/.exec(ln), k = m && Object.keys(FB).filter(function (x) { return nospace(FB[x][0]) === nospace(m[2]); })[0];
+      if (k) { last = map[+m[1]] = { c: k, t: m[3].trim() }; }
+      else if (last && ln.trim()) last.t += ' ' + ln.trim();
+    });
+    return map;
+  }
   function clamp(v) { return Math.max(0, Math.min(100, v)); }
 
   // "4, 11, 15~17" → [4, 11, 15, 16, 17]
@@ -178,8 +197,13 @@
       '.smd-good{background:#EAF6F1}.smd-good .l{color:#2A6352}.smd-weak{background:#FDF2E6}.smd-weak .l{color:#9A5F1F}' +
       '.smd-two .l{font-size:11.5px;font-weight:800;margin-bottom:3px}' +
       '.smd-none{background:#F7F5FE;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#6B6690;word-break:keep-all;margin-top:6px}' +
+      '.smd-fb{border:1px solid #EFECF9;border-radius:14px;padding:10px 12px;margin-bottom:7px;break-inside:avoid}' +
+      '.smd-fb .h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;font-size:12.5px;font-weight:800}' +
+      '.smd-fb .h i{font-style:normal;font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px}' +
+      '.smd-fb .t{font-size:13px;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere}.smd-fb sup,.smd-fb sub{font-size:.72em;line-height:0}' +
+      '.smd-fb .smf-g{background:#EAF6F1;color:#2A6352}.smd-fb .smf-y{background:#FDF2E6;color:#8A5418}.smd-fb .smf-r{background:#FDF0F5;color:#A03F6C}.smd-fb .smf-n{background:#F2F0F7;color:#6B6690}.smd-fb .smf-c{background:#F7F5FE;color:#5B4FA8}' +
       '.smd-foot{margin-top:14px;font-size:11px;color:#9C97BC;line-height:1.6}' +
-      '@media print{body>*:not(.smd-ov){display:none!important}.smd-ov{position:static;background:none;padding:0;display:block}.smd-pg{box-shadow:none;max-width:none;padding:0}.smd-x,.smd-pr{display:none}.smd-q.x,.smd-box,.smd-two>div{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+      '@media print{body>*:not(.smd-ov){display:none!important}.smd-ov{position:static;background:none;padding:0;display:block}.smd-pg{box-shadow:none;max-width:none;padding:0}.smd-x,.smd-pr{display:none}.smd-q.x,.smd-box,.smd-two>div,.smd-fb i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
     document.head.appendChild(st);
   }
 
@@ -251,10 +275,19 @@
       });
       h += '</div>';
     }
+    var fb = d.fb || {}, fq = Object.keys(fb).filter(function (q) { return fb[q] && fb[q].t; }).sort(function (a, b) { return a - b; });
+    if (fq.length) {
+      h += '<div class="smd-sec">풀이 피드백</div>';
+      fq.forEach(function (q) {
+        var f = fb[q], v = FB[f.c] || FB.none, x = wrong.indexOf(+q) >= 0, c = causes[q];
+        h += '<div class="smd-fb"><div class="h"><span>' + esc(q) + '번 ' + (x ? '✕' : '○') + '</span><i class="smf-' + v[1] + '">' + v[0] + '</i>' +
+          (x && ELK[c] ? '<i class="smf-c">' + ELK[c].s + '</i>' : '') + '</div><div class="t">' + mathText(f.t) + '</div></div>';
+      });
+    }
     if (d.good || d.weak) {
       h += '<div class="smd-sec">선생님 한 줄</div><div class="smd-two">' +
-        (d.good ? '<div class="smd-good"><div class="l">잘한 점</div>' + esc(d.good) + '</div>' : '') +
-        (d.weak ? '<div class="smd-weak"><div class="l">보완할 점</div>' + esc(d.weak) + '</div>' : '') + '</div>';
+        (d.good ? '<div class="smd-good"><div class="l">잘한 점</div>' + mathText(d.good) + '</div>' : '') +
+        (d.weak ? '<div class="smd-weak"><div class="l">보완할 점</div>' + mathText(d.weak) + '</div>' : '') + '</div>';
     }
     if (!none) h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요. 숙제는 숙제완성도 최근 4번 평균이에요(A 100 · B 80 · C 60 · D 40 · E 20).</div>';
     return h;
@@ -303,7 +336,7 @@
 
   window.SM_DIAG = {
     EL: EL, CAUSE_KEYS: CAUSE_KEYS, ALIAS: ALIAS, BASE: BASE,
-    expandNums: expandNums, parseCauses: parseCauses, causesText: causesText, parseDiff: parseDiff,
+    expandNums: expandNums, parseCauses: parseCauses, causesText: causesText, parseDiff: parseDiff, FB: FB, parseFb: parseFb,
     hwScore: hwScore, computeGroup: computeGroup, sheetHtml: sheetHtml, show: show, showHtml: showHtml, style: ensureStyle, noCause: noCause
   };
 })();
