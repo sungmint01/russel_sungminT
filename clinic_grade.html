@@ -581,7 +581,7 @@ function stuBtn(s,withCls){
 }
 // 반 전체 작업 상태 한 줄
 function wholeText(x){
-  if(x.status==='uploaded') return ['run','처리 기다림'];
+  if(x.status==='uploaded') return ['run',jobs.some(y=>y.status==='grading'&&y.id!==x.id)?'앞에 올린 것을 채점하고 있어요. 끝나면 시작해요':'처리 기다림 · 보통 5분 안에 시작해요'];
   if(x.status==='grading') return ['run',x.splitN?x.splitN+'명 나눠서 채점 중':'이름 읽는 중'];
   if(x.status==='done') return ['ok',x.splitN+'명에게 나눔'+(x.unmatched?' · 이름 못 읽은 쪽 '+x.unmatched+'쪽':'')];
   return ['fail',(x.msg||'나누지 못했어요')+' · 다시 올려 주세요'];
@@ -605,20 +605,26 @@ function clsCard(cls,list){
 }
 function toggleCls(cls){
   unfold.has(cls)?unfold.delete(cls):unfold.add(cls);
-  render();
+  render(true);
 }
-function render(){
+// 바뀐 것이 있을 때만 다시 그린다 (20초마다 상태를 볼 때 화면이 깜빡이지 않게). quiet: 나타나는 움직임 없이
+function setH(el,h,quiet){
+  if(el._h===h&&el._n===el.firstChild) return;
+  el.innerHTML=quiet?h.replaceAll('class="card rise"','class="card"'):h;
+  el._h=h;el._n=el.firstChild;
+}
+function render(quiet){
   const q=$('q').value.trim(), m=byCls(), el=$('list');
   if(q){
     const hit=students.filter(s=>s.name.indexOf(q)>=0).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
-    el.innerHTML=hit.length?`<div class="card"><div class="cls-h"><div class="cls-n">찾은 학생</div><div class="cls-m">${hit.length}명</div></div><div class="stus">${hit.map(s=>stuBtn(s,true)).join('')}</div></div>`:'<div class="empty">그런 이름의 학생이 없어요</div>';
+    setH(el,hit.length?`<div class="card"><div class="cls-h"><div class="cls-n">찾은 학생</div><div class="cls-m">${hit.length}명</div></div><div class="stus">${hit.map(s=>stuBtn(s,true)).join('')}</div></div>`:'<div class="empty">그런 이름의 학생이 없어요</div>',quiet);
     return;
   }
   const on=classesOn(selDay).filter(c=>m[c]).sort((a,b)=>a.localeCompare(b,'ko'));
   const noDay=Object.keys(m).filter(c=>!classDays[c]).sort((a,b)=>a.localeCompare(b,'ko'));
   let h=on.length?on.map(c=>clsCard(c,m[c])).join(''):`<div class="empty">${WD[selDay]}요일에 수업하는 반이 없어요<br>다른 요일을 누르거나 이름으로 찾아 주세요</div>`;
   if(noDay.length) h+=`<details class="more"${moreOpen?' open':''} ontoggle="moreOpen=this.open"><summary>수업 요일이 정해지지 않은 반 (${noDay.length})</summary>${noDay.map(c=>clsCard(c,m[c])).join('')}</details>`;
-  el.innerHTML=h;
+  setH(el,h,quiet);
 }
 
 /* ── 학생 창 ── */
@@ -858,7 +864,7 @@ async function loadJobs(){
     const j=await smWorkerJson('/scan/list');
     jobs=(j.jobs||[]).map(x=>x.msg?{...x,msg:x.msg.replace(/노트북이 가져가지 않아 지웠어요/,'채점하지 못했어요')}:x);keepDays=j.keepDays||7;
   }catch(e){ if(cur) $('jobList').innerHTML='<div class="empty">목록을 못 불러왔어요. 잠시 뒤 다시 열어 주세요</div>'; return; }
-  render();
+  render(true);
   if(cur) renderJobs();
 }
 function renderJobs(){
@@ -867,17 +873,17 @@ function renderJobs(){
   if(cur.ans||cur.hw) return;
   if(cur.whole){
     const mw=jobs.filter(x=>x.whole&&x.cls===cur.cls&&wkOf(x)===cur.kind).sort((a,b)=>b.upAt-a.upAt);
-    $('jobList').innerHTML=mw.length?mw.map(x=>{
+    setH($('jobList'),mw.length?mw.map(x=>{
       const w=wholeText(x), meta=[fmtTime(x.upAt)+' 올림',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
       const right=x.hasPdf?`<button class="dl" onclick="getResult('${esc(x.id)}',this)">못 읽은 쪽 받기</button>`
         :(x.status==='uploaded'||x.status==='grading'?`<span class="pill run">${x.status==='uploaded'?'처리 기다림':'처리 중'}<span class="dots"><i></i><i></i><i></i></span></span>`:'');
       return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'반 전체')}</div><div class="job-m">${esc(meta)}<br>${esc(w[1])}</div></div>${right}</div>`;
-    }).join('')+'<div class="job-m" style="margin-top:8px">학생별 채점 결과는 학생 이름을 눌러 받아요</div>':'<div class="empty">아직 올린 '+WK[cur.kind].ttl+' 파일이 없어요</div>';
+    }).join('')+'<div class="job-m" style="margin-top:8px">학생별 채점 결과는 학생 이름을 눌러 받아요</div>':'<div class="empty">아직 올린 '+WK[cur.kind].ttl+' 파일이 없어요</div>');
     return;
   }
   const mine=jobs.filter(x=>x.sid===cur.id).sort((a,b)=>b.upAt-a.upAt);
   syncMarks(mine);
-  $('jobList').innerHTML=mine.length?mine.map(x=>{
+  setH($('jobList'),mine.length?mine.map(x=>{
     const s=x.status==='regrade'&&x.retry?['run','채점 중']:(ST[x.status]||ST.uploaded);
     const meta=[fmtTime(x.upAt)+' 올림',x.parent?'반 전체에서 나눔':'',x.pages?x.pages+'쪽':'',x.size?mb(x.size):''].filter(Boolean).join(' · ');
     const right=x.status==='done'&&x.hasPdf
@@ -889,7 +895,7 @@ function renderJobs(){
       :x.status==='regrade'?(x.retry?'같은 반 학생들 시험으로 골라 다시 채점하는 중 (5분 안)':'고친 정오 저장함 · 채점 중')
       :(x.status==='done'&&!x.hasPdf?'결과 파일 보관 기간이 지났어요':x.status==='done'?[x.msg&&!x.guess?x.msg:'',x.hasMarks?(x.taEdit?'조교가 고친 정오로 채점함 · ':x.guess?'시험 이름을 못 읽어 같은 반 학생들 시험으로 골라 채점함 · ':'')+"정오는 '정오 확인' 칸에서 고쳐요":''].filter(Boolean).join(' · '):'');
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(x.name||'시험지')}</div><div class="job-m">${esc(meta)}${sub?'<br>'+esc(sub):''}</div></div>${right}</div>`;
-  }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>';
+  }).join(''):'<div class="empty">아직 올린 파일이 없어요</div>');
 }
 async function getResult(id,btn){
   btn.disabled=true;const t=btn.textContent;btn.textContent='받는 중…';
@@ -921,7 +927,7 @@ function syncMarks(mine){
 }
 function renderPick(list){
   list=list||jobs.filter(x=>cur&&x.sid===cur.id&&marksJob(x)).sort((a,b)=>b.upAt-a.upAt);
-  $('mkPick').innerHTML=list.length>1?list.map(x=>`<button class="${mk&&mk.id===x.id?'on':''}" onclick="pickMarks('${esc(x.id)}')">${esc((WK[wkOf(x)]&&wkOf(x)!=='all'?WK[wkOf(x)].tag+' ':'')+fmtTime(x.upAt))}${x.status==='check'||x.status==='failed'?' · 확인':''}</button>`).join(''):'';
+  setH($('mkPick'),list.length>1?list.map(x=>`<button class="${mk&&mk.id===x.id?'on':''}" onclick="pickMarks('${esc(x.id)}')">${esc((WK[wkOf(x)]&&wkOf(x)!=='all'?WK[wkOf(x)].tag+' ':'')+fmtTime(x.upAt))}${x.status==='check'||x.status==='failed'?' · 확인':''}</button>`).join(''):'');
 }
 async function pickMarks(id,scroll){
   if(mk&&mk.dirty&&mk.id!==id&&!confirm('고친 정오를 저장하지 않았어요. 다른 시험지로 넘어갈까요?')) return;
