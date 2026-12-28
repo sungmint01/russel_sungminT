@@ -25,6 +25,7 @@
 <script src="sm-book.js"></script>
 <script src="sm-scan-orig.js"></script>
 <script src="sm-auth.js"></script>
+<script src="sm-notice.js"></script>
 <script src="sm-push.js"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
@@ -641,6 +642,7 @@ function showApp() {
     renderHomework();
     renderHeaderStats();
   });
+  smNoticeStart(db, stuId);   // 선생님 전달사항: 맨 위에 보임
   // 상담 요청 (학생 본인 것만)
   db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });
   // Load planners

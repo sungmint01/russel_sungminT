@@ -17,6 +17,7 @@
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-auth.js"></script>
+<script src="sm-notice.js"></script>
 <script src="sm-push.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <style>
@@ -489,6 +490,7 @@ function loadApp(){
   document.getElementById('loginPage').style.display='none';
   document.getElementById('app').style.display='block';
   document.getElementById('hdrName').textContent=currentStuName;
+  smNoticeStart(db, currentStuId);
 
   // 배정 교재 로드 (단일 문자열 또는 배열 모두 처리)
   db.ref('smTbAssign/'+currentStuId).once('value',function(s){

@@ -17,6 +17,7 @@
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-auth.js"></script>
+<script src="sm-notice.js"></script>
 <script src="sm-answers.js"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
@@ -209,6 +210,7 @@ function loadApp(sid, p){
   document.querySelector('.tabbar').style.display='flex';
   document.getElementById('hdrName').textContent=p.name||'';
   document.getElementById('hdrSub').textContent=[p.grade,p.subj||'수학'].filter(Boolean).join(' · ');
+  smNoticeStart(db, sid);
   if(_stopAns) _stopAns();
   _stopAns=smWatchAnswers(document.getElementById('ansList'));
 }
