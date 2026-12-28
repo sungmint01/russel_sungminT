@@ -449,6 +449,7 @@ async function aivSavePlanner(el) {
     // 코멘트가 바뀌면 학생이 이전에 '확인'했어도 새 코멘트로 다시 보이게 한다 (기록 창의 플래너 코멘트 저장과 같은 규칙)
     await ref.update(val !== old ? { comment: val, cRead: null } : { comment: val });
     if (window.plannerTouched) plannerTouched(r.sid, r.pid, { comment: val });
+    if (val !== old && window.smPushTell) smPushTell('planner', [r.sid]);
     delete _avText[r.key];
     toast((students[r.sid] || {}).name + ' ' + (r.type === 'done' ? '완료' : '계획') + ' 플래너 코멘트를 저장했어요');
     aivRender();

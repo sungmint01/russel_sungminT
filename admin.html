@@ -3137,6 +3137,7 @@ async function plannerComment(sid,pid,val){
   const old=cur.comment||'';
   await ref.update(val!==old?{comment:val||null,cRead:null}:{comment:val||null});
   plannerTouched(sid,pid,{comment:val});
+  if(val&&val!==old&&window.smPushTell) smPushTell('planner',[sid]);   // 알림을 켠 학생의 폰으로 (내용은 담지 않는다, 10분에 한 번)
 }
 function showPlannerStatus(){
   mode='planner';uid_=null;

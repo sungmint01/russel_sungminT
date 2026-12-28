@@ -175,7 +175,7 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
   window.smPushNotify = function (kind) {
     try { window.smWorkerJson('/push/notify', JSON.stringify({ kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
   };
-  // 폰 알림(관리자 → 학생·학부모): 질문에 답했거나('answer') 수업 기록을 올렸거나('lesson') 전달사항을 보낸('notice', 학생에게만) 직후 부른다. sids: 학생 ID 목록
+  // 폰 알림(관리자 → 학생·학부모): 질문에 답했거나('answer') 수업 기록을 올렸거나('lesson') 전달사항을 보냈거나('notice', 학생에게만) 플래너에 코멘트를 단('planner', 학생에게만) 직후 부른다. sids: 학생 ID 목록
   // 서버가 한 번에 처리할 수 있는 양이 정해져 있어 10명씩 차례로 보낸다. 실패해도 화면에는 아무 일도 없다
   window.smPushTell = async function (kind, sids) {
     sids = (sids || []).filter(Boolean);

@@ -1,6 +1,6 @@
 /* 폰 알림 설정 창 (웹 푸시) — 관리자·학생·학부모 화면이 같이 쓴다
    - 관리자: 학생·학부모가 질문·상담을 올리면 알림
-   - 학생·학부모: 선생님이 질문에 답하거나 수업 기록을 올리면 알림 (학생은 전달사항도)
+   - 학생·학부모: 선생님이 질문에 답하거나 수업 기록을 올리면 알림 (학생은 전달사항·플래너 코멘트도)
    로그인 서버(Cloudflare Worker /push/…)가 알림을 켜 둔 기기로 바로 보낸다.
    알림은 기기마다 따로 켜고 끈다: 알림을 받고 싶은 폰의 브라우저에서 이 창을 열어 누른다. 언제든 다시 열어 끌 수 있다.
    smPushOpen('admin' | 'student' | 'parent') */
@@ -16,6 +16,8 @@
   var BTN = 'width:100%;margin-bottom:8px;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;';
   var BTN1 = BTN + 'background:#5443D6;color:#fff;', BTN2 = BTN + 'background:#F2EFFC;color:#453D78;';
   function $(id) { return document.getElementById(id); }
+  // 플래너 코멘트 알림은 로그인 서버가 새 버전일 때만 있다: 있을 때만 안내 글에 넣는다
+  function withPlan(t) { return st.kinds.some(function (k) { return k.id === 'planner'; }) ? t.replace('전달사항을 보내거나,', '전달사항을 보내거나, 플래너에 코멘트를 달거나,') : t; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function keyBytes(b64) {
@@ -52,7 +54,7 @@
     var box = $('pushBody'); if (!box) return;
     var on = !!(st.sub && st.mine), h = '';
     var picked = st.mine || st.kinds.map(function (k) { return k.id; });
-    h += '<div style="font-size:13px;line-height:1.65;color:#5F5B85;margin-bottom:14px">' + INTRO[st.who] + '</div>';
+    h += '<div style="font-size:13px;line-height:1.65;color:#5F5B85;margin-bottom:14px">' + withPlan(INTRO[st.who]) + '</div>';
     st.kinds.forEach(function (k) {
       h += '<label style="display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14px;cursor:pointer;border-top:1px solid #EEECF7">' +
         '<input type="checkbox" class="push-kind" value="' + esc(k.id) + '"' + (picked.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#5443D6"> ' + esc(k.name) + '</label>';
@@ -162,7 +164,7 @@
     ov.style.cssText = 'position:fixed;inset:0;z-index:4900;background:rgba(61,56,96,.42);display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML = '<div role="dialog" aria-label="알림 받기" style="width:100%;max-width:400px;background:#fff;color:#3D3860;border-radius:20px;padding:22px 20px 16px;box-shadow:0 20px 50px rgba(61,56,96,.22)">' +
       '<div style="font-size:18px;font-weight:700;letter-spacing:-.3px;margin-bottom:8px">알림을 받을까요?</div>' +
-      '<div style="font-size:13.5px;line-height:1.7;color:#5F5B85;margin-bottom:10px">' + (who === 'parent' ? '자녀의 수업 기록이 올라오거나 질문에 답변이 등록되면' : '선생님이 전달사항을 보내거나, 질문에 답하거나, 수업 기록을 올리면') + ' 이 기기로 바로 알려 드려요.</div>' +
+      '<div style="font-size:13.5px;line-height:1.7;color:#5F5B85;margin-bottom:10px">' + (who === 'parent' ? '자녀의 수업 기록이 올라오거나 질문에 답변이 등록되면' : withPlan('선생님이 전달사항을 보내거나, 질문에 답하거나, 수업 기록을 올리면')) + ' 이 기기로 바로 알려 드려요.</div>' +
       '<div style="font-size:12px;line-height:1.6;color:#5F5B85;background:#F6F4FC;border-radius:10px;padding:9px 11px;margin-bottom:14px">로그아웃해도 이 기기에는 알림이 계속 와요. 화면 위 종 모양 단추에서 언제든 켜고 끌 수 있어요.</div>' +
       '<div id="pushAskMsg" role="status" style="font-size:12.5px;line-height:1.6;color:#8A5A00;min-height:0;margin-bottom:6px"></div>' +
       '<button type="button" id="pushAskYes" style="' + BTN1 + '">알림 받기</button>' +
