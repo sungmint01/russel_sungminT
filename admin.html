@@ -4236,7 +4236,9 @@ var AIC_TITLE = { planner:'코멘트 초안 만들기', homework:'코멘트 초�
 // 기존 내용을 지우지 않고 뒤에 붙이는 칸 (cli는 줄 단위 누적, note는 선생님 메모 보존)
 var AIC_APPEND = { clinic:true, parent:true };
 var _aicTarget=null, _aicKind='planner', _aicTone='warm';
-// 말씨: 'ban' 반말(학생에게 친근하게) | 'jon' 높임말. 고른 것은 이 브라우저에 기억한다. 학부모 전달 메모는 늘 높임말
+// 말씨: 'ban' 반말(학생에게 친근하게) | 'jon' 높임말. 고른 것은 이 브라우저에 기억한다.
+// 반말은 학생만 읽는 글(플래너·숙제)에만 쓴다. 클리닉 기록(학부모도 읽음)과 학부모 전달 메모는 늘 높임말
+function aicCasual(){ return (_aicKind==='planner'||_aicKind==='homework') && _aicSpeech==='ban'; }
 var _aicSpeech=(function(){ try{ return localStorage.getItem('smAicSpeech')==='jon'?'jon':'ban'; }catch(e){ return 'ban'; } })();
 function pickSpeech(el){
   _aicSpeech = el.getAttribute('data-sp')==='jon'?'jon':'ban';
@@ -4244,7 +4246,7 @@ function pickSpeech(el){
   var tb=document.querySelectorAll('#aicSpeech .aic-chip');
   for(var i=0;i<tb.length;i++) tb[i].classList.toggle('on', tb[i].getAttribute('data-sp')===_aicSpeech);
 }
-// 높임말(해요체) 초안을 반말로 바꾼다. 초안 서버가 늘 '~요'로 끝나는 글을 주므로 문장 끝만 고친다
+// 높임말(해요체) 초안을 반말로 바꾼다. 초안 서버(Apps Script)가 반말로 써 주지만, 예전 판이거나 '~요'가 섞여 오면 문장 끝을 여기서 고친다
 function aicBanmal(s){
   var END='(?=[.!?,…~]|\\s*$|\\s*\\n)';
   var R=function(a,b){ s=s.replace(new RegExp(a+END,'g'),b); };
@@ -4276,7 +4278,7 @@ function openAic(target, kind){
   for(var i=0;i<tb.length;i++) tb[i].className = 'aic-chip' + (i===0?' on':'');
   var sp = document.getElementById('aicSpeech');
   if(sp){
-    sp.style.display = _aicKind==='parent' ? 'none' : '';   // 학부모에게 가는 글은 높임말만
+    sp.style.display = (_aicKind==='planner'||_aicKind==='homework') ? '' : 'none';   // 학부모도 읽는 글은 높임말만
     var sb = sp.querySelectorAll('.aic-chip');
     for(var j=0;j<sb.length;j++) sb[j].classList.toggle('on', sb[j].getAttribute('data-sp')===_aicSpeech);
   }
@@ -4311,7 +4313,7 @@ async function runAic(){
       method:'POST',
       // text/plain: 사전 확인(preflight) 없이 보내는 형식. Apps Script 웹 앱은 이 형식만 받는다
       headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ keywords: kw, kind: _aicKind, tone: _aicTone })
+      body: JSON.stringify({ keywords: kw, kind: _aicKind, tone: _aicTone, speech: aicCasual()?'ban':'jon' })
     });
     var d = await r.json();
     if(!r.ok || !d.drafts){
@@ -4319,7 +4321,7 @@ async function runAic(){
     }else{
       res.innerHTML = d.drafts.map(function(t){
         if(_aicKind === 'parent') t = aicFillName(t);   // {이름} → 선택한 학생 이름 (브라우저 안에서만)
-        else if(_aicSpeech === 'ban') t = aicBanmal(t);
+        else if(aicCasual()) t = aicBanmal(t);
         var esc = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         return '<div class="aic-card" onclick="useAicDraft(this)">'+esc+'</div>';
       }).join('');
