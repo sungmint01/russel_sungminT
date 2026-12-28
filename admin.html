@@ -435,10 +435,12 @@ textarea.inp{resize:vertical;min-height:68px}
                   <span class="sh-name" id="dName"></span>
                   <span class="tag tg" id="dGrade"></span>
                   <span class="tag ts" id="dSubj"></span>
+                  <span id="dSchool" style="font-size:12.5px;color:#6E6C78"></span>
                 </div>
                 <div class="pw-row">비밀번호 설정: <span id="dPwStatus" style="font-weight:600"></span><span style="color:#8F8D9B">|</span><button class="lnk le" id="pwBtnS" onclick="resetPw('student')">학생 비밀번호 재설정</button><span style="color:#8F8D9B">|</span><button class="lnk le" id="pwBtnP" onclick="resetPw('parent')">학부모 비밀번호 재설정</button></div>
               </div>
               <div class="hbtns">
+                <button class="btn-sm bo" id="noteBtn" onclick="openNotes()">상담 기록</button>
                 <button class="btn-sm bo" onclick="openSM(true)">수정</button>
                 <button class="btn-sm bd" onclick="delStudent()">삭제</button>
               </div>
@@ -760,6 +762,7 @@ textarea.inp{resize:vertical;min-height:68px}
         <div class="fg"><label class="fl">과목</label><input class="inp" id="smSubj" type="text" value="수학"></div>
       </div>
       <div class="fg"><label class="fl">반 이름</label><input class="inp" id="smClass" type="text" placeholder="예: 월수반, 화목반, 고3반"></div>
+      <div class="fg"><label class="fl" for="smSchool">출신학교</label><input class="inp" id="smSchool" type="text" maxlength="40" placeholder="예: ○○고등학교 (비워 둬도 돼요)"></div>
       <div class="fg">
         <label class="fl">학부모 비밀번호</label>
         <input class="inp" id="smParentPw" type="text" placeholder="학부모가 사용할 비밀번호">
@@ -782,6 +785,8 @@ textarea.inp{resize:vertical;min-height:68px}
       <label class="fl">이 반이 수업하는 요일</label>
       <div class="cd-days" id="cdmDays"></div>
       <div class="cd-hint" id="cdmHint"></div>
+      <label class="fl" style="margin-top:14px">수업 시간 <span style="font-weight:500;color:#6E6C78">(비워 둬도 돼요)</span></label>
+      <div style="display:flex;align-items:center;gap:8px"><input class="inp" id="cdmSt" type="time" aria-label="시작 시간" style="margin-bottom:0"><span style="color:#6E6C78">~</span><input class="inp" id="cdmEn" type="time" aria-label="끝나는 시간" style="margin-bottom:0"></div>
     </div>
     <div class="mf">
       <button class="btn-cn" onclick="clearClassDays()" style="margin-right:auto">설정 지우기</button>
@@ -1909,8 +1914,8 @@ function showApp(){
   db.ref('smStudents').on('value',s=>{students=s.val()||{};renderSidebar();if(uid_&&mode==='student')renderHeader();checkIdleClassesOnce();});
   // 반별 수업 요일 (지난 숙제 자동 입력 기준). 작은 노드라 상시 구독
   db.ref('smClassDays').on('value',s=>{
-    classDays={};
-    Object.values(s.val()||{}).forEach(v=>{ if(v&&v.cls&&v.days) classDays[v.cls]=String(v.days); });
+    classDays={}; classTimes={};
+    Object.values(s.val()||{}).forEach(v=>{ if(!v||!v.cls) return; if(v.days) classDays[v.cls]=String(v.days); if(clsTimeOk(v.st)&&clsTimeOk(v.en)) classTimes[v.cls]=v.st+'~'+v.en; });
     renderSidebar();
   });
   db.ref('smConsultations').on('value',s=>{consults=s.val()||{};renderSidebar();if(mode==='consult')renderConsultView();renderStuConsults()});
@@ -2088,11 +2093,11 @@ function renderSidebar(){
   let html='';
   Object.entries(groups).sort(([a],[b])=>a.localeCompare(b,'ko')).forEach(([cls,list])=>{
     html+=`<div class="sb-class-head">
-      <span class="sb-class-name" onclick="renameClass(${jsArg(cls)})" title="반 이름 수정">${csEsc(cls)}<span class="sb-class-days${classDays[cls]?'':' none'}">${classDays[cls]?daysLabel(classDays[cls]):'요일 미설정'}</span></span>
+      <span class="sb-class-name" onclick="renameClass(${jsArg(cls)})" title="반 이름 수정">${csEsc(cls)}<span class="sb-class-days${classDays[cls]||classTimes[cls]?'':' none'}">${classDays[cls]||classTimes[cls]?[classDays[cls]?daysLabel(classDays[cls]):'',classTimes[cls]||''].filter(Boolean).join(' '):'요일 미설정'}</span></span>
       <div class="sb-class-tools">
         <button class="sb-class-hw" title="이 반 전체에 진도·숙제 한 번에 넣기" onclick="openBM(${jsArg(cls)})">일괄 입력</button>
         <button class="sb-class-hw" title="이 반에 학생 추가" onclick="openSMWithClass(${jsArg(cls)})">학생 추가</button>
-        <button class="sb-class-hw" title="수업 요일 (지난 숙제 자동 입력 기준)" onclick="openClassDays(${jsArg(cls)})">요일</button>
+        <button class="sb-class-hw" title="수업 요일·시간 (요일은 지난 숙제 자동 입력 기준)" onclick="openClassDays(${jsArg(cls)})">요일·시간</button>
         <button class="sb-class-hw" title="반 이름 수정" onclick="renameClass(${jsArg(cls)})">이름</button>
       </div>
     </div>`;
@@ -3341,6 +3346,7 @@ function renderHeader(){
   document.getElementById('dName').textContent=s.name||'';
   document.getElementById('dGrade').textContent=s.grade||'';
   document.getElementById('dSubj').textContent=s.subj||'';
+  document.getElementById('dSchool').textContent=s.school||'';
   const el=document.getElementById('dPwStatus');
   // 비밀번호는 암호화된 값만 보관하므로 설정 여부만 보여준다
   const pwParts=[];
@@ -3502,12 +3508,13 @@ function openSM(edit=false){
     document.getElementById('smGrade').value=s.grade||'고3';
     document.getElementById('smSubj').value=s.subj||'수학';
     document.getElementById('smClass').value=s.cls||'';
+    document.getElementById('smSchool').value=s.school||'';
     document.getElementById('smParentPw').value='';
     document.getElementById('smStudentPw').value='';
   }else{
     document.getElementById('smTitle').textContent='학생 추가';
     document.getElementById('smId').value='';
-    ['smName','smClass','smParentPw','smStudentPw'].forEach(f=>document.getElementById(f).value='');
+    ['smName','smClass','smSchool','smParentPw','smStudentPw'].forEach(f=>document.getElementById(f).value='');
     document.getElementById('smGrade').value='고3';
     document.getElementById('smSubj').value='수학';
   }
@@ -3522,6 +3529,9 @@ async function saveStudent(){
   const data={name,grade:document.getElementById('smGrade').value,subj:document.getElementById('smSubj').value,cls:document.getElementById('smClass').value.trim()};
   // 비밀번호는 암호화된 값(해시)만 저장한다. 예전 평문 사본은 저장할 때 지운다
   if(eid){data.parentPw=null;data.studentPw=null;}
+  // 출신학교: 학생 정보는 관리자만 읽는다 (학생·학부모 화면으로는 나가지 않는다). 비우면 지운다
+  const school=document.getElementById('smSchool').value.trim().slice(0,40);
+  if(school)data.school=school; else if(eid)data.school=null;
   const parentPw=document.getElementById('smParentPw').value.trim();
   const studentPw=document.getElementById('smStudentPw').value.trim();
   // 비밀번호 규칙은 비밀번호 바꾸기(Worker)와 같게: 4~40자, 띄어쓰기 없음 (숫자만 써도 됨)
@@ -3614,7 +3624,7 @@ async function purgeTbQuestionsForStudent(uid){
 
 // 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제 공용).
 // 영상이 등록된 문제의 교재 질문 체크만 기존 방침대로 남긴다(purgeTbQuestionsForStudent).
-const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smFreeQSolutions','smGrades','smDiag'];
+const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smFreeQSolutions','smGrades','smDiag','smStuNotes'];
 async function purgeStudents(ids){
   ids=(ids||[]).filter(Boolean);
   if(!ids.length) return;
@@ -3654,8 +3664,10 @@ function setEval(v){
   });
 }
 // ── 반별 수업 요일 ──
-// smClassDays/{키} = {cls:'고2 A반', days:'135'}  (0=일 … 6=토). 반 이름에 . # $ [ ] / 가 있어도 되도록 키는 인코딩
-var classDays={};
+// smClassDays/{키} = {cls:'고2 A반', days:'135', st:'13:30', en:'17:00'}  (0=일 … 6=토). 반 이름에 . # $ [ ] / 가 있어도 되도록 키는 인코딩
+// 수업 시간(st·en)은 2026-12-28 더함. 요일만, 시간만 있어도 된다
+var classDays={}, classTimes={};
+function clsTimeOk(v){ return typeof v==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 const DAY_KO=['일','월','화','수','목','금','토'];
 function clsKey(c){ return encodeURIComponent(c).replace(/\./g,'%2E'); }
 function daysLabel(d){ return [1,2,3,4,5,6,0].filter(x=>String(d).indexOf(String(x))>=0).map(x=>DAY_KO[x]).join(''); }
@@ -3990,7 +4002,9 @@ function closeLightbox(){
 var _cdmCls=null, _cdmSel='';
 function openClassDays(cls){
   _cdmCls=cls; _cdmSel=classDays[cls]||'';
-  document.getElementById('cdmTitle').textContent=cls+' · 수업 요일';
+  document.getElementById('cdmTitle').textContent=cls+' · 수업 요일·시간';
+  const tm=(classTimes[cls]||'').split('~');
+  document.getElementById('cdmSt').value=tm[0]||''; document.getElementById('cdmEn').value=tm[1]||'';
   renderClassDays();
   document.getElementById('cdm').classList.add('open');
 }
@@ -4023,13 +4037,19 @@ function renderClassDays(){
 async function saveClassDays(){
   if(!_cdmCls) return;
   try{
-    if(_cdmSel) await db.ref('smClassDays/'+clsKey(_cdmCls)).set({cls:_cdmCls,days:_cdmSel,upd:Date.now()});
+    const st=document.getElementById('cdmSt').value, en=document.getElementById('cdmEn').value;
+    if(!!st!==!!en){ toast('수업 시간은 시작과 끝을 둘 다 적어 주세요'); return; }
+    if(st&&en&&(!clsTimeOk(st)||!clsTimeOk(en)||st>=en)){ toast('끝나는 시간이 시작 시간보다 뒤여야 해요'); return; }
+    const rec={cls:_cdmCls,upd:Date.now()};
+    if(_cdmSel) rec.days=_cdmSel;
+    if(st&&en){ rec.st=st; rec.en=en; }
+    if(_cdmSel||st) await db.ref('smClassDays/'+clsKey(_cdmCls)).set(rec);
     else await db.ref('smClassDays/'+clsKey(_cdmCls)).remove();
-    toast(_cdmCls+' · '+(_cdmSel?daysLabel(_cdmSel)+' 수업으로 저장':'요일 설정을 지웠습니다'));
+    toast(_cdmCls+' · '+(_cdmSel||st?[_cdmSel?daysLabel(_cdmSel):'',st?st+'~'+en:''].filter(Boolean).join(' ')+' 수업으로 저장':'요일·시간 설정을 지웠습니다'));
     closeClassDays();
   }catch(e){ toast('저장 실패: '+e.message); }
 }
-function clearClassDays(){ _cdmSel=''; renderClassDays(); }
+function clearClassDays(){ _cdmSel=''; document.getElementById('cdmSt').value=''; document.getElementById('cdmEn').value=''; renderClassDays(); }
 
 // ── Class management ──
 async function renameClass(oldName){
@@ -4041,9 +4061,12 @@ async function renameClass(oldName){
   if(!targets.length){toast('해당 반에 학생이 없습니다');return;}
   await Promise.all(targets.map(([id])=>db.ref('smStudents/'+id+'/cls').set(trimmed)));
   // 수업 요일 설정도 새 이름으로 옮긴다 (새 이름에 이미 설정이 있으면 그대로 둔다)
-  if(classDays[oldName] && !classDays[trimmed]){
+  if((classDays[oldName]||classTimes[oldName]) && !classDays[trimmed] && !classTimes[trimmed]){
     try{
-      await db.ref('smClassDays/'+clsKey(trimmed)).set({cls:trimmed,days:classDays[oldName],upd:Date.now()});
+      const rec={cls:trimmed,upd:Date.now()}, tm=(classTimes[oldName]||'').split('~');
+      if(classDays[oldName]) rec.days=classDays[oldName];
+      if(tm[1]){ rec.st=tm[0]; rec.en=tm[1]; }
+      await db.ref('smClassDays/'+clsKey(trimmed)).set(rec);
       await db.ref('smClassDays/'+clsKey(oldName)).remove();
     }catch(e){}
   }
@@ -4525,6 +4548,8 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-today.js"></script>
 <script src="admin-claude.js"></script>
 <script src="admin-aic.js"></script>
+<script src="admin-roster.js"></script>
+<script src="admin-notes.js"></script>
 <script src="admin-sol.js"></script>
 <script src="sm-push.js"></script>
 <script src="admin-scan.js"></script>
