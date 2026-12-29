@@ -4661,7 +4661,7 @@ function aicPhotoDraw(){
       '<button type="button" aria-label="사진 빼기" onclick="aicPhotoDel('+i+')" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:#453D78;color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer">✕</button></div>';
   }).join('');
   if(_aicPhotos.length<AIC_PHOTO_MAX) h+='<button type="button" class="aic-chip" onclick="document.getElementById(\'aicPhotoIn\').click()">＋ 사진 넣기</button>';
-  if(_aicPhotos.length) h+='<button type="button" class="aic-chip on" id="aicReadBtn" onclick="aicPhotoRead()"'+(_aicReading?' disabled':'')+'>'+(_aicReading?'읽는 중...':'사진 읽기')+'</button>';
+  if(_aicPhotos.length) h+='<button type="button" class="aic-chip on" id="aicReadBtn" onclick="aicPhotoRead()"'+(_aicReading?' disabled':'')+'>'+(_aicReading?'읽고 검증하는 중... (10초쯤)':'사진 읽기')+'</button>';
   box.innerHTML=h;
 }
 async function aicToken(){
@@ -4716,7 +4716,7 @@ async function runAic(){
   if(!kw && !notes){ res.innerHTML = '<div class="aic-err">'+(_aicPhotos.length?'"사진 읽기"를 먼저 누르거나, 상황을 고르거나 메모를 적어 주세요.':'상황을 하나 이상 고르거나 메모를 적어 주세요.')+'</div>'; return; }
   if(!AIC_ENDPOINT){ res.innerHTML = '<div class="aic-err">AIC_ENDPOINT가 설정되지 않았습니다. admin.html 상단의 주소를 채워 주세요.</div>'; return; }
   var btn = document.getElementById('aicGo'), seq = _aicSeq, kind = _aicKind, tone = _aicTone, casual = aicCasual(), ctx = window._aicCtx || null;
-  btn.disabled = true; btn.textContent = '만드는 중...';
+  btn.disabled = true; btn.textContent = '쓰고 검증하는 중... (30초쯤)';
   res.innerHTML = '';
   try{
     var voice = window.aicVoice ? await aicVoice(kind) : [];   // 선생님이 실제로 쓴 코멘트 (말투 본보기, admin-aic.js)
