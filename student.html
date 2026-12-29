@@ -24,9 +24,9 @@
 <script src="sm-diag.js?v=2a45c6c0"></script>
 <script src="sm-book.js?v=0e029db9"></script>
 <script src="sm-scan-orig.js?v=42e26a24"></script>
-<script src="sm-auth.js?v=9714a445"></script>
+<script src="sm-auth.js?v=ae46f878"></script>
 <script src="sm-notice.js?v=ecaabf64"></script>
-<script src="sm-push.js?v=6db6ff25"></script>
+<script src="sm-push.js?v=02c73f0a"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
 @font-face{font-family:'GmarketSans';font-weight:100 500;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
@@ -1243,6 +1243,7 @@ async function uploadPlanner() {
     fill.style.width = '80%';
     // 이미지 저장 성공 후 메타데이터 기록
     await newRef.set({ date, type, hasImage: true, ts: Date.now() });
+    if (window.smPushNotify) smPushNotify('plan', type);   // 알림을 켠 선생님 기기로 (사진은 담지 않는다)
     PIC.set(pid, imageData);   // 방금 올린 사진은 다시 내려받지 않는다
 
     fill.style.width = '100%';

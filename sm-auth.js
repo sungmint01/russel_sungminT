@@ -171,9 +171,9 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     }
   };
   // 폰 알림: 학생·학부모가 질문·상담을 올린 직후 부른다. 선생님이 알림을 켜 둔 기기로 서버가 알린다.
-  // kind: 'freeq'(사진 질문) | 'tbq'(교재 질문) | 'consult'(상담 요청). 실패해도 화면에는 아무 일도 없다
-  window.smPushNotify = function (kind) {
-    try { window.smWorkerJson('/push/notify', JSON.stringify({ kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
+  // kind: 'freeq'(사진 질문) | 'tbq'(교재 질문) | 'consult'(상담 요청) | 'plan'(플래너 제출, type: 'plan' 계획·'done' 완료). 실패해도 화면에는 아무 일도 없다
+  window.smPushNotify = function (kind, type) {
+    try { window.smWorkerJson('/push/notify', JSON.stringify(type ? { kind: kind, type: type } : { kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
   };
   // 폰 알림(관리자 → 학생·학부모): 질문에 답했거나('answer') 수업 기록을 올렸거나('lesson') 전달사항을 보냈거나('notice', 학생에게만) 플래너에 코멘트를 단('planner', 학생에게만) 직후 부른다. sids: 학생 ID 목록
   // 서버가 한 번에 처리할 수 있는 양이 정해져 있어 10명씩 차례로 보낸다. 실패해도 화면에는 아무 일도 없다
