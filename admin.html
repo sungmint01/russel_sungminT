@@ -4683,7 +4683,7 @@ async function aicPhotoRead(){
       res.innerHTML='<div class="aic-err">'+csEsc((d.drafts||d.error==='키워드를 입력하세요')?'초안 서버가 예전 판이라 사진을 읽지 못합니다. Apps Script 코드를 새것으로 바꿔 주세요':(d.error||'사진을 읽지 못했습니다'))+'</div>';
     }else{
       ta.style.display=''; ta.value=d.notes;
-      toast(d.weak ? '가벼운 모델로 검증했어요. 숫자와 날짜를 확인한 뒤 초안을 만드세요' : '사진에서 읽은 내용을 적었어요. 틀린 곳은 고친 뒤 초안을 만드세요');
+      toast('사진에서 읽은 내용을 적었어요. 틀린 곳은 고친 뒤 초안을 만드세요');
     }
   }catch(e){ if(seq===_aicSeq) res.innerHTML='<div class="aic-err">'+csEsc(e.message||'사진을 읽지 못했습니다')+'</div>'; }
   if(seq===_aicSeq){ _aicReading=false; aicPhotoDraw(); }
@@ -4739,7 +4739,7 @@ async function runAic(){
         made.push(t);
         var esc = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         return '<div class="aic-card" onclick="useAicDraft(this)">'+esc+'</div>';
-      }).join('') + (d.weak ? '<div class="aic-none">좋은 모델의 오늘 한도가 차서 가벼운 모델로 검증했어요. 숫자와 날짜를 한 번 확인해 주세요.</div>' : '');
+      }).join('');
       if(window.aicLogSave) aicLogSave(made);   // 초안 기록에 남긴다 (학생에게 가지 않는다)
     }
   }catch(e){
