@@ -186,7 +186,7 @@ function clRender() {
     '<button class="btn-sm bo" onclick="clRunNow()" title="초안이 필요한 일을 지금 다시 모읍니다 (초안은 Claude가 정해진 시각에 써요)">지금 모으기</button></div>' +
     '<div class="cdr-lead">Claude가 정해진 시각에 초안을 써 둬요. 여기서는 아무것도 자동으로 보내지 않아요. ' +
     '고친 뒤 저장 버튼을 누를 때만 학생·학부모 화면에 올라가요.' +
-    (_clImages ? '' : _clNb ? ' 질문 풀이는 질문 창에서 ‘Claude 풀이 받기’를 누르면 보통 1분 안에 와요. 플래너 코멘트는 아직 꺼져 있어요.' :
+    (_clImages ? '' : _clNb ? ' 질문 풀이는 질문 창에서 ‘Claude 풀이 받기’를 누르면 검산까지 하고 보통 1~2분 안에 와요. 플래너 코멘트는 아직 꺼져 있어요.' :
       ' 사진을 봐야 하는 질문 풀이·플래너 코멘트는 아직 꺼져 있어요.') + '</div>';
   if (_clErr) { el.innerHTML = h + '<div class="cdr-empty">' + clEsc(_clErr) + '</div></div>'; return; }
   if (!_clItems) { el.innerHTML = h + '<div class="cdr-empty">불러오는 중...</div></div>'; return; }

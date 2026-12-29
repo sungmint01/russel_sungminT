@@ -185,6 +185,8 @@ function solNb() { return typeof _clNb !== 'undefined' && !!_clNb; }   // 풀이
 // 사진을 보는 초안을 부탁할 수 없는 상태인가 (서버에서 사진 스위치도 풀이 연결도 꺼져 있음)
 function solImgOff() { return typeof _clImages !== 'undefined' && typeof _clItems !== 'undefined' && !!_clItems && !_clImages && !solNb(); }
 function solCanAsk() { return !!(_sol && _sol.q && _sol.q.hasImage) && !solImgOff(); }
+// 풀이 컴퓨터가 여러 번 검산했는데 답이 하나로 모이지 않은 초안: 메모가 '확인 필요:'로 시작한다
+function solOpenNote(it) { var m = it && it.status === 'drafted' && /^확인 필요:\s*([\s\S]*)$/.exec(it.note || ''); return m ? m[1] : ''; }
 function solFailed(it) { return !!(it && it.status === 'open' && /^실패:/.test(it.note || '')); }
 function solFindItem() { return ((typeof _clItems !== 'undefined' && _clItems) || []).filter(function (x) { return x.id === solItemId(); })[0] || null; }
 // 부탁한 지 몇 초 됐는지 (서버 시계 기준)
@@ -254,7 +256,7 @@ function solState() {
   var $ = function (id) { return document.getElementById(id); }, q = _sol.q, it = _sol.item, chip = $('solChip'), msg = $('solMsg');
   var imgOff = solImgOff();   // 사진을 보는 초안이 서버에서 꺼져 있음 (풀이 연결도 없음)
   var upNote = q.solAt ? ' 학생 화면에는 ' + solWhen(q.solAt) + '에 올린 풀이가 그대로 있어요.' : '';
-  var note = it && it.note ? ' (Claude 메모: ' + solEsc(it.note) + ')' : '';
+  var open = solOpenNote(it), note = open ? '<br><b>검산이 끝나지 않은 초안이에요.</b> ' + solEsc(open) + ' 답을 직접 확인하기 전에는 올리지 마세요.' : it && it.note ? ' (Claude 메모: ' + solEsc(it.note) + ')' : '';
   var memo = it && it.input && it.input.memo ? ' 남긴 말: “' + solEsc(it.input.memo) + '”' : '';
   chip.className = 'solm-chip';
   if (_sol.pending && it && it.status === 'drafted') {
@@ -271,7 +273,7 @@ function solState() {
   } else if (it && it.status === 'open' && solNb()) {
     var alive = typeof clNbAlive === 'function' && clNbAlive(), host = typeof _clNbHost === 'string' && _clNbHost ? '(' + solEsc(_clNbHost) + ')' : '';
     chip.textContent = alive ? 'Claude가 푸는 중' : '풀이 컴퓨터 기다리는 중';
-    msg.innerHTML = (alive ? '<span class="solm-spin"></span>사진을 Claude에게 보냈어요. 보통 1분 안에 풀이가 와서 여기에 바로 떠요. <span class="solm-wait" id="solWaitT">' + solWaitText() + '</span>'
+    msg.innerHTML = (alive ? '<span class="solm-spin"></span>사진을 Claude에게 보냈어요. 검산까지 하고 보통 1~2분 안에 풀이가 와서 여기에 바로 떠요. <span class="solm-wait" id="solWaitT">' + solWaitText() + '</span>'
       : '풀이 컴퓨터' + host + '가 꺼져 있거나 인터넷이 끊겨 있어요. 켜지면 바로 풀어서 여기에 띄워요.' + (q.solAt ? '' : ' 급하면 아래 칸에 직접 써도 돼요.')) + memo + upNote;
   } else if (it && it.status === 'open') {
     chip.textContent = '초안 기다리는 중';
@@ -281,11 +283,12 @@ function solState() {
     msg.textContent = '학생 화면에 올라가 있어요. 고친 뒤 다시 올리면 학생에게 새 풀이로 보여요.';
   } else if (it && it.status === 'drafted') {
     chip.textContent = 'Claude 초안 · ' + solWhen(it.drafted_at);
+    if (open) { chip.textContent = '검산 필요 · ' + solWhen(it.drafted_at); chip.className = 'solm-chip bad'; }
     msg.innerHTML = 'Claude가 쓴 초안이에요. 문제를 제대로 옮겼는지, 풀이와 답이 맞는지 확인한 뒤 올려 주세요.' + note;
   } else {
     chip.textContent = '초안 없음';
     msg.innerHTML = (!q.hasImage ? '사진이 없는 질문이라 Claude가 풀 수 없어요.' : imgOff ? '사진을 보는 Claude 초안이 꺼져 있어요.' :
-        solNb() ? '아직 풀이가 없어요. Claude에게 부탁하면 사진이 바로 가고, 보통 1분 안에 초안이 와요.' : '아직 Claude 대기열에 없어요.') +
+        solNb() ? '아직 풀이가 없어요. Claude에게 부탁하면 사진이 바로 가고, 검산까지 하고 보통 1~2분 안에 초안이 와요.' : '아직 Claude 대기열에 없어요.') +
       ' 아래 칸에 직접 써서 올릴 수도 있어요.' + (q.hasImage && !imgOff ? ' <button class="btn-sm solm-pri" onclick="solRedo(true)">Claude에게 부탁</button>' : '') +
       ' <button class="btn-sm bo" onclick="solFillTpl()">빈 틀 넣기</button>';
   }
@@ -355,7 +358,7 @@ function solRender() {
 async function solPublish() {
   if (!_sol || !_sol.ok) { toast('풀이 내용을 먼저 확인해 주세요'); return; }
   var me = _sol, sid = me.sid, pid = me.pid, q = me.q, id = solItemId();
-  if (!confirm((q.solAt ? '고친 풀이를 다시 올릴까요?' : '이 풀이를 ' + (q.stuName || '학생') + '에게 올릴까요?') + '\n\n문제를 제대로 옮겼는지, 풀이와 답이 맞는지 확인했나요?')) return;
+  if (!confirm((q.solAt ? '고친 풀이를 다시 올릴까요?' : '이 풀이를 ' + (q.stuName || '학생') + '에게 올릴까요?') + (me.item && !me.pending && solOpenNote(me.item) ? '\n\n※ 검산이 끝나지 않은 초안이에요. ' + solOpenNote(me.item) : '') + '\n\n문제를 제대로 옮겼는지, 풀이와 답이 맞는지 확인했나요?')) return;
   var btn = document.getElementById('solBtnUp'); btn.disabled = true;
   try {
     var alive = (await db.ref('smFreeQuestions/' + sid + '/' + pid + '/createdAt').get()).val();
