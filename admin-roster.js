@@ -306,7 +306,7 @@
     try {
       var up = {}, now = Date.now();
       list.forEach(function (r, i) {
-        var rec = { name: r.name, grade: grade, subj: subj, cls: cls, token: tuid(), at: now + i, studentPwHash: r.hs, parentPwHash: r.hp };
+        var rec = { name: r.name, grade: grade, subj: subj, cls: cls, token: tuid(), at: now + i, studentPwHash: r.hs, parentPwHash: r.hp, studentPwFirst: r.hs, parentPwFirst: r.hp };
         if (r.school) rec.school = r.school;
         if (r.fam && list.some(function (x) { return x !== r && x.fam === r.fam && x.hp === r.hp; })) rec.fam = r.fam;   // 함께 등록되고 학부모 비밀번호도 같을 때만 묶는다
         up[db.ref('smStudents').push().key] = rec;
