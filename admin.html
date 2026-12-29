@@ -4715,15 +4715,16 @@ async function runAic(){
   var notes = ((document.getElementById('aicPhotoNotes')||{}).value||'').trim();
   if(!kw && !notes){ res.innerHTML = '<div class="aic-err">'+(_aicPhotos.length?'"사진 읽기"를 먼저 누르거나, 상황을 고르거나 메모를 적어 주세요.':'상황을 하나 이상 고르거나 메모를 적어 주세요.')+'</div>'; return; }
   if(!AIC_ENDPOINT){ res.innerHTML = '<div class="aic-err">AIC_ENDPOINT가 설정되지 않았습니다. admin.html 상단의 주소를 채워 주세요.</div>'; return; }
-  var btn = document.getElementById('aicGo'), seq = _aicSeq, kind = _aicKind, casual = aicCasual(), ctx = window._aicCtx || null;
+  var btn = document.getElementById('aicGo'), seq = _aicSeq, kind = _aicKind, tone = _aicTone, casual = aicCasual(), ctx = window._aicCtx || null;
   btn.disabled = true; btn.textContent = '만드는 중...';
   res.innerHTML = '';
   try{
+    var voice = window.aicVoice ? await aicVoice(kind) : [];   // 선생님이 실제로 쓴 코멘트 (말투 본보기, admin-aic.js)
     var r = await fetch(AIC_ENDPOINT, {
       method:'POST',
       // text/plain: 사전 확인(preflight) 없이 보내는 형식. Apps Script 웹 앱은 이 형식만 받는다
       headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ keywords: kw, photoNotes: notes, kind: _aicKind, tone: _aicTone, speech: aicCasual()?'ban':'jon', idToken: await aicToken() })
+      body: JSON.stringify({ keywords: kw, photoNotes: notes, kind: kind, tone: tone, speech: casual?'ban':'jon', voice: voice, idToken: await aicToken() })
     });
     var d = await r.json();
     if(seq !== _aicSeq){   // 창을 닫았거나 다른 학생을 열었다: 화면은 두고, 만든 초안은 원래 학생의 기록에만 남긴다
@@ -4866,7 +4867,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="sm-today.js?v=b3e4af97"></script>
 <script src="admin-today.js?v=24c537e5"></script>
 <script src="admin-claude.js?v=68c7f9d5"></script>
-<script src="admin-aic.js?v=a6afa5d9"></script>
+<script src="admin-aic.js?v=7a084903"></script>
 <script src="admin-roster.js?v=746b5743"></script>
 <script src="admin-notes.js?v=d78901d8"></script>
 <script src="admin-class.js?v=c7180ca0"></script>

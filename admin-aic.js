@@ -15,6 +15,23 @@ var AIV_SRC = { c: 'Claude', g: 'Gemini' };
 var _aicCtx = null, _aicLog = null, _aicLogNote = '', _aicPollT = null, _aicPollEnd = 0, _aicAuto = '';
 
 function aicApi(p, b) { return smWorkerJson('/claude/aic/' + p, JSON.stringify(b || {}), { 'Content-Type': 'application/json' }); }
+// 말투 본보기: 성민gram 의 말투_예시.md 에 적힌 선생님의 실제 코멘트 (Claude 초안과 같은 파일). 받지 못하면 빈 목록으로 그냥 만든다.
+// 줄 앞의 [플래너]·[숙제]·[클리닉]·[학부모] 로 나눈다. 학생만 읽는 플래너와 숙제는 서로의 것도 뒤에 붙여 쓴다. 표시 없는 줄은 어디에나 쓴다
+var _aicVo = null, AIC_VO_TAG = { planner: '플래너', homework: '숙제', clinic: '클리닉', parent: '학부모' };
+async function aicVoice(kind) {
+  if (!_aicVo || Date.now() - _aicVo.at > 60000) {
+    try {
+      var r = await Promise.race([aicApi('voice'), new Promise(function (_, no) { setTimeout(function () { no(new Error('시간 초과')); }, 5000); })]);
+      _aicVo = { at: Date.now(), rows: Array.isArray(r.rows) ? r.rows : [] };
+    } catch (e) { _aicVo = { at: Date.now(), rows: _aicVo ? _aicVo.rows : [] }; }
+  }
+  var mine = [], any = [], near = [], me = AIC_VO_TAG[kind], pal = kind === 'planner' ? '숙제' : kind === 'homework' ? '플래너' : '';
+  _aicVo.rows.forEach(function (t) {
+    var m = /^\[(플래너|숙제|클리닉|학부모)\]\s*(.*)$/.exec(String(t)), x = (m ? m[2] : String(t)).trim();
+    if (x) (!m ? any : m[1] === me ? mine : m[1] === pal ? near : []).push(x);
+  });
+  return mine.concat(any, near).slice(0, 15);
+}
 function aivEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function aivTime(ms) { var d = new Date(ms || 0); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 function aivDayLabel(ds) { var p = String(ds).split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return p[1] + '월 ' + p[2] + '일 (' + '일월화수목금토'[d.getDay()] + ')'; }
