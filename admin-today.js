@@ -171,7 +171,9 @@ function tdRender(t) {
   t._cs = cs;
   var h = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;max-width:980px">' +
     '<div style="font-size:16px;font-weight:700;flex:1">오늘 할 일 <span style="font-size:12.5px;font-weight:600;color:#6E6C78;margin-left:6px">' + tdMd(t.day) + ' · 학생 ' + t.students + '명</span></div>' +
-    '<button class="btn-sm bo" onclick="tdLoad()">새로 고침</button></div>', c = [];
+    '<button class="btn-sm bo" onclick="tdOpenStart()">개강 날짜</button>' +
+    '<button class="btn-sm bo" onclick="tdLoad()">새로 고침</button></div>' +
+    (t.before.length ? '<div class="td-sub" style="margin:-6px 0 12px">개강 전이라 뺀 반: ' + t.before.map(function (b) { return tdEsc(b.cls) + ' ' + tdMd(b.start); }).join(' · ') + '</div>' : ''), c = [];
 
   // 1. 상담 요청
   c[0] = tdCard('읽지 않은 상담 요청', cs.length, 'showConsultView()',
@@ -193,17 +195,18 @@ function tdRender(t) {
   c[3] = tdCard('오늘 계획 플래너 미제출', t.planToday.length, 'tdGoPlanner(\'' + t.day + '\')',
     tdChips(t.planToday, 'tdGoPlanToday'), tdMd(t.day) + ' 계획 플래너', true);
 
-  // 5. 수업 기록 빠진 반
+  // 오늘 완료 플래너 미제출
+  c[6] = tdCard('오늘 완료 플래너 미제출', t.doneToday.length, 'tdGoPlanner(\'' + t.day + '\')',
+    tdChips(t.doneToday, 'tdGoDoneToday'), tdMd(t.day) + ' 완료 플래너 · 이름을 누르면 학생 화면', true);
+
+  // 5. 수업 기록 빠진 반 (학생 이름은 반을 눌러 일괄 입력에서 본다)
   var recs = t.recordsYday.map(function (r) { return [r, '어제']; }).concat(t.recordsToday.map(function (r) { return [r, '오늘']; }));
   t._recs = recs;
   c[4] = tdCard('수업 기록 빠진 반', recs.length, '',
     recs.map(function (x, i) {
       var r = x[0];
       return '<div class="td-row" onclick="tdGoRec(' + i + ')"><b>' + tdEsc(r.cls) + '</b><span style="color:#6E6C78;font-size:12px">' + x[1] + ' ' + tdMd(r.date) + '</span>' +
-        '<span class="td-r">' + r.missing.length + '/' + r.total + '명 빠짐</span></div>' +
-        '<div class="td-chips" style="margin:0 8px 6px">' + r.missing.map(function (w) {
-          return '<button class="td-chip" onclick="event.stopPropagation();tdGoStu(\'' + tdEsc(w.sid) + '\')">' + tdEsc(w.name) + '</button>';
-        }).join('') + '</div>';
+        '<span class="td-r">' + r.missing.length + '/' + r.total + '명 빠짐</span></div>';
     }).join(''), '수업 요일을 정한 반만 · 반을 누르면 반 일괄 입력', true);
 
   // 6. 질문
@@ -220,13 +223,14 @@ function tdRender(t) {
     'showTextbookMgr()', qBody, '영상 없는 질문 전체 ' + waitAll + '개 · 누르면 교재 관리', true);
 
   // 왼쪽: 상담·수업 기록·질문 / 오른쪽: 플래너
-  h += '<div class="td-grid"><div class="td-col">' + c[0] + c[4] + c[5] + '</div><div class="td-col">' + c[1] + '<div class="td-two">' + c[2] + c[3] + '</div></div></div>';
+  h += '<div class="td-grid"><div class="td-col">' + c[0] + c[4] + c[5] + '</div><div class="td-col">' + c[1] + '<div class="td-two">' + c[3] + c[6] + c[2] + '</div></div></div>';
   el.innerHTML = h;
 }
 
 function tdGoStu(sid) { if (students[sid]) selectStu(sid); }
 function tdGoConsult(i) { var w = (_tdLast && _tdLast._cs || [])[i]; if (w) tdGoStu(w.sid); }
 function tdGoDoneYday(i) { var w = _tdLast && _tdLast.doneYday[i]; if (w) tdGoStu(w.sid); }
+function tdGoDoneToday(i) { var w = _tdLast && _tdLast.doneToday[i]; if (w) tdGoStu(w.sid); }
 function tdGoPlanToday(i) { var w = _tdLast && _tdLast.planToday[i]; if (w) tdGoStu(w.sid); }
 function tdGoPlanner(ds) { if (typeof _psDate !== 'undefined') _psDate = ds; showPlannerStatus(); }
 function tdGoNoComment(i) {
@@ -339,6 +343,52 @@ async function wkCopy() {
   try { await navigator.clipboard.writeText(ta.value); }
   catch (e) { ta.select(); document.execCommand('copy'); }
   toast('복사했어요. 카톡에 붙여 넣어 보내 주세요');
+}
+
+// ── 개강 날짜: 반마다 정하면 그날부터 플래너·수업 기록이 '오늘 할 일'에 나온다 (smClassDays/{반}/start) ──
+function tdOpenStart() {
+  var ov = document.getElementById('stModal');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.className = 'ov'; ov.id = 'stModal';
+    ov.innerHTML = '<div class="mb"><div class="mh"><h3>개강 날짜</h3><button class="mc" aria-label="닫기" onclick="tdCloseStart()">✕</button></div>' +
+      '<div class="mbd"><div class="wk-hint" style="margin:0 0 12px">개강 날짜부터 플래너와 수업 기록이 오늘 할 일에 나와요. 비워 두면 늘 나와요.</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input class="inp" type="date" id="stAll" aria-label="모든 반의 개강 날짜" style="margin-bottom:0"><button class="btn-sm bo" style="white-space:nowrap" onclick="tdStartAll()">모든 반에 넣기</button></div>' +
+      '<div id="stList"></div></div>' +
+      '<div class="mf"><button class="btn-cn" onclick="tdCloseStart()">취소</button><button class="btn-sv" id="stSave" onclick="tdSaveStart()">저장</button></div></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov) tdCloseStart(); });
+    document.body.appendChild(ov);
+  }
+  var set = {};
+  Object.keys(students || {}).forEach(function (k) { if (students[k]) set[students[k].cls || '미지정'] = 1; });
+  document.getElementById('stAll').value = '';
+  document.getElementById('stList').innerHTML = Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'ko'); }).map(function (c) {
+    return '<label style="display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:#3D3860"><span style="flex:1;min-width:0">' + tdEsc(c) + '</span>' +
+      '<input class="inp stIn" type="date" data-cls="' + tdEsc(c) + '" value="' + tdEsc(classStarts[c] || '') + '" style="margin-bottom:0;width:160px;flex:none"></label>';
+  }).join('') || '<div class="td-empty">아직 반이 없어요</div>';
+  ov.classList.add('open');
+}
+function tdCloseStart() { var ov = document.getElementById('stModal'); if (ov) ov.classList.remove('open'); }
+function tdStartAll() {
+  var v = document.getElementById('stAll').value;
+  if (!v) { toast('날짜를 먼저 골라 주세요'); return; }
+  document.querySelectorAll('#stList .stIn').forEach(function (i) { i.value = v; });
+}
+async function tdSaveStart() {
+  var btn = document.getElementById('stSave'), up = {}, n = 0;
+  document.querySelectorAll('#stList .stIn').forEach(function (i) {
+    var c = i.getAttribute('data-cls'), k = 'smClassDays/' + clsKey(c) + '/';
+    if (i.value === (classStarts[c] || '')) return;       // 바꾼 반만 적는다. 요일·시간은 건드리지 않는다
+    n++;
+    up[k + 'start'] = i.value || null;
+    up[k + 'cls'] = i.value || classDays[c] || classTimes[c] ? c : null;
+    up[k + 'upd'] = i.value || classDays[c] || classTimes[c] ? Date.now() : null;
+  });
+  if (!n) { tdCloseStart(); return; }
+  btn.disabled = true;
+  try { await db.ref().update(up); toast(n + '개 반의 개강 날짜를 저장했어요'); tdCloseStart(); tdLoad(); }
+  catch (e) { toast('저장 실패: ' + (e.message || e)); }
+  btn.disabled = false;
 }
 
 // 로그인하면 첫 화면을 '오늘 할 일'로, 사이드바 선택 표시도 맞춘다

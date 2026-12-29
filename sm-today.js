@@ -7,7 +7,8 @@
    now = 기준 시각(ms)
    날짜 기준
      - 플래너: 학생 화면과 같이 한국 시간 새벽 4시에 날짜가 넘어간다
-     - 수업 기록: 한국 날짜 그대로 (반 수업 요일 smClassDays 기준) */
+     - 수업 기록: 한국 날짜 그대로 (반 수업 요일 smClassDays 기준)
+     - 개강 날짜(smClassDays 의 start)가 있는 반은 그날부터만 센다 */
 function smTodayCompute(d, now) {
   d = d || {};
   now = now || Date.now();
@@ -29,25 +30,38 @@ function smTodayCompute(d, now) {
   var day = kst(now, 4), yday = kst(now - DAY, 4);
   var cday = kst(now, 0), cyday = kst(now - DAY, 0);
 
+  // ── 반 설정: 수업 요일(days)과 개강 날짜(start) ──
+  // 개강 날짜가 있으면 그 전 날짜의 플래너·수업 기록은 할 일로 세지 않는다. 없으면 늘 센다
+  var classDays = {}, starts = {};
+  Object.keys(obj(d.classDays)).forEach(function (k) {
+    var v = d.classDays[k];
+    if (!v || !v.cls) return;
+    if (v.days) classDays[String(v.cls)] = String(v.days);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v.start || '')) starts[String(v.cls)] = v.start;
+  });
+  function opened(sid, dateStr) { var s = starts[who(sid).cls]; return !s || dateStr >= s; }
+
   // ── 플래너 ──
-  var planToday = [], doneYday = [], noComment = [];
+  var planToday = [], doneToday = [], doneYday = [], noComment = [];
   sids.forEach(function (sid) {
     var ps = obj(obj(d.planners)[sid]);
-    var hasPlan = false, hasDone = false;
+    var hasPlan = false, hasDone = false, hasDoneToday = false;
     Object.keys(ps).forEach(function (pid) {
       var p = ps[pid];
       if (!p || typeof p !== 'object') return;
       var type = p.type === 'done' ? 'done' : 'plan';
       if (p.date === day && type === 'plan') hasPlan = true;
+      if (p.date === day && type === 'done') hasDoneToday = true;
       if (p.date === yday && type === 'done') hasDone = true;
       // 어제·오늘 낸 플래너 중 코멘트가 없는 것
-      if ((p.date === day || p.date === yday) && !txt(p.comment)) {
+      if ((p.date === day || p.date === yday) && opened(sid, p.date) && !txt(p.comment)) {
         var w = who(sid); w.pid = pid; w.date = p.date; w.type = type;
         noComment.push(w);
       }
     });
-    if (!hasPlan) planToday.push(who(sid));
-    if (!hasDone) doneYday.push(who(sid));
+    if (!hasPlan && opened(sid, day)) planToday.push(who(sid));
+    if (!hasDoneToday && opened(sid, day)) doneToday.push(who(sid));
+    if (!hasDone && opened(sid, yday)) doneYday.push(who(sid));
   });
   noComment.sort(function (a, b) { return byCls(a, b) || a.date.localeCompare(b.date) || a.type.localeCompare(b.type); });
 
@@ -111,11 +125,6 @@ function smTodayCompute(d, now) {
   free.sort(function (a, b) { return b.fresh - a.fresh || byCls(a, b); });
 
   // ── 수업 기록이 빠진 반 (반 수업 요일이 정해진 반만) ──
-  var classDays = {};
-  Object.keys(obj(d.classDays)).forEach(function (k) {
-    var v = d.classDays[k];
-    if (v && v.cls && v.days) classDays[String(v.cls)] = String(v.days);
-  });
   function hasRec(r) {
     return !!(r && (r.eval != null || txt(r.prog) || txt(r.hwC) || txt(r.cli) || txt(r.comment) || txt(r.special) ||
       r.absent || r.late || txt(r.prevHw) || txt(r.note) || (r.tests && typeof r.tests === 'object' && Object.keys(r.tests).length)));
@@ -126,7 +135,7 @@ function smTodayCompute(d, now) {
     var groups = {};
     sids.forEach(function (sid) {
       var cls = who(sid).cls;
-      if (!classDays[cls] || classDays[cls].indexOf(dw) < 0) return;
+      if (!classDays[cls] || classDays[cls].indexOf(dw) < 0 || !opened(sid, dateStr)) return;
       (groups[cls] = groups[cls] || []).push(sid);
     });
     Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, 'ko'); }).forEach(function (cls) {
@@ -139,13 +148,20 @@ function smTodayCompute(d, now) {
     return out;
   }
 
+  // 아직 개강하지 않은 반
+  var before = {};
+  sids.forEach(function (sid) { var c = who(sid).cls; if (!opened(sid, day)) before[c] = starts[c]; });
+
   planToday.sort(byCls);
+  doneToday.sort(byCls);
   doneYday.sort(byCls);
   return {
     day: day, yday: yday, cday: cday, cyday: cyday, at: now,
     students: sids.length,
     planToday: planToday,
+    doneToday: doneToday,
     doneYday: doneYday,
+    before: Object.keys(before).sort(function (a, b) { return a.localeCompare(b, 'ko'); }).map(function (c) { return { cls: c, start: before[c] }; }),
     noComment: noComment,
     consults: consults,
     books: books,

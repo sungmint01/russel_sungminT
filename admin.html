@@ -553,7 +553,7 @@ textarea.inp{resize:vertical;min-height:68px}
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
             <div style="font-size:16px;font-weight:700;color:#3D3860">교재 관리</div>
             <button class="btn-sv" onclick="openTbCreate()" style="font-size:12px;padding:7px 12px">+ 교재 등록</button>
-            <button onclick="cleanOrphanTbQuestions()" id="cleanOrphanBtn" style="font-size:12px;padding:7px 12px;border:1px solid rgba(139,127,217,.25);border-radius:9px;background:#fff;color:#5443D6;cursor:pointer;font-family:inherit;font-weight:600;margin-left:6px">삭제된 학생 체크 정리</button>
+            <button onclick="cleanOrphanTbQuestions()" id="cleanOrphanBtn" style="font-size:12px;padding:7px 12px;border:1px solid rgba(139,127,217,.25);border-radius:9px;background:#fff;color:#5443D6;cursor:pointer;font-family:inherit;font-weight:600;margin-left:6px">지운 학생 기록 정리</button>
           </div>
 
           <!-- 교재 목록 -->
@@ -803,6 +803,8 @@ textarea.inp{resize:vertical;min-height:68px}
       <div class="cd-hint" id="cdmHint"></div>
       <label class="fl" style="margin-top:14px">수업 시간 <span style="font-weight:500;color:#6E6C78">(비워 둬도 돼요)</span></label>
       <div style="display:flex;align-items:center;gap:8px"><input class="inp" id="cdmSt" type="time" aria-label="시작 시간" style="margin-bottom:0"><span style="color:#6E6C78">~</span><input class="inp" id="cdmEn" type="time" aria-label="끝나는 시간" style="margin-bottom:0"></div>
+      <label class="fl" for="cdmStart" style="margin-top:14px">개강 날짜 <span style="font-weight:500;color:#6E6C78">(이날부터 플래너·수업 기록이 오늘 할 일에 나와요)</span></label>
+      <input class="inp" id="cdmStart" type="date" style="margin-bottom:0">
     </div>
     <div class="mf">
       <button class="btn-cn" onclick="clearClassDays()" style="margin-right:auto">설정 지우기</button>
@@ -1013,9 +1015,10 @@ function loadTextbookData(){
     Object.entries(rawQ).forEach(([tid,stuData])=>{
       tbQuestions[tid]={};
       Object.entries(stuData||{}).forEach(([sid,nums])=>{
+        if(!stuMap[sid]) return;   // 지운 학생은 보이지 않는다
         Object.keys(nums||{}).forEach(num=>{
           if(!tbQuestions[tid][num]) tbQuestions[tid][num]=[];
-          tbQuestions[tid][num].push({sid, name:(stuMap[sid]||{}).name||sid});
+          tbQuestions[tid][num].push({sid, name:stuMap[sid].name||sid});
         });
       });
     });
@@ -1981,8 +1984,8 @@ function showApp(){
   db.ref('smStudents').on('value',s=>{students=s.val()||{};renderSidebar();if(uid_&&mode==='student')renderHeader();checkIdleClassesOnce();});
   // 반별 수업 요일 (지난 숙제 자동 입력 기준). 작은 노드라 상시 구독
   db.ref('smClassDays').on('value',s=>{
-    classDays={}; classTimes={};
-    Object.values(s.val()||{}).forEach(v=>{ if(!v||!v.cls) return; if(v.days) classDays[v.cls]=String(v.days); if(clsTimeOk(v.st)&&clsTimeOk(v.en)) classTimes[v.cls]=v.st+'~'+v.en; });
+    classDays={}; classTimes={}; classStarts={};
+    Object.values(s.val()||{}).forEach(v=>{ if(!v||!v.cls) return; if(clsDateOk(v.start)) classStarts[v.cls]=v.start; if(v.days) classDays[v.cls]=String(v.days); if(clsTimeOk(v.st)&&clsTimeOk(v.en)) classTimes[v.cls]=v.st+'~'+v.en; });
     renderSidebar();
   });
   // 조교의 숙제 검사 (학생별로 안 한 숙제). 최근 60일치만
@@ -2183,7 +2186,7 @@ function renderSidebar(){
       ${fold?'':`<div class="sb-class-tools">
         <button class="sb-class-hw" title="이 반 전체에 진도·숙제 한 번에 넣기" onclick="openBM(${jsArg(cls)})">일괄 입력</button>
         <button class="sb-class-hw" title="이 반에 학생 추가" onclick="openSMWithClass(${jsArg(cls)})">학생 추가</button>
-        <button class="sb-class-hw" title="수업 요일·시간 (요일은 지난 숙제 자동 입력 기준)" onclick="openClassDays(${jsArg(cls)})">요일·시간</button>
+        <button class="sb-class-hw" title="수업 요일·시간·개강 날짜 (요일은 지난 숙제 자동 입력 기준)" onclick="openClassDays(${jsArg(cls)})">요일·시간</button>
         <button class="sb-class-hw" title="과목·교재·다른 반으로 옮기기·반 이름" onclick="openClsMgr(${jsArg(cls)})">관리</button>
       </div>`}
     </div>`;
@@ -3719,93 +3722,66 @@ async function saveStudent(){
   }
   closeSM();
 }
-// smStudents에 없는(삭제된) 학생의 교재 질문 체크를 일괄 정리. 영상이 등록된 문제는 기록으로 남김
-async function cleanOrphanTbQuestions(){
-  var btn=document.getElementById('cleanOrphanBtn');
-  if(btn){ btn.disabled=true; btn.textContent='확인 중...'; }
-  try{
-    var res=await Promise.all([
-      db.ref('smTbQuestions').get(),
-      db.ref('smStudents').get(),
-      db.ref('smTextbooks').get()
-    ]);
-    var all=res[0].val()||{}, stu=res[1].val()||{}, books=res[2].val()||{};
-    var upd={}, cnt=0, kept=0, names={};
-    Object.keys(all).forEach(function(tid){
-      var probs=((books[tid]||{}).problems)||{};
-      Object.keys(all[tid]||{}).forEach(function(sid){
-        if(stu[sid]) return; // 살아 있는 학생은 건드리지 않음
-        names[sid]=1;
-        Object.keys(all[tid][sid]||{}).forEach(function(pk){
-          if((probs[pk]||{}).youtubeUrl){ kept++; return; }
-          upd[tid+'/'+sid+'/'+pk]=null; cnt++;
-        });
-      });
-    });
-    if(!cnt){
-      toast(kept?'정리할 항목 없음 (영상 있는 '+kept+'건은 유지)':'정리할 항목이 없습니다');
-      return;
-    }
-    if(!confirm('삭제된 학생 '+Object.keys(names).length+'명의 체크 '+cnt+'건을 해제할까요?\n영상이 등록된 '+kept+'건은 그대로 둡니다.\n\n되돌릴 수 없습니다.')) return;
-    if(btn) btn.textContent='정리 중...';
-    await db.ref('smTbQuestions').update(upd);
-    toast('✅ '+cnt+'건 정리 완료'+(kept?' (영상 '+kept+'건 유지)':''));
-    loadTextbookData();
-  }catch(e){
-    toast('정리 중 오류가 발생했습니다');
-  }finally{
-    if(btn){ btn.disabled=false; btn.textContent='삭제된 학생 체크 정리'; }
-  }
-}
-
-// 학생 삭제 시 그 학생의 교재 질문 체크를 해제. 단, 영상이 등록된 문제는 기록으로 남김
-async function purgeTbQuestionsForStudent(uid){
-  if(!uid) return 0;
-  try{
-    var qSnap=await db.ref('smTbQuestions').get();
-    var all=qSnap.val()||{};
-    // 어느 교재에도 이 학생 기록이 없으면 교재 데이터를 읽지 않고 종료
-    var tids=Object.keys(all).filter(function(tid){ return all[tid]&&all[tid][uid]; });
-    if(!tids.length) return 0;
-    var books=tbSets;
-    if(!books||!Object.keys(books).length){
-      var tSnap=await db.ref('smTextbooks').get();
-      books=tSnap.val()||{};
-    }
-    var upd={}, n=0;
-    tids.forEach(function(tid){
-      var probs=((books[tid]||{}).problems)||{};
-      Object.keys(all[tid][uid]||{}).forEach(function(pk){
-        if((probs[pk]||{}).youtubeUrl) return; // 영상 등록된 문제는 유지
-        upd[tid+'/'+uid+'/'+pk]=null; n++;
-      });
-    });
-    if(Object.keys(upd).length) await db.ref('smTbQuestions').update(upd);
-    return n;
-  }catch(e){ return 0; }
-}
-
-// 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제 공용).
-// 영상이 등록된 문제의 교재 질문 체크만 기존 방침대로 남긴다(purgeTbQuestionsForStudent).
+// 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제·지운 학생 기록 정리 공용). 영상이 있는 문제의 질문 체크도 남기지 않는다
 const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smFreeQSolutions','smGrades','smDiag','smStuNotes','smNotices'];
+const STU_SUB=['smTbQuestions','smClinicBookings','smHwResults','smClinicResults','smHwMiss'];   // {묶음}/{학생} 꼴
 async function purgeStudents(ids){
   ids=(ids||[]).filter(Boolean);
   if(!ids.length) return;
   const up={};
-  const [bk,hw,cl]=await Promise.all([db.ref('smClinicBookings').get(),db.ref('smHwResults').get(),db.ref('smClinicResults').get()]);
+  const subs=await Promise.all(STU_SUB.map(n=>db.ref(n).get()));
   for(const id of ids){
     STU_NODES.forEach(n=>{up[n+'/'+id]=null;});
     // 플래너 사진은 플래너 목록을 새로 읽어서 지운다 (화면에 불러 둔 목록이 비어 있어도 빠지지 않게)
     const pl=(await db.ref('smPlanners/'+id).get()).val()||{};
     Object.keys(pl).forEach(pid=>{up['smPlannerImages/'+pid]=null;});
   }
-  [[bk,'smClinicBookings'],[hw,'smHwResults'],[cl,'smClinicResults']].forEach(([sn,n])=>{
+  subs.forEach((sn,i)=>{
     const v=sn.val()||{};
-    Object.keys(v).forEach(k=>ids.forEach(id=>{ if(v[k]&&v[k][id]!==undefined) up[n+'/'+k+'/'+id]=null; }));
+    Object.keys(v).forEach(k=>ids.forEach(id=>{ if(v[k]&&v[k][id]!==undefined) up[STU_SUB[i]+'/'+k+'/'+id]=null; }));
+  });
+  // 보낸 전달사항 목록에서도 뺀다. 그 학생에게만 보낸 것이면 줄째로 지운다
+  const nl=(await db.ref('smNoticeLog').get()).val()||{};
+  Object.keys(nl).forEach(k=>{
+    const s=Object.keys((nl[k]||{}).sids||{}), hit=s.filter(id=>ids.indexOf(id)>=0);
+    if(hit.length&&hit.length===s.length) up['smNoticeLog/'+k]=null;
+    else hit.forEach(id=>{ up['smNoticeLog/'+k+'/sids/'+id]=null; });
   });
   await db.ref().update(up);
   await syncClinicCounts();
-  for(const id of ids) await purgeTbQuestionsForStudent(id);
+  await purgeServer();
+}
+// 로그인 서버에 남은 지운 학생의 기록(AI 초안, 풀이 부탁, 시험지 원본, 알림 기기)도 지운다. 서버가 학생 명단과 견줘 명단에 없는 학생 것만 지운다
+async function purgeServer(){
+  try{ return (await smWorkerJson('/student/clean','{}',{'Content-Type':'application/json'})).rows||0; }catch(e){ return 0; }
+}
+// 예전에 지운 학생의 남은 기록을 찾아 지운다
+async function cleanOrphanTbQuestions(){
+  const btn=document.getElementById('cleanOrphanBtn'), label=btn?btn.textContent:'';
+  if(btn){ btn.disabled=true; btn.textContent='확인 중...'; }
+  try{
+    const o=await findOrphans();
+    if(!o.ids.length){ await purgeServer(); toast('지운 학생의 남은 기록이 없어요'); return; }
+    if(!confirm('지운 학생 '+o.ids.length+'명의 기록이 남아 있어요.\n'+o.text+'\n\n모두 지울까요? 되돌릴 수 없습니다.')) return;
+    if(btn) btn.textContent='지우는 중...';
+    await purgeStudents(o.ids);
+    toast('지운 학생 '+o.ids.length+'명의 남은 기록을 지웠어요');
+    loadTextbookData();
+  }catch(e){ toast('정리하지 못했어요: '+(e.message||e)); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent=label; } }
+}
+const ORPHAN_KO={smTbQuestions:'교재 질문',smSessions:'수업 기록',smConsultations:'학부모 상담',smStuConsults:'학생 상담',smPlanners:'플래너',smFreeQuestions:'기타 질문',smGrades:'성적',smDiag:'진단지',smStuNotes:'상담 기록',smNotices:'전달사항',smClinicBookings:'클리닉 신청',smClinicResults:'클리닉 결과',smHwResults:'숙제 결과',smHwMiss:'숙제 검사'};
+async function findOrphans(){
+  const skip=['smStudents','smFreeQImages','smFreeQSolutions'];   // 사진·풀이는 커서 읽지 않는다 (지울 때는 함께 지운다)
+  const flat=STU_NODES.filter(n=>skip.indexOf(n)<0);
+  const got=await Promise.all(flat.concat(STU_SUB).map(n=>db.ref(n).get()));
+  const live=(await db.ref('smStudents').get()).val()||{};         // 명단은 맨 나중에 읽는다 (그 사이 등록한 학생을 지우지 않게)
+  if(!Object.keys(live).length) throw new Error('학생 명단을 읽지 못했습니다');
+  const ids={}, cnt={}, add=(n,sid,c)=>{ if(live[sid]||!sid) return; ids[sid]=1; cnt[n]=(cnt[n]||0)+c; };
+  const size=v=>v&&typeof v==='object'?Object.keys(v).length:1;
+  flat.forEach((n,i)=>{ const v=got[i].val()||{}; Object.keys(v).forEach(sid=>add(n,sid,size(v[sid]))); });
+  STU_SUB.forEach((n,i)=>{ const v=got[flat.length+i].val()||{}; Object.keys(v).forEach(k=>Object.keys(v[k]||{}).forEach(sid=>add(n,sid,n==='smTbQuestions'?size(v[k][sid]):1))); });
+  return {ids:Object.keys(ids),cnt,text:Object.keys(cnt).filter(n=>ORPHAN_KO[n]).map(n=>ORPHAN_KO[n]+' '+cnt[n]+'건').join(', ')};
 }
 async function delStudent(){
   if(!confirm(`${students[uid_]?.name} 학생을 삭제하시겠습니까?\n수업 기록, 상담, 플래너·사진, 교재 질문, 기타 질문·사진, 클리닉 신청, 성적이 함께 지워지고 되돌릴 수 없습니다.`))return;
@@ -3828,8 +3804,9 @@ function setEval(v){
 }
 // ── 반별 수업 요일 ──
 // smClassDays/{키} = {cls:'고2 A반', days:'135', st:'13:30', en:'17:00'}  (0=일 … 6=토). 반 이름에 . # $ [ ] / 가 있어도 되도록 키는 인코딩
-// 수업 시간(st·en)은 2026-12-28 더함. 요일만, 시간만 있어도 된다
-var classDays={}, classTimes={};
+// 수업 시간(st·en)은 2026-12-28 더함. 요일만, 시간만 있어도 된다. start = 개강 날짜(2026-12-30 더함, 그날부터 '오늘 할 일'에 센다)
+var classDays={}, classTimes={}, classStarts={};
+function clsDateOk(v){ return typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v); }
 function clsTimeOk(v){ return typeof v==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 const DAY_KO=['일','월','화','수','목','금','토'];
 function clsKey(c){ return encodeURIComponent(c).replace(/\./g,'%2E'); }
@@ -4289,7 +4266,8 @@ function closeLightbox(){
 var _cdmCls=null, _cdmSel='';
 function openClassDays(cls){
   _cdmCls=cls; _cdmSel=classDays[cls]||'';
-  document.getElementById('cdmTitle').textContent=cls+' · 수업 요일·시간';
+  document.getElementById('cdmTitle').textContent=cls+' · 수업 요일·시간·개강';
+  document.getElementById('cdmStart').value=classStarts[cls]||'';
   const tm=(classTimes[cls]||'').split('~');
   document.getElementById('cdmSt').value=tm[0]||''; document.getElementById('cdmEn').value=tm[1]||'';
   renderClassDays();
@@ -4330,13 +4308,14 @@ async function saveClassDays(){
     const rec={cls:_cdmCls,upd:Date.now()};
     if(_cdmSel) rec.days=_cdmSel;
     if(st&&en){ rec.st=st; rec.en=en; }
-    if(_cdmSel||st) await db.ref('smClassDays/'+clsKey(_cdmCls)).set(rec);
+    const sd=document.getElementById('cdmStart').value; if(clsDateOk(sd)) rec.start=sd;
+    if(_cdmSel||st||rec.start) await db.ref('smClassDays/'+clsKey(_cdmCls)).set(rec);
     else await db.ref('smClassDays/'+clsKey(_cdmCls)).remove();
-    toast(_cdmCls+' · '+(_cdmSel||st?[_cdmSel?daysLabel(_cdmSel):'',st?st+'~'+en:''].filter(Boolean).join(' ')+' 수업으로 저장':'요일·시간 설정을 지웠습니다'));
+    toast(_cdmCls+' · '+(_cdmSel||st?[_cdmSel?daysLabel(_cdmSel):'',st?st+'~'+en:''].filter(Boolean).join(' ')+' 수업으로 저장':rec.start?'개강 날짜를 저장':'요일·시간 설정을 지웠습니다'));
     closeClassDays();
   }catch(e){ toast('저장 실패: '+e.message); }
 }
-function clearClassDays(){ _cdmSel=''; document.getElementById('cdmSt').value=''; document.getElementById('cdmEn').value=''; renderClassDays(); }
+function clearClassDays(){ _cdmSel=''; document.getElementById('cdmSt').value=''; document.getElementById('cdmEn').value=''; document.getElementById('cdmStart').value=''; renderClassDays(); }
 
 // ── Class management ──
 async function renameClass(oldName){
@@ -4350,11 +4329,12 @@ async function renameClass(oldName){
   if(window.clsBooksRename) await clsBooksRename(oldName,trimmed);   // 반 교재 설정도 새 이름으로
   if(oldName in _sbFold){_sbFold[trimmed]=_sbFold[oldName];delete _sbFold[oldName];try{localStorage.setItem('smSbFold',JSON.stringify(_sbFold));}catch(e){}}
   // 수업 요일 설정도 새 이름으로 옮긴다 (새 이름에 이미 설정이 있으면 그대로 둔다)
-  if((classDays[oldName]||classTimes[oldName]) && !classDays[trimmed] && !classTimes[trimmed]){
+  if((classDays[oldName]||classTimes[oldName]||classStarts[oldName]) && !classDays[trimmed] && !classTimes[trimmed] && !classStarts[trimmed]){
     try{
       const rec={cls:trimmed,upd:Date.now()}, tm=(classTimes[oldName]||'').split('~');
       if(classDays[oldName]) rec.days=classDays[oldName];
       if(tm[1]){ rec.st=tm[0]; rec.en=tm[1]; }
+      if(classStarts[oldName]) rec.start=classStarts[oldName];
       await db.ref('smClassDays/'+clsKey(trimmed)).set(rec);
       await db.ref('smClassDays/'+clsKey(oldName)).remove();
     }catch(e){}
@@ -4864,11 +4844,11 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-rec-tests.js?v=f8c8722e"></script>
 <script src="admin-answers.js?v=9b890b84"></script>
 <script src="admin-xlsx-import.js?v=43a6b346"></script>
-<script src="sm-today.js?v=b3e4af97"></script>
-<script src="admin-today.js?v=24c537e5"></script>
+<script src="sm-today.js?v=77175a6b"></script>
+<script src="admin-today.js?v=c5701c10"></script>
 <script src="admin-claude.js?v=233ee6e2"></script>
 <script src="admin-aic.js?v=7a084903"></script>
-<script src="admin-roster.js?v=746b5743"></script>
+<script src="admin-roster.js?v=85da1bd9"></script>
 <script src="admin-notes.js?v=d78901d8"></script>
 <script src="admin-class.js?v=c7180ca0"></script>
 <script src="admin-notice.js?v=f7ff8d6a"></script>

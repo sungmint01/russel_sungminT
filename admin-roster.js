@@ -321,6 +321,7 @@
         var cd = { cls: cls, upd: Date.now() }, tp = newT.split('~');
         if (newD) cd.days = newD;
         if (tp[1]) { cd.st = tp[0]; cd.en = tp[1]; }
+        if (typeof classStarts !== 'undefined' && classStarts[cls]) cd.start = classStarts[cls];
         try { await db.ref('smClassDays/' + clsKey(cls)).set(cd); dayMsg = ' · ' + when + ' 수업'; }
         catch (e2) { dayMsg = ' · 수업 요일·시간은 저장하지 못했어요'; }
       }
