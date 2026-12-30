@@ -101,6 +101,7 @@ async function tdLoad() {
       tbQuestions: v(1), textbooks: v(2), freeQuestions: v(3), sessions: v(4), classDays: v(5)
     }, Date.now());
     _tdLast._planners = v(0);
+    if (window.voCollect) voCollect(v(0), v(4));   // 직접 쓴 코멘트를 말투 본보기로 모은다 (PC에서만)
     tdBadge();
     if (mode === 'today') tdRender(_tdLast);
   } catch (e) {
