@@ -1,20 +1,21 @@
-/* admin-level.js — 관리자 전용: 학생을 누르면 다음 숙제프린트의 추천 난이도(상·중·하)와
+/* admin-level.js — 관리자 전용: 학생을 누르면 다음 숙제프린트의 추천 난이도(Core·Plus·Max)와
    시험·숙제 결과 목록(진단지·원본 보기)을 보여 준다.
    수업 기록의 시험·숙제 결과로 그때그때 계산만 하고 어디에도 저장하지 않는다(학생·학부모 화면에는 나가지 않음).
-   기준: 결과 하나하나를 하=1, 중=2, 상=3으로 바꿔 평균을 낸다.
-   - 숙제프린트(상·중·하가 적힌 것): 85% 이상 맞히면 한 단계 위, 60% 이상이면 그대로, 그보다 낮으면 한 단계 아래
-   - 누적테스트: 80점 이상 상, 55점 이상 중, 그 아래 하 (100점 기준)
-   - 교재 숙제: 90% 이상 상, 70% 이상 중, 그 아래 하. 답만 보는 쉬운 문제가 많아 0.6배만 반영
+   2026-12-30 숙제 이름이 하·중·상 → Core·Plus·Max 로 바뀜. 예전 기록의 하·중·상도 그대로 알아본다.
+   기준: 결과 하나하나를 Core=1, Plus=2, Max=3으로 바꿔 평균을 낸다.
+   - 숙제프린트(Core·Plus·Max가 적힌 것): 85% 이상 맞히면 한 단계 위, 60% 이상이면 그대로, 그보다 낮으면 한 단계 아래
+   - 누적테스트: 80점 이상 Max, 55점 이상 Plus, 그 아래 Core (100점 기준)
+   - 교재 숙제: 90% 이상 Max, 70% 이상 Plus, 그 아래 Core. 답만 보는 쉬운 문제가 많아 0.6배만 반영
    - 종류마다 최근 두 날짜만 쓰고 앞 날짜는 절반만 반영. 90일이 지난 결과와 미응시는 뺀다 */
 (function () {
-  var NAME = { 1: '하', 2: '중', 3: '상' }, NUM = { '하': 1, '중': 2, '상': 3 };
+  var NAME = { 1: 'Core', 2: 'Plus', 3: 'Max' }, NUM = { core: 1, plus: 2, max: 3, '하': 1, '중': 2, '상': 3 };
   var DAYS = 90, WEIGHT = { print: 1, cumul: 1, book: 0.6 };
   var CUT = { cumul: [80, 55], book: [90, 70], print: [90, 70] };   // print: 난이도가 안 적힌 프린트
   function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function levelOf(t) { var m = /(?:^|[\s·(\-_])([상중하])\)?\s*$/.exec(String(t || '')); return m ? NUM[m[1]] : 0; }
+  function levelOf(t) { var m = /(?:^|[\s·(\-_])(core|plus|max|[상중하])\)?\s*$/i.exec(String(t || '')); return m ? NUM[m[1].toLowerCase()] : 0; }
   function md(d) { var p = String(d).split('-'); return +p[1] + '/' + +p[2]; }
 
-  // ses: 그 학생의 수업 기록 → { level:'상'|'중'|'하'|null, rows:[{date,type,title,rate,to,why,used}] }
+  // ses: 그 학생의 수업 기록 → { level:'Core'|'Plus'|'Max'|null, rows:[{date,type,title,rate,to,why,used}] }
   function recommend(ses, todayStr) {
     var from = new Date(Date.parse(todayStr) - DAYS * 864e5).toISOString().slice(0, 10), all = [];
     Object.keys(ses || {}).forEach(function (rid) {
@@ -49,7 +50,7 @@
     });
     if (!rows.length) return { level: null, rows: [] };
     var avg = sum / wsum;
-    return { level: avg >= 2.5 ? '상' : avg >= 1.5 ? '중' : '하', avg: avg, rows: rows, bookOnly: rows.every(function (x) { return x.type === 'book'; }) };
+    return { level: NAME[avg >= 2.5 ? 3 : avg >= 1.5 ? 2 : 1], avg: avg, rows: rows, bookOnly: rows.every(function (x) { return x.type === 'book'; }) };
   }
 
   function box() {
@@ -59,7 +60,7 @@
     if (!before) return null;
     var st = document.createElement('style');
     st.textContent = '.lv-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lv-top b{font-size:13px}.lv-pick{display:flex;gap:4px}' +
-      '.lv-pick span{min-width:34px;text-align:center;padding:4px 0;border-radius:9px;font-size:13px;font-weight:700;color:#8F8D9B;background:#F3F2F8}' +
+      '.lv-pick span{min-width:34px;text-align:center;padding:4px 9px;border-radius:9px;font-size:13px;font-weight:700;color:#8F8D9B;background:#F3F2F8}' +
       '.lv-pick span.on{background:#5B4FA8;color:#fff}.lv-sub{font-size:12px;color:#6E6C78}' +
       '.lv-day{font-size:12.5px;font-weight:700;color:#6E6C78;margin:12px 0 6px}' +
       '.lv-rows{margin-top:8px;font-size:12.5px;color:#3D3860;line-height:1.7}.lv-rows i{font-style:normal;color:#6E6C78}' +
@@ -77,12 +78,12 @@
     var r = ses ? recommend(ses, today()) : null, open = el.dataset.sid === uid_ && !!el.querySelector('details[open]');
     el.dataset.sid = uid_;
     el.innerHTML = '<div class="lv-top"><b>추천 프린트 난이도</b><div class="lv-pick" role="img" aria-label="' + (r && r.level ? '추천 ' + r.level : '추천 없음') + '">' +
-      ['상', '중', '하'].map(function (k) { return '<span class="' + (r && r.level === k ? 'on' : '') + '">' + k + '</span>'; }).join('') + '</div>' +
+      ['Core', 'Plus', 'Max'].map(function (k) { return '<span class="' + (r && r.level === k ? 'on' : '') + '">' + k + '</span>'; }).join('') + '</div>' +
       '<span class="lv-sub">' + (!r ? '불러오는 중…' : !r.level ? '최근 ' + DAYS + '일 안에 채점 결과가 없어 아직 추천할 수 없어요' : r.bookOnly ? '교재 숙제만 보고 정했어요' : '선생님에게만 보여요') + '</span></div>' +
       (r && r.level ? '<div class="lv-rows">' + r.rows.map(function (x) {
         return '<div>' + md(x.date) + ' · ' + esc((T[x.type] || '') + (x.title && x.title !== T[x.type] ? ' · ' + x.title : '')) + ' <b>' + esc(x.score) + '/' + esc(x.total) + '</b> <i>(' + Math.round(x.rate) + '%) → ' + x.why + '</i></div>';
       }).join('') + '</div><details class="lv-more"' + (open ? ' open' : '') + '><summary>정하는 기준</summary><div>숙제프린트는 85% 이상 맞히면 한 단계 위, 60% 이상이면 그대로, 그보다 낮으면 한 단계 아래로 봐요. ' +
-        '누적테스트는 80점 이상 상, 55점 이상 중, 그 아래 하. 교재 숙제는 90% 이상 상, 70% 이상 중, 그 아래 하로 보되 조금만 반영해요. 종류마다 최근 두 번을 쓰고, 앞의 것은 절반만 반영해 평균을 내요.</div></details>' : '');
+        '누적테스트는 80점 이상 Max, 55점 이상 Plus, 그 아래 Core. 교재 숙제는 90% 이상 Max, 70% 이상 Plus, 그 아래 Core로 보되 조금만 반영해요. 종류마다 최근 두 번을 쓰고, 앞의 것은 절반만 반영해 평균을 내요.</div></details>' : '');
   }
   // 시험·숙제 결과: 최근 세 날짜, '이전 결과 더 보기'로 모두. 줄 모양과 단추는 학생 화면과 같은 것(sm-grades.js)을 쓴다
   var _all = '';
