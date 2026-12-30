@@ -38,8 +38,8 @@ function voRows(pl, ses) {
       if (!r) return;
       add('homework', sid, id, r.date, r.comment);
       add('parent', sid, id, r.date, r.note);
-      // 클리닉 칸에 저절로 쌓이는 '제목, 12/15, 80점'·'제목, 15문항' 줄은 쓴 글이 아니므로 뺀다
-      add('clinic', sid, id, r.date, String(r.cli || '').split('\n').filter(function (l) { return !/,\s*\d+\s*(\/\s*\d+(,\s*[\d.]+\s*점)?|문항)\s*$/.test(l); }).join(' '));
+      // 클리닉 칸에 저절로 쌓이는 '제목, 12/15, 80점'·'제목, 13/25점'·'제목, 15문항' 같은 점수 줄은 쓴 글이 아니므로 뺀다
+      add('clinic', sid, id, r.date, String(r.cli || '').split('\n').filter(function (l) { return !/(\d+\s*\/\s*\d+|\d\s*문항|\d\s*점(\s*\([^)]*\))?)\s*$/.test(l); }).join(' '));
     });
   });
   return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
