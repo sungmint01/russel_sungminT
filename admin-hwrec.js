@@ -33,8 +33,8 @@
       '.hwr-c{background:#fff;border-radius:18px;padding:16px 18px;margin-bottom:14px}' +
       '.hwr-h{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;width:100%;border:none;background:none;padding:0;font:inherit;text-align:left;cursor:pointer;color:#1D1C24}.hwr-h b{font-size:15px}.hwr-h small{font-size:12.5px;color:#6E6C78}' +
       '.hwr-sum{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.hwr-sum span{font-size:12.5px;color:#5F5B85;background:#F4F2FB;border-radius:9px;padding:4px 9px}.hwr-sum span b{font-size:12.5px;color:#3D3860;margin-left:3px}' +
-      '.hwr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 28px;margin-top:10px}@media(max-width:480px){.hwr-g{grid-template-columns:minmax(0,1fr)}.hwr-n i{display:none}.hwr-sum{margin-left:0}}' +
-      '.hwr-r{display:flex;align-items:center;gap:8px;border-top:1px solid #EEECF7;padding:8px 0;min-height:52px}' +
+      '.hwr-g{columns:3 270px;column-gap:28px;margin-top:10px}@container(max-width:380px){.hwr-n i{display:none}}@media(max-width:480px){.hwr-sum{margin-left:0}}' +
+      '.hwr-r{container-type:inline-size;break-inside:avoid;display:flex;align-items:center;gap:8px;border-top:1px solid #EEECF7;padding:8px 0;min-height:52px}' +
       '.hwr-n{flex:1;min-width:0;border:none;background:none;padding:0;font:inherit;text-align:left;cursor:pointer;color:#1D1C24}.hwr-n b{display:block;font-size:13.5px;font-weight:600}.hwr-n i{font-style:normal}.hwr-n small{display:block;font-size:12px;color:#6E6C78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '.hwr-p{display:flex;gap:4px}.hwr-p span{width:42px;text-align:center;padding:4px 0;border-radius:9px;font-size:12.5px;font-weight:600;color:#75727F;background:#F6F5FA}.hwr-p span.on{background:#5B4FA8;color:#fff;font-weight:700}.hwr-p span.all{width:134px;background:#5B4FA8;color:#fff;font-weight:700}.hwr-p span.no{width:134px;background:none;font-weight:500;color:#6E6C78}' +
       '.hwr-a{display:flex;align-items:center;gap:4px;font-size:12.5px;color:#5F5B85;cursor:pointer;padding:8px 0 8px 4px;white-space:nowrap}.hwr-a input{width:16px;height:16px;accent-color:#5B4FA8;margin:0}';
@@ -64,7 +64,7 @@
         if (s.hwAll) { LV.forEach(function (k) { cnt[k]++; }); pill = '<span class="all">전부</span>'; }
         else if (r.level) { cnt[r.level]++; pill = LV.map(function (k) { return '<span class="' + (k === r.level ? 'on' : '') + '">' + k + '</span>'; }).join(''); }
         else { none++; pill = '<span class="no">결과 없음</span>'; }
-        sub = last ? [md(last.date), last.title || (window.SM_GRADE_TYPES || {})[last.type] || '', last.score + '/' + last.total] : null;   // 폰에서는 시험 이름을 뺀다
+        sub = last ? [md(last.date), last.title || (window.SM_GRADE_TYPES || {})[last.type] || '', last.score + '/' + last.total] : null;   // 줄이 좁으면 시험 이름을 뺀다
         var k = csEsc(id), say = s.hwAll ? '전부' : r.level || '결과 없음';
         return '<div class="hwr-r"><button type="button" class="hwr-n" data-s="' + k + '" title="' + csEsc(sub ? sub.join(' ') : '') + '"><b>' + csEsc(s.name || '?') + '</b>' + (sub ? '<small>' + csEsc(sub[0]) + ' <i>' + csEsc(sub[1]) + ' </i>' + csEsc(sub[2]) + '</small>' : '') + '</button>' +
           '<div class="hwr-p" role="img" aria-label="추천 ' + say + '">' + pill + '</div>' +
