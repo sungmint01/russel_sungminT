@@ -560,14 +560,12 @@ function wkOf(x){
 // 그 학생의 살아 있는 작업(최근 것부터). 나중에 같은 종류나 반 전체, 또는 그 학생 것만 다시 올렸으면 앞의 것은 뺀다.
 // 숙제와 누테를 따로 올리면 둘 다 남는다 (하나만 보면 다른 쪽의 '정오 확인'이 가려진다)
 function liveJobs(sid,since){
-  const out=[];let stop=false;const seen=new Set();
-  jobs.filter(x=>x.sid===sid&&!x.whole&&x.upAt>=(since||0)).sort((a,b)=>b.upAt-a.upAt).forEach(x=>{
-    const k=wkOf(x);
-    if(stop||seen.has(k)) return;
-    out.push(x);
-    if(k===''||k==='all') stop=true; else seen.add(k);
-  });
-  return out;
+  // 나중 것이 채점까지 끝났는데도 남아 있으면 다른 시험지다(같은 시험지면 서버가 앞의 것을 지운다). Core·Plus·Max를 따로 올린 때라 함께 보인다
+  const mine=jobs.filter(x=>x.sid===sid&&!x.whole&&x.upAt>=(since||0)).sort((a,b)=>b.upAt-a.upAt);
+  return mine.filter((x,i)=>!mine.slice(0,i).some(y=>{
+    const k=wkOf(y);
+    return (k===''||k==='all'||k===wkOf(x))&&!(x.hasMarks&&y.status==='done');
+  }));
 }
 // 학생 이름 아래 상태: 오늘 올린 것 중 손볼 것 → 채점 중인 것 → 끝난 것 순으로
 function stuState(sid){

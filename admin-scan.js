@@ -163,6 +163,7 @@ function scOld(x) {
   var day = new Date(x.upAt).toDateString(), k = scKind(x);
   return (_scJobs || []).some(function (y) {
     if (y.whole || !x.sid || y.sid !== x.sid || y.upAt <= x.upAt || new Date(y.upAt).toDateString() !== day) return false;
+    if (x.hasMarks && y.status === 'done') return false;   // 나중 것이 끝났는데도 남아 있으면 다른 시험지다 (Core·Plus·Max를 따로 올린 때)
     var q = scKind(y);
     return q === '' || q === '전체' || q === k;
   });
@@ -264,7 +265,7 @@ async function scDel(id, btn) {
 }
 
 // 전체 지우기: 끝난 줄을 모두 지운다. 등록된 학생의 점수가 아직 수업 기록에 안 들어간 줄은 남긴다 (필요하면 그 줄에서 하나씩)
-function scKeepRow(x, m) { return !x.whole && scKnown(x) && (x.status === 'done' || x.status === 'check') && !scIsReg(x, m) && !scOld(x); }
+function scKeepRow(x, m) { return !x.whole && scKnown(x) && (x.status === 'done' || x.status === 'check') && !scIsReg(x, m); }
 function scDelAllList() { var m = scRegMap(); return (_scJobs || []).filter(function (x) { return scCanDel(x) && !scKeepRow(x, m); }); }
 async function scDelAll() {
   if (_scRegBusy) return;
