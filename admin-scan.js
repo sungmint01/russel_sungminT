@@ -195,6 +195,7 @@ function scEnsureDom() {
     '.scv-pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:#F1EFFA;color:#6B6690;flex:none}' +
     '.scv-pill.done{background:#E7F6EF;color:#127556}.scv-pill.failed{background:#FDEDF3;color:#C0346F}.scv-pill.grading,.scv-pill.regrade{background:#EAF3FC;color:#1F6CB0}.scv-pill.check{background:#FEF3E5;color:#9A5A12}' +
     '.scv-acts{display:flex;gap:6px;flex:none}' +
+    '.scv-acts .scv-del{color:#A8325F}' +
     '.scv-pill.reg{background:#F1EFFA;color:#5B4FA8}' +
     '.scv-reg{background:#fff;border-radius:14px;box-shadow:var(--sh-card);padding:13px 14px;margin-bottom:14px}.scv-reg .scv-m{line-height:1.6}' +
     '.scv-rt{font-size:14px;font-weight:800;color:#3D3860}.scv-rb{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px}' +
@@ -240,13 +241,35 @@ function showScanView() {
   scLoad();
 }
 
+// 목록에서 한 줄 지우기. 수업 기록에 들어간 점수·진단지는 서버가 건드리지 않는다 (_scDel: 새 서버 코드에만 이 기능이 있다)
+var _scDel = false;
+function scCanDel(x) { return _scDel && /^(done|check|failed)$/.test(x.status); }
+async function scDel(id, btn) {
+  var x = (_scJobs || []).filter(function (y) { return y.id === id; })[0];
+  if (!x || _scRegBusy) return;
+  var who = x.whole ? '반 전체' + (x.cls ? ' · ' + x.cls : '') : (x.stu || '') + (x.cls ? ' · ' + x.cls : ''), t;
+  if (x.whole) t = '반 전체 줄만 지워지고, 나눠진 학생들의 채점은 그대로 남아요.' + (x.hasPdf ? '\n이름을 못 읽은 쪽 PDF도 함께 지워져요.' : '');
+  else if (scIsReg(x)) t = '채점 결과 PDF와 엑셀이 지워져요. 수업 기록에 넣은 점수와 진단지는 그대로 남아요.';
+  else if (scKnown(x)) t = '⚠ 이 채점은 아직 수업 기록에 들어가지 않았어요. 지우면 점수가 기록되지 않아요.';
+  else t = '채점 결과 PDF와 엑셀이 지워져요.';
+  if (!confirm(who + ' (올림 ' + scWhen(x.upAt) + ')\n이 채점을 목록에서 지울까요?\n\n' + t + '\n지운 것은 되돌릴 수 없어요.')) return;
+  btn.disabled = true;
+  try {
+    await smWorkerJson('/scan/del/' + encodeURIComponent(id), '{}', { 'Content-Type': 'application/json' });
+    _scJobs = (_scJobs || []).filter(function (y) { return y.id !== id; });
+    scBadge();
+    if (mode === 'scan') scRender();
+    toast('목록에서 지웠어요');
+  } catch (e) { btn.disabled = false; alert('지우지 못했어요: ' + (e && e.message || e)); }
+}
+
 async function scLoad(quiet) {
   if (_scBusy) return;
   _scBusy = true;
   var was = JSON.stringify(_scJobs), errWas = _scErr;
   try {
     var d = await smWorkerJson('/scan/list', '{}', { 'Content-Type': 'application/json' });
-    _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scSrv = !!d.reg; _scErr = '';
+    _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scSrv = !!d.reg; _scDel = !!d.del; _scErr = '';
   } catch (e) {
     _scErr = (e && (e.code === 404 || e.code === 500)) ?
       '로그인 서버에 스캔 채점 기능이 아직 없어요. 로그인 서버(Worker)를 새 코드로 바꾸면 보여요.' :
@@ -281,6 +304,7 @@ function scRow(x) {
   if (scMkOk(x)) acts.push('<button class="btn-sm bo" onclick="scMkOpen(\'' + scEsc(x.id) + '\')">정오 고치기</button>');
   if (x.hasXlsx) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'xlsx\',this)">엑셀</button>');
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
+  if (scCanDel(x)) acts.push('<button class="btn-sm bo scv-del" onclick="scDel(\'' + scEsc(x.id) + '\',this)"' + (_scRegBusy ? ' disabled' : '') + '>지우기</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
     '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', !x.whole && Object.keys(typeof students !== 'undefined' && students || {}).length && !scKnown(x) ? '지금은 등록돼 있지 않은 학생' : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? '학생 ' + x.splitN + '명' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체 파일로 올림' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교가 정하면 기록에 넣을 수 있어요)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
     (scMsg(x) ? ' · ' + scEsc(scMsg(x)) : '') + '</div></div>' +
