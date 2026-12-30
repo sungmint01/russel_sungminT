@@ -195,7 +195,7 @@ function scEnsureDom() {
     '.scv-pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:#F1EFFA;color:#6B6690;flex:none}' +
     '.scv-pill.done{background:#E7F6EF;color:#127556}.scv-pill.failed{background:#FDEDF3;color:#C0346F}.scv-pill.grading,.scv-pill.regrade{background:#EAF3FC;color:#1F6CB0}.scv-pill.check{background:#FEF3E5;color:#9A5A12}' +
     '.scv-acts{display:flex;gap:6px;flex:none}' +
-    '.scv-acts .scv-del{color:#A8325F}' +
+    '.scv-wrap .scv-del{color:#A8325F}' +
     '.scv-pill.reg{background:#F1EFFA;color:#5B4FA8}' +
     '.scv-reg{background:#fff;border-radius:14px;box-shadow:var(--sh-card);padding:13px 14px;margin-bottom:14px}.scv-reg .scv-m{line-height:1.6}' +
     '.scv-rt{font-size:14px;font-weight:800;color:#3D3860}.scv-rb{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 4px}' +
@@ -263,6 +263,37 @@ async function scDel(id, btn) {
   } catch (e) { btn.disabled = false; alert('지우지 못했어요: ' + (e && e.message || e)); }
 }
 
+// 전체 지우기: 끝난 줄을 모두 지운다. 등록된 학생의 점수가 아직 수업 기록에 안 들어간 줄은 남긴다 (필요하면 그 줄에서 하나씩)
+function scKeepRow(x, m) { return !x.whole && scKnown(x) && (x.status === 'done' || x.status === 'check') && !scIsReg(x, m) && !scOld(x); }
+function scDelAllList() { var m = scRegMap(); return (_scJobs || []).filter(function (x) { return scCanDel(x) && !scKeepRow(x, m); }); }
+async function scDelAll() {
+  if (_scRegBusy) return;
+  if (typeof students === 'undefined' || !Object.keys(students || {}).length) { alert('학생 명단을 아직 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
+  var list = scDelAllList(), all = (_scJobs || []).length, m = scRegMap();
+  if (!list.length) return;
+  var keep = (_scJobs || []).filter(function (x) { return scCanDel(x) && scKeepRow(x, m); }).length, run = all - list.length - keep;
+  var fail = list.filter(function (x) { return x.status === 'failed' && scKnown(x); }).length, pg = list.some(function (x) { return x.whole && x.hasPdf; });
+  if (!confirm('채점 목록 ' + list.length + '줄을 모두 지울까요?\n\n채점 결과 PDF와 엑셀이 지워져요. 수업 기록에 넣은 점수와 진단지는 그대로 남아요.' +
+    (keep ? '\n아직 수업 기록에 들어가지 않은 ' + keep + '줄은 지우지 않고 남겨요.' : '') + (run ? '\n채점 중인 ' + run + '줄도 남겨요.' : '') +
+    (fail ? '\n⚠ \'다시 필요\'인 학생 ' + fail + '줄도 지워져요.' : '') + (pg ? '\n⚠ 이름을 못 읽은 쪽 PDF도 지워져요.' : '') + '\n지운 것은 되돌릴 수 없어요.')) return;
+  var q = list.slice(), gone = {}, bad = 0, n = 0;
+  _scRegBusy = '지우는 중… 0/' + list.length; scRender();
+  var work = async function () {
+    for (var x; (x = q.shift());) {
+      try { await smWorkerJson('/scan/del/' + encodeURIComponent(x.id), '{}', { 'Content-Type': 'application/json' }); gone[x.id] = 1; }
+      catch (e) { bad++; console.error('scan del', x.id, e); }
+      _scRegBusy = '지우는 중… ' + (++n) + '/' + list.length;
+      if (mode === 'scan') scRender();
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+  _scRegBusy = '';
+  _scJobs = (_scJobs || []).filter(function (y) { return !gone[y.id]; });
+  scBadge();
+  if (mode === 'scan') scRender();
+  if (bad) alert(bad + '줄은 지우지 못했어요. 다시 눌러 주세요.'); else toast(list.length + '줄을 지웠어요');
+}
+
 async function scLoad(quiet) {
   if (_scBusy) return;
   _scBusy = true;
@@ -315,7 +346,7 @@ function scRow(x) {
 function scRender() {
   var el = document.getElementById('scanView');
   if (!el) return;
-  var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2><button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
+  var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2>' + (scDelAllList().length ? '<button class="btn-sm bo scv-del" id="scDelAll" onclick="scDelAll()"' + (_scRegBusy ? ' disabled' : '') + '>전체 지우기</button>' : '') + '<button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
     '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 채점이 끝나면 점수와 진단지가 자동으로 수업 기록에 들어가요. ' + (_scSrv ? '이 화면이 닫혀 있어도 들어가요.' : '이 관리자 화면이 닫혀 있었다면 다음에 열 때 들어가요.') + ' 정오 확인이 남은 학생은 확인이 끝난 뒤에 들어가요. ' +
     '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 3일 뒤 자동으로 지워져요. 수업 기록에 넣은 점수와 진단지는 계속 남아요.</div>' + scRegBox();
   if (_scErr) h += '<div class="scv-empty">' + scEsc(_scErr) + '</div>';
