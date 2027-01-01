@@ -345,8 +345,9 @@
         if (im.length) q.unshift({ body: await toPdf(im), n: im.length, src: im });
         if (q.some(function (x) { return x.body.size > MAX_B; })) throw new Error('사진이 너무 커요. 몇 장씩 나누되, 한 숙제는 함께 올려 주세요.');
         for (var i = 0; i < q.length; i++) {
-          if (q.length > 1) { busy = '올리는 중… ' + (i + 1) + '/' + q.length; draw(); }
-          await smWorkerJson('/hw/up?pages=' + q[i].n + '&day=' + encodeURIComponent(to.day) + '&kind=' + encodeURIComponent(to.kind), q[i].body, { 'Content-Type': 'application/pdf' });
+          busy = '올리는 중…' + (q.length > 1 ? ' ' + (i + 1) + '/' + q.length : ''); draw();
+          await (window.smUpload || smWorkerJson)('/hw/up?pages=' + q[i].n + '&day=' + encodeURIComponent(to.day) + '&kind=' + encodeURIComponent(to.kind), q[i].body, { 'Content-Type': 'application/pdf' },
+            function () { busy = '인터넷이 끊겨 다시 보내는 중…'; draw(); });
           q[i].src.forEach(function (p) { if (p.url) URL.revokeObjectURL(p.url); });
           pics = pics.filter(function (p) { return q[i].src.indexOf(p) < 0; });   // 올린 것만 뺀다. 중간에 끊겨도 남은 것은 그대로
         }

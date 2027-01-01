@@ -145,15 +145,20 @@ async function hfSend(ids) {
   _hfBusy = true; hfRender();
   var sent = 0, lost = 0, err = '';
   try {
-    for (var i = 0; i < ids.length; i += 20) {
-      var r = await smWorkerJson('/hw/fbok', JSON.stringify({ items: ids.slice(i, i + 20).map(function (id) { var e = hfEd(hfOf(id)), fb = {}; Object.keys(e.fb).forEach(function (q) { if (e.on[q]) fb[q] = e.fb[q]; }); return { id: id, fb: fb, good: e.on.good ? e.good : '', weak: e.on.weak ? e.weak : '' }; }) }), { 'Content-Type': 'application/json' });
+    for (var q = ids.slice(); q.length;) {      // 서버가 한 번에 12개까지 보낸다. 남은 것은 이어서
+      var r = await smWorkerJson('/hw/fbok', JSON.stringify({ items: q.slice(0, 12).map(function (id) { var e = hfEd(hfOf(id)), fb = {}; Object.keys(e.fb).forEach(function (q) { if (e.on[q]) fb[q] = e.fb[q]; }); return { id: id, fb: fb, good: e.on.good ? e.good : '', weak: e.on.weak ? e.weak : '' }; }) }), { 'Content-Type': 'application/json' });
       var gone = (r.sent || []).concat(r.lost || []);
+      if (!gone.length) throw new Error('보내지 못했어요');
+      q = q.filter(function (id) { return gone.indexOf(id) < 0; });
       sent += (r.sent || []).length; lost += (r.lost || []).length;
       _hf = _hf.filter(function (x) { return gone.indexOf(x.id) < 0; });
       gone.forEach(function (id) { delete _hfEd[id]; });
       if (gone.length) _hfOpen = null;
     }
-  } catch (e) { err = e && e.message || '보내지 못했어요'; }
+  } catch (e) {
+    err = e && e.message || '보내지 못했어요';
+    try { _hf = (await smWorkerJson('/hw/fb', '{}', { 'Content-Type': 'application/json' })).items || []; } catch (x) {}      // 답만 못 받고 보내진 것이 있을 수 있어 목록을 다시 받는다
+  }
   _hfBusy = false; hfCount(); if (mode === 'hwfb') hfRender();
   if (sent) toast('첨삭 ' + sent + '개를 보냈어요');
   if (err) alert(err + '\n남은 첨삭은 그대로 있어요. 다시 눌러 주세요.');

@@ -13,7 +13,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <script src="config.js?v=ab803fe5"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="sm-auth.js?v=359e6528"></script>
+<script src="sm-auth.js?v=eeb1ca58"></script>
 <style>
 /* 조교 화면 (2026-12 재구성) — 색·모양은 sm-ui.css와 같은 이름을 쓴다 */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -857,8 +857,7 @@ async function uploadScans(){
       msg.textContent=lab+f.name+' · '+mb(f.size)+' → '+mb(sm.blob.size)+'로 줄임, 올리는 중';
       const name=stu.name+(stu.whole?'_'+WK[stu.kind].tag+'_':'_')+f.name.replace(/\.[^.]+$/,'')+'.pdf';
       const who=stu.whole?'cls='+encodeURIComponent(stu.cls):'sid='+encodeURIComponent(stu.id);
-      const res=await smWorkerFetch('/scan/upload?'+who+'&pages='+sm.pages+'&orig='+f.size,sm.blob,{'Content-Type':'application/pdf','X-File-Name':encodeURIComponent(name)});
-      if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(j.error||('올리지 못했어요 ('+res.status+')'));}
+      await smUpload('/scan/upload?'+who+'&pages='+sm.pages+'&orig='+f.size,sm.blob,{'Content-Type':'application/pdf','X-File-Name':encodeURIComponent(name)},()=>{msg.textContent=lab+f.name+' · 연결이 끊겨 다시 보내는 중';});
       done++;$('upBar').style.width=Math.round(done/total*100)+'%';
     }
     pickFiles=[];renderFiles();msg.textContent='';

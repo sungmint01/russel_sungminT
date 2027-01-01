@@ -239,13 +239,13 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
 
   /* ── 로그인 토큰을 붙여 로그인 서버에 보내는 요청 (빠른답안·해설지) ──
      body: 문자열·파일(Blob) 그대로 보낸다. 응답(Response)을 그대로 돌려준다 */
-  window.smWorkerFetch = async function (path, body, headers) {
-    var user = fbAuth().currentUser;
-    if (!user) throw new Error('다시 로그인해 주세요');
+  window.smWorkerFetch = async function (path, body, headers, signal) {
+    var user = fbAuth().currentUser, err = null;
+    if (!user) { err = new Error('다시 로그인해 주세요'); err.code = 401; throw err; }
     var idt = await user.getIdToken();
     var h = Object.assign({ 'Authorization': 'Bearer ' + idt }, headers || {});
     try {
-      return await fetch(SM_AUTH_ENDPOINT + path, { method: 'POST', headers: h, body: body == null ? '{}' : body });
+      return await fetch(SM_AUTH_ENDPOINT + path, { method: 'POST', headers: h, body: body == null ? '{}' : body, signal: signal || undefined });
     } catch (e) {
       throw new Error('서버에 연결하지 못했습니다');
     }
@@ -260,12 +260,15 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
   window.smPushTell = async function (kind, sids) {
     sids = (sids || []).filter(Boolean);
     for (var i = 0; i < sids.length; i += 10) {
-      try { await window.smWorkerJson('/push/tell', JSON.stringify({ kind: kind, sids: sids.slice(i, i + 10) }), { 'Content-Type': 'application/json' }); } catch (e) {}
+      var q = sids.slice(i, i + 10);
+      for (var n = 0; q.length && n < 8; n++) {      // 기기가 많아 서버가 다 못 보냈으면 남은 학생(left)을 이어서
+        try { q = (await window.smWorkerJson('/push/tell', JSON.stringify({ kind: kind, sids: q }), { 'Content-Type': 'application/json' })).left || []; } catch (e) { break; }
+      }
     }
   };
   // JSON 응답을 받는 경우. 실패하면 Error(안내 문구)
-  window.smWorkerJson = async function (path, body, headers) {
-    var res = await window.smWorkerFetch(path, body, headers), data = null;
+  window.smWorkerJson = async function (path, body, headers, signal) {
+    var res = await window.smWorkerFetch(path, body, headers, signal), data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || !data || !data.ok) {
       var err = new Error((data && data.error) || '처리하지 못했습니다');
@@ -274,6 +277,36 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     }
     return data;
   };
+
+  /* ── 파일 올리기 (숙제 사진·스캔) ──
+     폰 인터넷이 끊기거나 서버가 잠깐 안 되면 스스로 다섯 번까지 보낸다. 파일마다 이름표(rid)를 붙이므로 이미 받은 것을 또 보내도 서버는 한 번만 받는다.
+     다시 보내도 소용없는 것(다시 로그인, 너무 큰 파일)은 바로 알린다. say(몇 번째): 다시 보내기 전에 부른다 */
+  window.smUpload = async function (path, body, headers, say) {
+    var rid = '', a = new Uint8Array(12), i;
+    crypto.getRandomValues(a);
+    for (i = 0; i < a.length; i++) rid += ('0' + a[i].toString(16)).slice(-2);
+    path += (path.indexOf('?') < 0 ? '?' : '&') + 'rid=' + rid;
+    for (var n = 0; ; n++) {
+      var stop = new AbortController(), tm = setTimeout(function () { stop.abort(); }, 60000 + (body && body.size || 0) / 30);      // 1초에 30KB도 못 가면 끊긴 것
+      try { return await window.smWorkerJson(path, body, headers, stop.signal); }
+      catch (e) {
+        if (n >= 4 || (e && e.code >= 400 && e.code < 500 && e.code !== 408 && e.code !== 429) || (e && e.code === 507)) throw e;
+        if (say) try { say(n + 1); } catch (x) {}
+      } finally { clearTimeout(tm); }
+      await smRest([2, 4, 8, 15][n] * 1000);
+    }
+  };
+  // 잠깐 쉰다. 인터넷이 끊겨 있으면 다시 이어질 때까지 (길어도 1분 더)
+  function smRest(ms) {
+    return new Promise(function (ok) {
+      setTimeout(function () {
+        if (navigator.onLine !== false) { ok(); return; }
+        var t = setTimeout(go, 60000);
+        function go() { clearTimeout(t); window.removeEventListener('online', go); ok(); }
+        window.addEventListener('online', go);
+      }, ms);
+    });
+  }
 
   // 화면 공용 스타일 (한 번만 넣는다)
   function ensureStyle() {
