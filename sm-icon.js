@@ -1,8 +1,8 @@
-/* 홈 화면 아이콘 만들기 — 학생·학부모 화면이 같이 쓴다 (2027-01-01)
+/* 홈 화면 아이콘 만들기 — 학생·학부모·관리자 화면이 같이 쓴다 (2027-01-01). 관리자에게는 묻지 않고 '가끔 쓰는 도구'의 단추로만 연다
    - 폰·태블릿에서 처음 로그인했을 때 한 번만 묻는다: 허용 / 거절. 그다음에 알림을 묻는다 (sm-push.js 가 smIconBusy 를 보고 기다린다)
    - 오른쪽 위 계정 메뉴의 '아이콘 만들기'로 언제든 다시 연다 (sm-ui.js 가 단추를 넣는다)
    - 안드로이드는 브라우저의 설치 창을 바로 띄우고, 아이폰은 사이트가 대신할 수 없어 순서를 보여 준다
-   - 아이콘 그림은 app-icon.png(s 로고), 이름과 여는 화면은 app-student·app-parent.webmanifest */
+   - 아이콘 그림은 app-icon.png(s 로고), 이름과 여는 화면은 app-student·app-parent·app-admin.webmanifest */
 (function () {
   'use strict';
   var LS = 'smIconAsked', ev = null, asked = false, ready = false, ua = navigator.userAgent || '';
@@ -85,6 +85,7 @@
   }
   function signedIn() { try { return !!(window.firebase && firebase.auth && firebase.auth().currentUser); } catch (e) { return false; } }
   function start() {
+    if (alone()) [].forEach.call(document.querySelectorAll('[data-icon-make]'), function (b) { b.style.display = 'none'; });
     if (!whoOk() || !need()) { ready = true; return; }
     var n = 0, t = setInterval(function () {
       if (++n > 1200) { clearInterval(t); ready = true; return; }

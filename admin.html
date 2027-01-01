@@ -7,6 +7,11 @@
   <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>관리자 — 성민T</title>
+<link rel="icon" type="image/png" href="app-icon.png">
+<link rel="apple-touch-icon" href="app-icon.png">
+<link rel="manifest" href="app-admin.webmanifest">
+<meta name="apple-mobile-web-app-title" content="성민T 관리자">
+<script src="sm-icon.js?v=bf2891e2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <script src="config.js?v=ab803fe5"></script>
@@ -433,6 +438,7 @@ textarea.inp{resize:vertical;min-height:68px}
         <button class="btn-sv" onclick="cleanWrongPrevHw()" title="잘못 입력된 지난숙제 일괄 초기화">지난숙제 정리</button>
         <button class="btn-sv" onclick="unlockLogin()" title="비밀번호를 여러 번 틀려 10분 동안 막힌 학생·학부모·조교 로그인을 바로 풉니다">로그인 제한 풀기</button>
         <button class="btn-sv" onclick="smPushOpen('admin')" title="학생·학부모가 질문이나 상담을 올리면 이 기기로 바로 알림을 받습니다">폰 알림</button>
+        <button class="btn-sv" data-icon-make onclick="smIconOpen()" title="폰 홈 화면이나 PC에 관리자 화면을 여는 S 아이콘을 만듭니다">아이콘 만들기</button>
         <button class="btn-sv" onclick="notifyDeploy()" title="GitHub Pages 배포 완료 후 누르세요">배포 완료</button>
         </details>
         <button class="btn-out" onclick="logout()">로그아웃</button>
