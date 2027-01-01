@@ -1,0 +1,31 @@
+{
+ "id": "/russel_sungminT/view.html",
+ "name": "성민T 학부모",
+ "short_name": "성민T 학부모",
+ "lang": "ko",
+ "start_url": "view.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FBFAFF",
+ "theme_color": "#FBFAFF",
+ "icons": [
+  {
+   "src": "app-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "app-icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

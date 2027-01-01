@@ -97,7 +97,7 @@
   var DENIED = '브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 알림을 "허용"으로 바꾼 뒤 다시 눌러 주세요';
   async function load() {
     var box = $('pushBody');
-    if (!supported()) { box.innerHTML = '<div style="font-size:14px;line-height:1.7">이 브라우저는 알림을 받을 수 없어요. 삼성 인터넷이나 크롬에서 열어 주세요.<br><span style="font-size:12px;color:#7B76A8">아이폰은 공유 단추에서 "홈 화면에 추가"로 만든 아이콘으로 열어야 알림을 켤 수 있어요.</span></div>'; return; }
+    if (!supported()) { box.innerHTML = '<div style="font-size:14px;line-height:1.7">이 브라우저는 알림을 받을 수 없어요. 삼성 인터넷이나 크롬에서 열어 주세요.<br><span style="font-size:12px;color:#7B76A8">아이폰은 홈 화면에 만든 아이콘으로 열어야 알림을 켤 수 있어요. 오른쪽 위 계정 메뉴의 "아이콘 만들기"를 눌러 주세요.</span></div>'; return; }
     try {
       await prepare();
       draw();
@@ -196,7 +196,7 @@
     var t = setInterval(async function () {
       if (++tries > 800) { clearInterval(t); return; }   // 로그인 화면에 오래 머물러도 기다린다 (20분)
       // 로그인이 끝나고, 다른 창(동의 창 등)이 떠 있지 않을 때까지 기다린다
-      if (!signedIn() || document.querySelector('.sm-ov')) return;
+      if (!signedIn() || document.querySelector('.sm-ov') || (window.smIconBusy && smIconBusy())) return;   // 아이콘을 만들지 먼저 묻는다 (sm-icon.js)
       clearInterval(t);
       if (lsGet(LS_ASKED) === '1') return;
       try {
