@@ -4731,6 +4731,9 @@ async function runAic(){
   var res = document.getElementById('aicRes');
   var notes = ((document.getElementById('aicPhotoNotes')||{}).value||'').trim();
   if(!kw && !notes){ res.innerHTML = '<div class="aic-err">'+(_aicPhotos.length?'"사진 읽기"를 먼저 누르거나, 상황을 고르거나 메모를 적어 주세요.':'상황을 하나 이상 고르거나 메모를 적어 주세요.')+'</div>'; return; }
+  // 완료 플래너: 같은 날 계획 플래너에 내가 단 코멘트에 이어서 쓰게 한다
+  var planCm = window.aicPlanComment ? aicPlanComment(_aicKind, window._aicCtx) : '';
+  if(planCm) notes += (notes ? '\n' : '') + '선생님이 오늘 계획 플래너에 달아 둔 코멘트: "' + planCm + '" (시킨 말이지 학생이 한 일이 아님. 그 말대로 했는지 위 내용에서 확인되면 그것을 짚고, 확인되지 않으면 했다 안 했다 단정하지 않음. 그대로 되풀이하지 않음)';
   if(!AIC_ENDPOINT){ res.innerHTML = '<div class="aic-err">AIC_ENDPOINT가 설정되지 않았습니다. admin.html 상단의 주소를 채워 주세요.</div>'; return; }
   var btn = document.getElementById('aicGo'), seq = _aicSeq, kind = _aicKind, tone = _aicTone, casual = aicCasual(), ctx = window._aicCtx || null;
   btn.disabled = true; btn.textContent = '쓰고 검증하는 중... (30초쯤)';
@@ -4884,7 +4887,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="sm-today.js?v=aa00e8b2"></script>
 <script src="admin-today.js?v=a331eba4"></script>
 <script src="admin-claude.js?v=233ee6e2"></script>
-<script src="admin-aic.js?v=7a084903"></script>
+<script src="admin-aic.js?v=fae165e3"></script>
 <script src="admin-voice.js?v=b8597c9c"></script>
 <script src="admin-roster.js?v=0d13dee7"></script>
 <script src="admin-notes.js?v=d78901d8"></script>

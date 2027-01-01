@@ -201,6 +201,14 @@ function aicFormNow() {
   if (saved.tests) f.tests = saved.tests;
   return f;
 }
+// 완료 플래너 코멘트를 쓸 때: 같은 날 계획 플래너에 달아 둔 코멘트 (없으면 빈 글)
+function aicPlanComment(kind, c) {
+  var ps = (c && planners[c.sid]) || {}, me = c && ps[c.pid];
+  if (kind !== 'planner' || !me || me.type !== 'done') return '';
+  var x = Object.keys(ps).map(function (k) { return ps[k]; }).filter(function (p) { return p && p.date === me.date && p.type !== 'done' && String(p.comment || '').trim(); })
+    .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+  return x ? String(x.comment).replace(/[<>"\s]+/g, ' ').trim().slice(0, 400) : '';
+}
 async function aicAskClaude() {
   var c = _aicCtx, btn = document.getElementById('aicClaudeBtn'), res = document.getElementById('aicRes');
   if (!c || !c.sid) { toast('학생을 먼저 골라 주세요'); return; }
