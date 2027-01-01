@@ -77,11 +77,15 @@
       blob = await res.blob();
     } catch (e) { say(e.message || '불러오지 못했어요'); return; }
     finally { if (btn) { btn.disabled = false; btn.textContent = t; } }
+    return window.smPdfView(blob, name, f.title || f.kind || '시험지 원본', btn);
+  }
+  // PDF나 그림을 받지 않고 이 화면의 창에서 보여 준다 (시험지 원본과 빠답·해설지가 같이 쓴다)
+  window.smPdfView = async function (blob, name, title, btn) {
     style(); window.smOrigClose(); window.smOrigViewClose();
     var el = document.createElement('div'), me = _view = { el: el, urls: [], back: btn };
-    el.className = 'smo-v'; el.id = 'smoView'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '시험지 원본');
-    el.innerHTML = '<div class="smo-vh"><b>' + esc(f.title || f.kind || '시험지 원본') + '</b><button type="button" class="smo-vs">PDF 저장</button><button type="button" class="smo-vx" aria-label="닫기">×</button></div>' +
-      '<div class="smo-vb"><div class="smo-vm">사진을 불러오는 중이에요</div></div>';
+    el.className = 'smo-v'; el.id = 'smoView'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', title);
+    el.innerHTML = '<div class="smo-vh"><b>' + esc(title) + '</b><button type="button" class="smo-vs">' + (/^image\//.test(blob.type) ? '저장' : 'PDF 저장') + '</button><button type="button" class="smo-vx" aria-label="닫기">×</button></div>' +
+      '<div class="smo-vb"><div class="smo-vm">불러오는 중이에요</div></div>';
     document.body.appendChild(el);
     var box = el.querySelector('.smo-vb'), msg = el.querySelector('.smo-vm');
     el.querySelector('.smo-vx').onclick = window.smOrigViewClose;
@@ -95,6 +99,11 @@
       box.scrollLeft += q.left + q.width * fx - b.left - b.width / 2; box.scrollTop += q.top + q.height * fy - b.top - b.height / 2;
     };
     var doc = null;
+    if (/^image\//.test(blob.type)) {
+      var one = document.createElement('img'), ou = URL.createObjectURL(blob);
+      me.urls.push(ou); one.src = ou; one.alt = title; box.replaceChild(one, msg);
+      return;
+    }
     try {
       await lib();
       doc = await window.pdfjsLib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
@@ -113,9 +122,9 @@
       msg.remove();
     } catch (e) {
       console.error('orig view', e);
-      msg.textContent = '사진으로 보여 주지 못했어요. 위의 PDF 저장을 눌러 받아 주세요.';
+      msg.textContent = '화면에 보여 주지 못했어요. 위의 PDF 저장을 눌러 받아 주세요.';
     } finally { if (doc) doc.destroy(); }
-  }
+  };
   function save(blob, name) {
     var url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = name;

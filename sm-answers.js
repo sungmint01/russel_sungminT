@@ -78,12 +78,14 @@
     }).join('');
   };
   async function openFile(f, act, t) {
-      var win = act === 'open' ? window.open('', '_blank') : null;
+      var here = act === 'open' && !!window.smPdfView;      // 이 화면의 창에서 바로 본다 (sm-scan-orig.js). 새 창은 그 파일이 없을 때만
+      var win = act === 'open' && !here ? window.open('', '_blank') : null;
       var label = t.innerHTML;
-      t.disabled = true; t.textContent = '받는 중…';
+      t.disabled = true; t.textContent = act === 'open' ? '여는 중…' : '받는 중…';
       try {
         var blob = await getBlob(f.fid);
         var okType = /^(application\/pdf|image\/(png|jpe?g|webp|gif))/.test(blob.type || '');
+        if (here && okType) { window.smPdfView(blob, f.name || '답지.pdf', f.title + (f.title.indexOf(KINDS[f.kind]) < 0 ? ' ' + KINDS[f.kind] : ''), t); return true; }
         var url = URL.createObjectURL(blob);
         if (act === 'open' && okType) {
           if (win) { try { win.opener = null; } catch (e) {} win.location.href = url; } else location.href = url;
