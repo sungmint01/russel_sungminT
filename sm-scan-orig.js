@@ -21,6 +21,7 @@
     st.textContent =
       '.smo-btn{display:inline-flex;align-items:center;gap:4px;margin:6px 0 0 6px;border:1.5px solid #CDE9DD;background:#F1FAF5;color:#127556;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}' +
       '.smo-btn:disabled{opacity:.55}' +
+      '.smo-fb{display:block;width:100%;margin:8px 0 0;padding:0;border:1px solid #E5E0F7;border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in}.smo-fb img{display:block;width:100%;max-width:520px;margin:0 auto}.smo-fb:focus-visible{outline:2px solid #6B5FB8;outline-offset:2px}' +
       '.smo-ov{position:fixed;inset:0;background:rgba(20,16,40,.4);z-index:9999;display:flex;align-items:flex-end;justify-content:center}' +
       '.smo-pg{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:480px;padding:20px 18px calc(22px + env(safe-area-inset-bottom));font-family:inherit}' +
       '@media(min-width:600px){.smo-ov{align-items:center}.smo-pg{border-radius:22px}}' +
@@ -120,6 +121,35 @@
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  // 첨삭한 문항의 사진(인쇄된 문제와 학생 풀이). root 안의 .smd-pic[data-q] 자리에 넣는다. 사진이 없으면(옛 채점, 40일 지남) 빈 채로 둔다
+  var _pics = {};
+  window.smFbPics = async function (root, s, title) {
+    var at = root.querySelectorAll('.smd-pic[data-q]');
+    if (!at.length || !s || !title || !window.smWorkerJson) return;
+    var k = s + '|' + title, p = _pics[k];
+    try {
+      if (!p || Date.now() - p.t > 300000) p = { t: Date.now(), v: (await window.smWorkerJson('/hw/img', JSON.stringify({ sid: s, title: title }), { 'Content-Type': 'application/json' })).pics || {} };
+      _pics[k] = p;
+    } catch (e) { return; }
+    style();
+    [].forEach.call(at, function (box) {
+      var q = box.getAttribute('data-q'), b = p.v[q];
+      if (!b || !/^[A-Za-z0-9+\/=]+$/.test(b)) return;
+      box.innerHTML = '<button type="button" class="smo-fb" aria-label="' + esc(q) + '번 문제와 풀이 크게 보기"><img alt="' + esc(q) + '번 문제와 풀이" src="data:image/jpeg;base64,' + b + '"></button>';
+      box.firstChild.onclick = function () { big(q + '번 문제와 풀이', box.querySelector('img').src, this); };
+    });
+  };
+  function big(t, src, btn) {
+    window.smOrigViewClose();
+    var el = document.createElement('div');
+    _view = { el: el, urls: [], back: btn };
+    el.className = 'smo-v'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t);
+    el.innerHTML = '<div class="smo-vh"><b>' + esc(t) + '</b><button type="button" class="smo-vx" aria-label="닫기">×</button></div><div class="smo-vb"><img alt="' + esc(t) + '" src="' + src + '"></div>';
+    document.body.appendChild(el);
+    var box = el.querySelector('.smo-vb');
+    box.onclick = function (e) { if (e.target.tagName === 'IMG') box.classList.toggle('big'); else window.smOrigViewClose(); };
+    el.querySelector('.smo-vx').onclick = window.smOrigViewClose; el.querySelector('.smo-vx').focus();
   }
   window.smOrigClose = function () { var o = document.getElementById('smoOv'); if (o) o.remove(); };
   function chooser(files, d) {

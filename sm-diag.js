@@ -274,14 +274,18 @@
       fq.forEach(function (q) {
         var f = fb[q], v = FB[f.c] || FB.none, x = wrong.indexOf(+q) >= 0, c = causes[q];
         h += '<div class="smd-fb"><div class="h"><span>' + esc(q) + '번 ' + (x ? '✕' : '○') + '</span><i class="smf-' + v[1] + '">' + v[0] + '</i>' +
-          (x && ELK[c] ? '<i class="smf-c">' + ELK[c].s + '</i>' : '') + '</div><div class="t">' + mathText(f.t) + '</div></div>';
+          (x && ELK[c] ? '<i class="smf-c">' + ELK[c].s + '</i>' : '') + '</div><div class="t">' + mathText(f.t) + '</div><div class="smd-pic" data-q="' + esc(q) + '"></div></div>';
       });
     }
     if (!none) h += '<div class="smd-foot">개념·읽기·전략·연산·완주는 100점에서 시작해 틀린 문항의 원인 요소에서 깎여요. 반 대부분이 맞힌 문항을 틀릴수록 더 많이 깎이고, 어려운 문항을 맞히면 개념·전략 점수를 되돌려 받아요.</div>';
     return h;
   }
 
-  function show(d) { showHtml(sheetHtml(d)); }
+  function show(d) {
+    showHtml(sheetHtml(d));
+    var ov = document.getElementById('smdOv');
+    if (ov && window.smFbPics) smFbPics(ov, curSid(), d.title);   // 첨삭한 문항의 문제와 내 풀이 사진 (sm-scan-orig.js)
+  }
   function showHtml(html) {
     ensureStyle();
     smDiagClose();

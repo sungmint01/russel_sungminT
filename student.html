@@ -21,12 +21,12 @@
 <script src="config.js?v=ab803fe5"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-grades.js?v=e3ff252e"></script>
-<script src="sm-diag.js?v=2a45c6c0"></script>
+<script src="sm-diag.js?v=47a019e4"></script>
 <script src="sm-book.js?v=0e029db9"></script>
-<script src="sm-scan-orig.js?v=42e26a24"></script>
+<script src="sm-scan-orig.js?v=7ebe088c"></script>
 <script src="sm-auth.js?v=ae46f878"></script>
 <script src="sm-notice.js?v=ecaabf64"></script>
-<script src="sm-hwup.js?v=3d7ea84b"></script>
+<script src="sm-hwup.js?v=e64ba861"></script>
 <script src="sm-push.js?v=02c73f0a"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
@@ -397,6 +397,7 @@ html.preauth #splash{display:flex}
     <button class="sm-acct-btn" style="margin-left:0" onclick="smOpenPwChange('student')">비밀번호 변경</button>
     <button class="logout-btn" style="margin-left:0" onclick="logout()">로그아웃</button>
   </div>
+  <div id="hwBox"></div>
   <div class="hdr">
     <div class="hdr-top">
       <div>
@@ -547,7 +548,7 @@ function kstDay(cutHour) {
 // 계획·완료 플래너 칸과 달력의 '오늘'은 모두 이 기준 하나 (예전엔 계획 0시, 완료 4시, 달력 3시로 서로 달랐다)
 function today() { return kstDay(STU_DAY_START); }
 var SHOW_OD4P = false;   // OD4P를 다시 쓰면 true
-let db, stuId = null, stuData = null, selectedFile = null, sessions = {}, planType = 'plan', plannerData = {}, planYear, planMonth, od4pData = {};
+let _hwStop = null, db, stuId = null, stuData = null, selectedFile = null, sessions = {}, planType = 'plan', plannerData = {}, planYear, planMonth, od4pData = {};
 
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof SM_CONFIG === 'undefined' || !SM_CONFIG.apiKey || SM_CONFIG.apiKey.includes('여기에')) {
@@ -641,10 +642,13 @@ function showApp() {
   // Load sessions for homework
   db.ref(`smSessions/${stuId}`).on('value', s => {
     sessions = s.val() || {};
+    if (_hwStop) _hwStop.draw();
     renderHomework();
     renderHeaderStats();
   });
-  smHwLink(document.querySelector('#app .app-bar'));   // 숙제 사진 올리기 바로 가기
+  // 숙제 올리기: 맨 위에 보임. 그날 수업 기록에 숙제를 적어 두었으면 그 글도 함께 보인다
+  if (_hwStop) _hwStop();
+  _hwStop = smHwStart(document.getElementById('hwBox'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; });
   smNoticeStart(db, stuId);   // 선생님 전달사항: 맨 위에 보임
   // 상담 요청 (학생 본인 것만)
   db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });

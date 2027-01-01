@@ -13,7 +13,7 @@ function hfDom() {
   st.textContent =
     '.hf-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}.hf-top h2{font-size:26px;font-weight:800;letter-spacing:-.035em;color:#1D1C24;margin:0;flex:1;white-space:nowrap}' +
     '.hf-lead{font-size:12px;color:#5F5B85;background:#F7F5FE;border-radius:12px;padding:9px 12px;line-height:1.6;margin-bottom:14px;word-break:keep-all}' +
-    '.hf-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:14px;align-items:start}' +
+    '.hf-g{display:grid;gap:14px;max-width:1080px}.hf-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;border-top:1px solid #EFEDF7;padding:14px 0}.hf-two .smd-pic .smo-fb{margin:0}.hf-two .smd-pic:empty::before{content:"문제와 풀이 사진이 없어요";display:block;font-size:12px;color:#6E6C78;background:#F7F6FB;border-radius:12px;padding:14px;text-align:center}@media(max-width:820px){.hf-two{grid-template-columns:minmax(0,1fr)}}' +
     '.hf-c{background:#fff;border-radius:18px;box-shadow:var(--sh-card);padding:16px}' +
     '.hf-n{display:flex;align-items:baseline;gap:8px}.hf-n button{border:0;background:none;padding:0;font-family:inherit;font-size:15px;font-weight:800;color:#3D3860;cursor:pointer}.hf-n button:hover{text-decoration:underline}.hf-n span{font-size:12px;color:#6E6C78}' +
     '.hf-s{font-size:12.5px;color:#5F5B85;margin:3px 0 12px}' +
@@ -75,10 +75,10 @@ function hfCard(x) {
   var box = function (k, label, tag, v) {
     return '<div class="hf-q"><label for="hf_' + id + '_' + k + '">' + label + tag + '</label><textarea id="hf_' + id + '_' + k + '" data-id="' + id + '" data-q="' + k + '" maxlength="' + (/\d/.test(k) ? 600 : 300) + '"' + dis + '>' + hfEsc(v) + '</textarea></div>';
   };
-  return '<div class="hf-c"><div class="hf-n"><button onclick="hfStu(\'' + hfEsc(x.sid) + '\')" title="학생 화면 열기">' + hfEsc(x.stu) + '</button><span>' + hfEsc(x.cls) + '</span></div>' +
+  return '<div class="hf-c" data-c="' + id + '"><div class="hf-n"><button onclick="hfStu(\'' + hfEsc(x.sid) + '\')" title="학생 화면 열기">' + hfEsc(x.stu) + '</button><span>' + hfEsc(x.cls) + '</span></div>' +
     '<div class="hf-s">' + hfEsc([x.date ? x.date.slice(5).replace('-', '/') : '', x.title, x.wrong ? '틀린 문항 ' + x.wrong : '다 맞음'].filter(Boolean).join(' · ')) + '</div>' +
     Object.keys(d.fb || {}).sort(function (a, b) { return a - b; }).map(function (q) {
-      var c = F[d.fb[q].c]; return box(q, q + '번', c ? '<span class="hf-k ' + c[1] + '">' + c[0] + '</span>' : '', d.fb[q].t);
+      var c = F[d.fb[q].c]; return '<div class="hf-two"><div class="smd-pic" data-q="' + hfEsc(q) + '"></div>' + box(q, q + '번', c ? '<span class="hf-k ' + c[1] + '">' + c[0] + '</span>' : '', d.fb[q].t) + '</div>';
     }).join('') + (x.good ? box('good', '잘한 점', '', d.good) : '') + (x.weak ? box('weak', '약한 점', '', d.weak) : '') +
     '<div class="hf-f"><button class="btn-cn"' + dis + ' onclick="hfDrop(\'' + id + '\')">안 보내기</button><button class="btn-sv"' + dis + ' onclick="hfSend([\'' + id + '\'])">보내기</button></div></div>';
 }
@@ -89,6 +89,13 @@ function hfRender() {
   el.innerHTML = '<div class="hf-top"><h2>숙제 첨삭</h2>' + (n > 1 ? '<button class="btn-sv" onclick="hfAll()"' + (_hfBusy ? ' disabled' : '') + '>' + '모두 보내기</button>' : '') + '<button class="btn-sm bo" onclick="hfLoad()">새로고침</button></div>' +
     '<div class="hf-lead">채점하면서 써 둔 초안이에요. 보내기를 눌러야 학생과 학부모 진단지에 보여요. 글을 비우면 그 문항은 빠져요. 30일 동안 보내지 않으면 지워져요.</div>' +
     (_hfErr ? '<div class="hf-empty">' + hfEsc(_hfErr) + '</div>' : !_hf ? '<div class="hf-empty">불러오는 중…</div>' : !n ? '<div class="hf-empty">기다리는 첨삭이 없어요</div>' : '<div class="hf-g">' + _hf.map(hfCard).join('') + '</div>');
+  // 첨삭마다 문제와 학생 풀이 사진을 나란히 (sm-scan-orig.js). 화면에 보일 때 받는다
+  [].forEach.call(el.querySelectorAll('.hf-c'), function (c) {
+    var x = hfOf(c.getAttribute('data-c')), go = function () { if (x && window.smFbPics) smFbPics(c, x.sid, x.title); };
+    if (!window.IntersectionObserver) return go();
+    var ob = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { ob.disconnect(); go(); } }, { rootMargin: '400px' });
+    ob.observe(c);
+  });
 }
 function hfStu(sid) { if (students[sid]) selectStu(sid); else alert('지금은 등록돼 있지 않은 학생이에요'); }
 function hfAll() {
