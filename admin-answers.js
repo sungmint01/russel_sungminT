@@ -83,7 +83,8 @@ function ansRenderList() {
   var used = arr.reduce(function (t, e) { return t + (Number(e[1].size) || 0); }, 0);
   var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
     '<div style="font-size:16px;font-weight:700">빠른답안·해설지</div>' +
-    '<button class="btn-sv" onclick="ansOpenForm()">+ 파일 올리기</button></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn-cn" onclick="ansBulkOpen()">폴더째 올리기</button>' +
+    '<button class="btn-sv" onclick="ansOpenForm()">+ 파일 올리기</button></div></div>' +
     '<div class="ans-hint">학생 \'숙제\' 탭에 제목과 공개 시각이 보이고, 공개 시각이 지나야 열기·받기가 돼요. 공개 전에는 서버가 파일을 내주지 않아요.<br>' +
     '저장 사용량 ' + ansSize(used) + ' / 약 1,000MB · 한 파일 24MB까지</div>';
   if (!arr.length) h += '<p class="etbl">아직 올린 파일이 없습니다</p>';
@@ -232,4 +233,71 @@ async function ansView(fid) {
     if (w) w.close();
     alert(e && e.message || e);
   }
+}
+
+/* ── 폴더째 올리기 ──
+   폴더 안 '등록목록.json' = [{ fid, title, kind, file, openAt }] 에 적힌 대로 제목·종류·공개 시각을 붙여 한 번에 올린다.
+   fid 가 정해져 있어 같은 폴더를 다시 올리면 새로 늘지 않고 바뀐다. 이미 똑같이 올라간 것은 건너뛴다(중간에 끊겨도 이어서). */
+var _ansBulk = null;
+function ansBulkOpen() {
+  ansEnsureDom();
+  if (!document.getElementById('ansBulkModal')) {
+    var ov = document.createElement('div');
+    ov.className = 'ov'; ov.id = 'ansBulkModal';
+    ov.innerHTML = '<div class="mb wide"><div class="mh"><h3>답지 폴더째 올리기</h3><button class="mc" aria-label="닫기" onclick="ansBulkClose()">✕</button></div><div class="mbd">' +
+      '<div class="fg"><label class="fl" for="ansBulkDir">답지 폴더</label><input class="inp" id="ansBulkDir" type="file" webkitdirectory multiple onchange="ansBulkPick(this.files)"></div>' +
+      '<div class="fg"><label class="fl" for="ansBulkCls">대상 반 *</label><select class="inp" id="ansBulkCls"></select></div>' +
+      '<div class="ans-hint" id="ansBulkInfo" role="status"></div></div>' +
+      '<div class="mf"><button class="btn-cn" onclick="ansBulkClose()">닫기</button><button class="btn-sv" id="ansBulkBtn" onclick="ansBulkRun()" disabled>올리기</button></div></div>';
+    document.body.appendChild(ov);
+  }
+  _ansBulk = null;
+  document.getElementById('ansBulkDir').value = '';
+  document.getElementById('ansBulkCls').innerHTML = '<option value="">반을 골라 주세요</option>' + ansClasses().map(function (c) { return '<option value="' + ansEsc(c) + '">' + ansEsc(c) + '</option>'; }).join('');
+  document.getElementById('ansBulkInfo').textContent = '폴더를 고르면 등록목록에 적힌 제목과 공개 시각대로 올려요. 공개 시각 전에는 학생이 열 수 없어요.';
+  document.getElementById('ansBulkBtn').disabled = true;
+  document.getElementById('ansBulkModal').classList.add('open');
+}
+function ansBulkClose() { if (_ansBusy) return; document.getElementById('ansBulkModal').classList.remove('open'); }
+async function ansBulkPick(files) {
+  var info = document.getElementById('ansBulkInfo'), btn = document.getElementById('ansBulkBtn'), by = {};
+  _ansBulk = null; btn.disabled = true;
+  Array.prototype.forEach.call(files || [], function (f) { by[f.name.normalize('NFC')] = f; });
+  try {
+    if (!by['등록목록.json']) throw new Error('이 폴더에 등록목록.json 이 없어요. 폴더를 다시 골라 주세요');
+    var list = JSON.parse(await by['등록목록.json'].text()), bad = [], seen = {};
+    list.forEach(function (x) {
+      x.f = by[String(x.file).split('/').pop().normalize('NFC')];
+      if (!x.f || !x.f.size || x.f.size > ANS_MAX || !/^[A-Za-z0-9_-]{1,64}$/.test(x.fid) || seen[x.fid] || !x.title || !ANS_KINDS[x.kind] || !(x.openAt > 0)) bad.push(x.title || x.file);
+      seen[x.fid] = 1;
+    });
+    if (!list.length || bad.length) throw new Error('올릴 수 없는 항목이 있어요: ' + bad.slice(0, 5).join(', '));
+    var t = list.map(function (x) { return x.openAt; });
+    info.textContent = list.length + '개 준비됐어요. 공개는 ' + ansWhen(Math.min.apply(null, t)) + '부터 ' + ansWhen(Math.max.apply(null, t)) + '까지예요.';
+    _ansBulk = list; btn.disabled = false;
+  } catch (e) { info.textContent = e && e.message || String(e); }
+}
+async function ansBulkRun() {
+  if (_ansBusy || !_ansBulk) return;
+  var cls = document.getElementById('ansBulkCls').value, info = document.getElementById('ansBulkInfo'), btn = document.getElementById('ansBulkBtn');
+  if (!cls) { alert('대상 반을 골라 주세요'); return; }
+  _ansBusy = true; btn.disabled = true;
+  var list = _ansBulk, i = 0, ok = 0, skip = 0, fail = [];
+  async function one(x) {
+    var old = ansFiles[x.fid] || {};
+    if (old.size === x.f.size && old.mod === x.f.lastModified && old.cls === cls && old.openAt === x.openAt && old.title === x.title && old.kind === x.kind) { skip++; return; }
+    var up = await smWorkerJson('/ans/put?fid=' + encodeURIComponent(x.fid), x.f, { 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent(x.f.name) });
+    await db.ref('smAnsFiles/' + x.fid).update({ title: x.title, kind: x.kind, cls: cls, openAt: x.openAt, need: null, name: x.f.name, size: up.size || x.f.size, mod: x.f.lastModified, type: 'application/pdf', createdAt: old.createdAt || Date.now(), updAt: Date.now() });
+    ok++;
+  }
+  async function lane() {
+    while (i < list.length) {
+      var x = list[i++];
+      try { await one(x); } catch (e) { fail.push(x.title + ' (' + (e && e.message || e) + ')'); }
+      info.textContent = '올리는 중 ' + (ok + skip + fail.length) + ' / ' + list.length;
+    }
+  }
+  await Promise.all([lane(), lane(), lane()]);
+  _ansBusy = false; btn.disabled = false;
+  info.textContent = ok + '개를 올렸어요.' + (skip ? ' 이미 올라간 ' + skip + '개는 건너뛰었어요.' : '') + (fail.length ? ' 못 올린 ' + fail.length + '개: ' + fail.slice(0, 5).join(', ') + '. 올리기를 다시 누르면 남은 것만 올려요.' : '');
 }
