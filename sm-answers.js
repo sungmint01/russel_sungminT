@@ -124,8 +124,9 @@
       var open = rest.filter(function (f) { return isOpen(f, now); }).sort(function (a, b) { return b.openAt - a.openAt; });
       // 미리 예약해 둔 답지가 많을 수 있다: 시각으로 여는 것은 바로 다음에 열리는 날의 것만 보인다
       var nx = (lock.filter(function (f) { return !f.need; })[0] || {}).openAt;
-      lock = lock.filter(function (f) { return f.need || f.openAt === nx; });
-      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">' + (all.length ? '숙제마다 빠답·해설지 단추가 있어요' : '아직 올라온 빠른답안·해설지가 없어요') + '</div>'; return; }
+      // 숙제를 낸 학생에게만 여는 답지는 내기 전에는 줄로 늘어놓지 않는다 (내면 그 숙제 칸에 단추로 나온다)
+      lock = lock.filter(function (f) { return !f.need && f.openAt === nx; });
+      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">' + (all.length ? '숙제를 내고 채점이 끝나면, 낸 버전의 빠답·해설지가 그 숙제 칸에 열려요' : '아직 올라온 빠른답안·해설지가 없어요') + '</div>'; return; }
       var h = '';
       lock.forEach(function (f) {
         h += '<div class="sma-row lock"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +

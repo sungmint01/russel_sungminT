@@ -1064,7 +1064,7 @@ async function loadAns(){
   const now=Date.now(), fs=ansCache.files.filter(f=>f.cls===cls||!f.cls).sort((a,b)=>b.openAt-a.openAt||a.title.localeCompare(b.title,'ko'));
   // 공개 날짜마다 묶고, 지난 나흘부터 앞으로 사흘(다음 수업)까지만 펼쳐 둔다
   const row=f=>{
-    const meta=[f.kind==='sol'?'해설지':'빠른답안',f.openAt?fmtTime(f.openAt)+' 공개':'',f.cls?'':'모든 반',f.size?mb(f.size):''].filter(Boolean).join(' · ');
+    const meta=[f.kind==='sol'?'해설지':'빠른답안',f.need?'학생은 그 숙제를 내면 열림':f.openAt?fmtTime(f.openAt)+' 공개':'',f.cls?'':'모든 반',f.size?mb(f.size):''].filter(Boolean).join(' · ');
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(f.title||f.name||'파일')}</div><div class="job-m">${esc(meta)}</div></div><button class="dl" onclick="getAns('${esc(f.fid)}',this)">받기</button></div>`;
   };
   const day=f=>{const d=new Date(f.openAt||0);return f.openAt?(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일':'날짜 없음';}, g={};

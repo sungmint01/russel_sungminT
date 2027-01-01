@@ -221,6 +221,16 @@
     function btn(day, kind, label, sub) {
       return '<button type="button" class="hwh-b' + (sub ? ' sub' : '') + '" data-day="' + esc(day) + '" data-kind="' + esc(kind) + '" aria-label="' + esc(KIND[kind][0] + ' ' + label) + '">' + (sub ? '' : CAM) + label + '</button>';
     }
+    // 프린트를 두 버전 이상 냈으면 Core·Plus·Max 칸을 따로 둔다 (칸마다 그 버전의 결과와 답지)
+    function lvOf(x) { var m = /(Core|Plus|Max)\s*\)?$/i.exec(String(x.t.title || '')); return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : ''; }
+    function vers(got) {
+      var o = ['Core', 'Plus', 'Max'];
+      return got.slice().sort(function (a, b) { return (o.indexOf(lvOf(a)) + 4) % 4 - (o.indexOf(lvOf(b)) + 4) % 4; });
+    }
+    function head(k, got) { return KIND[k === '프린트' && got.length === 1 && lvOf(got[0]) || k][0]; }
+    function rest(got, pre) {     // 둘 이상일 때의 버전 칸들
+      return got.length < 2 ? '' : vers(got).map(function (x) { return '<div class="hwh-r ver"><div class="hwh-m"><b>' + (pre || '') + KIND[lvOf(x) || '프린트'][0] + '</b></div>' + res([x]) + '</div>'; }).join('');
+    }
     function home() {
       if (stopped || !jobs) return;
       // 새 결과부터. 누적테스트는 교실에서 보는 것이라 여기에 넣지 않는다
@@ -237,8 +247,8 @@
           used = used.concat(got);
           // 한 숙제를 여러 번 나눠 냈으면 끝난 것도 함께 보인다 (결과가 기록에 들어갔으면 아래 결과로 보인다)
           var more = mine.slice(1).filter(function (x) { return x.status === 'done' && (x.tests || []).join() !== (j.tests || []).join() && !found([x], graded).length; });
-          return '<div class="hwh-r"><div class="hwh-m"><b>' + KIND[k][0] + '</b>' + (j ? state(j, got) + more.map(function (x) { return state(x); }).join('') : '<p>' + KIND[k][1] + '</p>') + '</div>' +
-            (!j ? btn(day, k, '올리기') : j.status === 'failed' ? btn(day, k, '다시 올리기') : k === '프린트' ? btn(day, k, '더 올리기', 1) : '') + res(got) + '</div>';
+          return '<div class="hwh-r"><div class="hwh-m"><b>' + head(k, got) + '</b>' + (j ? state(j, got) + more.map(function (x) { return state(x); }).join('') : '<p>' + KIND[k][1] + '</p>') + '</div>' +
+            (!j ? btn(day, k, '올리기') : j.status === 'failed' ? btn(day, k, '다시 올리기') : k === '프린트' ? btn(day, k, '더 올리기', 1) : '') + (got.length < 2 ? res(got) : '') + '</div>' + rest(got);
         }).join('') + '</div>';
       } else h = '<div class="hwh-top"><h2 class="card-title">숙제</h2></div>';
       // 지난 숙제: 올린 것과, 조교가 걷어서 채점한 것(올린 기록 없이 결과만 있음)
@@ -250,8 +260,9 @@
       graded.filter(function (x) { return used.indexOf(x) < 0; }).slice(0, 12).forEach(function (x) { old.push({ at: String(x.date), day: String(x.date), kind: x.t.type === 'book' ? '교재' : '프린트', got: [x] }); });
       old.sort(function (a, b) { return b.at.localeCompare(a.at); });
       if (old.length) h += '<div class="hwh-old"><h3>지난 숙제</h3>' + old.slice(0, all ? old.length : 1).map(function (o) {
-        return '<div class="hwh-r"><div class="hwh-m"><b>' + (o.day ? md(o.day) + '(' + dow(o.day) + ') ' : '') + (KIND[o.kind] || KIND[''])[0] + '</b>' + (o.j ? state(o.j, o.got) : '') + '</div>' +
-          (o.j && o.j.status === 'failed' && KIND[o.kind] ? btn(o.day, o.kind, '다시 올리기', 1) : '') + res(o.got) + '</div>';
+        var dt = o.day ? md(o.day) + '(' + dow(o.day) + ') ' : '';
+        return '<div class="hwh-r"><div class="hwh-m"><b>' + dt + (KIND[o.kind] ? head(o.kind, o.got) : KIND[''][0]) + '</b>' + (o.j ? state(o.j, o.got) : '') + '</div>' +
+          (o.j && o.j.status === 'failed' && KIND[o.kind] ? btn(o.day, o.kind, '다시 올리기', 1) : '') + (o.got.length < 2 ? res(o.got) : '') + '</div>' + rest(o.got, dt);
       }).join('') + (old.length > 1 ? '<button type="button" class="hwu-more" data-a="more" aria-expanded="' + all + '">' + (all ? '접기' : '지난 숙제 ' + (old.length - 1) + '개 더 보기') + '</button>' : '') + '</div>';
       el.innerHTML = '<section class="card hwh" aria-label="숙제 올리기">' + h + '</section>';
       if (drawn) drawn();
