@@ -2,7 +2,8 @@
    - 관리자: 학생·학부모가 질문·상담·플래너를 올리면 알림
    - 학생·학부모: 선생님이 질문에 답하거나 수업 기록을 올리면 알림 (학생은 전달사항·플래너 코멘트도)
    로그인 서버(Cloudflare Worker /push/…)가 알림을 켜 둔 기기로 바로 보낸다.
-   알림은 기기마다 따로 켜고 끈다: 알림을 받고 싶은 폰의 브라우저에서 이 창을 열어 누른다. 언제든 다시 열어 끌 수 있다.
+   알림은 기기마다 따로 켜고 끈다. 언제든 다시 열어 끌 수 있다.
+   홈 화면 아이콘으로 연 앱에서만 켤 수 있다 (2027-01-01 성민 결정). 브라우저에서는 권한을 묻지 않고 앱에서만 된다고 안내하며, 전에 브라우저에서 켠 알림은 끈다
    smPushOpen('admin' | 'student' | 'parent') */
 (function () {
   'use strict';
@@ -41,6 +42,24 @@
   var LS_ON = 'smPushOn', LS_ASKED = 'smPushChoice';   // LS_ASKED: 처음 묻는 창에서 받기·받지 않기를 직접 고른 적이 있는가
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  // 갤럭시는 브라우저와 앱이 알림 등록을 같이 쓴다. 앱에서 켠(또는 앱을 연 적이 있는) 기기라는 표시가 있으면 브라우저에서 끄지 않는다
+  var LS_APP = 'smPushApp';
+  function inApp() { return !!(window.smIconHere && smIconHere()); }
+  async function curSub() {
+    if (!supported()) return null;
+    var r = await navigator.serviceWorker.getRegistration();
+    return r ? r.pushManager.getSubscription() : null;
+  }
+  // 앱: 쓰던 알림을 앱 것으로 표시한다. 브라우저: 전에 브라우저에서 켠 알림을 끈다 (서버의 등록은 다음에 보낼 때 저절로 지워진다)
+  async function settle() {
+    try {
+      var s = await curSub();
+      if (inApp()) { if (s) lsSet(LS_APP, '1'); return; }
+      if (lsGet(LS_APP) === '1') return;
+      if (s) { await s.unsubscribe(); try { localStorage.removeItem(LS_ASKED); } catch (e) {} }   // 앱을 열면 다시 묻는다
+      mark(false);
+    } catch (e) {}
+  }
   function mark(on) {
     if (on != null) lsSet(LS_ON, on ? '1' : '0');
     var v = lsGet(LS_ON) === '1';
@@ -84,6 +103,7 @@
   }
   // 알림 켜기. 돌려주는 값: 'ok' | 'denied'(브라우저에서 막힘). 그 밖의 실패는 오류로 던진다
   async function enable(kinds) {
+    if (!inApp()) throw new Error('알림은 앱에서만 켤 수 있어요');
     var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if (perm !== 'granted') return 'denied';
     await navigator.serviceWorker.ready;
@@ -91,13 +111,25 @@
     if (sub && !sameKey(sub, st.key)) { await sub.unsubscribe(); sub = null; }
     if (!sub) sub = await st.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(st.key) });
     var d = await call('/push/sub', { sub: sub.toJSON(), kinds: kinds });
-    st.sub = sub; st.mine = d.kinds; mark(true);
+    st.sub = sub; st.mine = d.kinds; lsSet(LS_APP, '1'); mark(true);
     return 'ok';
   }
-  var DENIED = '브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 알림을 "허용"으로 바꾼 뒤 다시 눌러 주세요';
+  var DENIED = '알림이 막혀 있어요. 폰 설정의 알림에서 "성민T"(없으면 쓰는 인터넷 앱)를 찾아 허용으로 바꾼 뒤 다시 눌러 주세요';
+  // 브라우저로 열었을 때: 권한을 묻지 않고 앱에서만 된다고 알린다
+  async function onlyApp() {
+    var s = null; try { s = await curSub(); } catch (e) {}
+    var box = $('pushBody'); if (!box) return;
+    box.innerHTML = '<div style="font-size:15px;font-weight:700;margin-bottom:6px">알림은 앱에서만 받을 수 있어요</div>' +
+      '<div style="font-size:13.5px;line-height:1.7;color:#5F5B85;margin-bottom:14px">홈 화면의 S 아이콘으로 열고, 거기서 알림을 켜 주세요. 아이콘이 없으면 먼저 만들어 주세요.</div>' +
+      (window.smIconOpen ? '<button type="button" id="pushIcon" style="' + BTN1 + '">아이콘 만들기</button>' : '') +
+      (s ? '<button type="button" id="pushOff" style="' + BTN2 + '">이 기기 알림 끄기</button>' : '');
+    if ($('pushIcon')) $('pushIcon').onclick = function () { close(); smIconOpen(); };
+    if (s) { st.sub = s; $('pushOff').onclick = turnOff; }
+  }
   async function load() {
     var box = $('pushBody');
-    if (!supported()) { box.innerHTML = '<div style="font-size:14px;line-height:1.7">이 브라우저는 알림을 받을 수 없어요. 삼성 인터넷이나 크롬에서 열어 주세요.<br><span style="font-size:12px;color:#7B76A8">아이폰은 홈 화면에 만든 아이콘으로 열어야 알림을 켤 수 있어요. 오른쪽 위 계정 메뉴의 "아이콘 만들기"를 눌러 주세요.</span></div>'; return; }
+    if (!inApp()) { await settle(); return onlyApp(); }
+    if (!supported()) { box.innerHTML = '<div style="font-size:14px;line-height:1.7">이 폰은 알림을 받을 수 없어요. 폰을 최신 버전으로 업데이트한 뒤 다시 열어 주세요.</div>'; return; }
     try {
       await prepare();
       draw();
@@ -130,7 +162,7 @@
       var ep = st.sub.endpoint;
       await call('/push/unsub', { endpoint: ep });
       try { await st.sub.unsubscribe(); } catch (e) {}
-      st.sub = null; st.mine = null; mark(false); draw(); say('이 기기의 알림을 껐어요');
+      st.sub = null; st.mine = null; mark(false); if (inApp()) draw(); else await onlyApp(); say('이 기기의 알림을 껐어요');
     } catch (e) { say('끄지 못했어요. ' + ((e && e.message) || ''), true); }
     lock(false);
   }
@@ -188,7 +220,8 @@
     };
   }
   function firstRun() {
-    mark();
+    mark(); settle();
+    if (!inApp()) return;      // 브라우저에서는 묻지 않는다
     var who = whoHere();
     if ((who !== 'student' && who !== 'parent') || !supported()) return;
     if (lsGet(LS_ASKED) === '1') return;

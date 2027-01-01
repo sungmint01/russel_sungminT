@@ -1,5 +1,5 @@
 /* 홈 화면 아이콘 만들기 — 학생·학부모·관리자 화면이 같이 쓴다 (2027-01-01). 관리자에게는 묻지 않고 '가끔 쓰는 도구'의 단추로만 연다
-   - 폰·태블릿에서 처음 로그인했을 때 한 번만 묻는다: 허용 / 거절. 그다음에 알림을 묻는다 (sm-push.js 가 smIconBusy 를 보고 기다린다)
+   - 폰·태블릿에서 처음 로그인했을 때 한 번만 묻는다: 허용 / 거절. 알림은 아이콘으로 연 앱에서만 묻는다 (sm-push.js)
    - 오른쪽 위 계정 메뉴의 '아이콘 만들기'로 언제든 다시 연다 (sm-ui.js 가 단추를 넣는다)
    - 안드로이드는 브라우저의 설치 창을 바로 띄우고, 아이폰은 사이트가 대신할 수 없어 순서를 보여 준다
    - 아이콘 그림은 app-icon.png(s 로고), 이름과 여는 화면은 app-student·app-parent·app-admin.webmanifest */
@@ -36,7 +36,7 @@
   // 갤럭시는 설치할 때 폰이 앱을 검사하겠다고 물을 수 있다 (2027-01-01 성민 폰에서 확인)
   var SCAN = phone && !iph ? p('<b>검사</b>하라는 창이 나오면 검사를 누르고, 끝난 뒤 <b>설치</b>를 눌러 주세요.') : '';
   function end(t, more) {
-    box(t, p('이제 홈 화면의 S 아이콘을 누르면 바로 열려요.') + (more || '') + '<button type="button" id="iconEnd" style="' + B1 + 'margin-bottom:0">확인</button>');
+    box(t, p('이제 홈 화면의 S 아이콘을 누르면 바로 열려요. 알림도 그 아이콘으로 열어야 받을 수 있어요.') + (more || '') + '<button type="button" id="iconEnd" style="' + B1 + 'margin-bottom:0">확인</button>');
     $('iconEnd').onclick = close;
   }
   async function install() {
@@ -64,7 +64,7 @@
           : sam ? ['화면 아래 메뉴(줄 세 개)를 눌러요.', '<b>현재 페이지 추가</b>를 눌러요.', '<b>홈 화면</b>을 고르고 <b>추가</b>를 눌러요.']
             : phone ? ['오른쪽 위 점 세 개를 눌러요.', '<b>홈 화면에 추가</b>를 눌러요.', '<b>설치</b>나 <b>추가</b>를 누르면 끝나요.']
               : ['주소창 오른쪽의 설치 단추나, 브라우저 메뉴의 <b>앱 설치</b>를 눌러요.', '안 보이면 <b>Ctrl + D</b>로 즐겨찾기에 넣을 수 있어요.']) +
-        (iph ? p('알림도 이 아이콘으로 열어야 받을 수 있어요. 처음 열 때는 한 번 더 로그인해요.') : SCAN) + fin);
+        p('알림도 이 아이콘으로 열어야 받을 수 있어요.' + (iph ? ' 처음 열 때는 한 번 더 로그인해요.' : '')) + SCAN + fin);
     }
     $('iconEnd').onclick = close;
   }
@@ -75,7 +75,7 @@
   // 알림을 묻는 창은 아이콘 창이 끝난 뒤에 뜬다
   window.smIconBusy = function () { return !!$('iconOv') || (!ready && need()); };
   function ask() {
-    box('홈 화면에 아이콘을 만들까요?', p('다음부터 주소를 찾지 않고 아이콘만 눌러 바로 들어올 수 있어요.') +
+    box('홈 화면에 아이콘을 만들까요?', p('다음부터 주소를 찾지 않고 아이콘만 눌러 바로 들어올 수 있어요. 알림도 아이콘으로 열어야 받을 수 있어요.') +
       '<button type="button" id="iconYes" style="' + B1 + '">허용</button><button type="button" id="iconNo" style="' + B2 + 'margin-bottom:0">거절</button>' +
       '<div style="font-size:12px;line-height:1.6;color:#6B6690;margin-top:10px;text-align:center">나중에 오른쪽 위 계정 메뉴에서도 만들 수 있어요</div>');
     $('iconNo').onclick = function () { put(); close(); };
