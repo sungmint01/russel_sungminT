@@ -136,7 +136,7 @@
     [].forEach.call(at, function (box) {
       var q = box.getAttribute('data-q'), b = p.v[q];
       if (!b || !/^[A-Za-z0-9+\/=]+$/.test(b)) return;
-      box.innerHTML = '<button type="button" class="smo-fb" aria-label="' + esc(q) + '번 문제와 풀이 크게 보기"><img alt="' + esc(q) + '번 문제와 풀이" src="data:image/jpeg;base64,' + b + '"></button>';
+      box.innerHTML = '<button type="button" class="smo-fb" aria-label="' + esc(q) + '번 문제와 풀이 크게 보기"><img alt="' + esc(q) + '번 문제와 풀이" src="data:image/' + (b.slice(0, 4) === 'UklG' ? 'webp' : 'jpeg') + ';base64,' + b + '"></button>';
       box.firstChild.onclick = function () { big(q + '번 문제와 풀이', box.querySelector('img').src, this); };
     });
   };

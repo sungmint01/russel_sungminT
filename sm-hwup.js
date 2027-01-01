@@ -2,7 +2,7 @@
    사진 여러 장을 휴대폰에서 PDF 한 개로 묶어 로그인 서버(POST /hw/up)로 보낸다. 노트북이 쪽을 알아보고 채점한다.
    상태는 POST /hw/my 로 받는다. 서버에 이 기능이 없으면(옛 코드) 아무것도 그리지 않는다.
    sm-auth.js(smWorkerJson) 뒤에 불러야 한다.
-     smHwStart(넣을 자리, 그날 수업 기록의 숙제 글을 주는 함수)   학생 첫 화면의 숙제 칸. 숙제마다 올리기 단추가 하나씩 있다. 멈추는 함수를 돌려준다
+     smHwStart(넣을 자리, 그날 수업 기록의 숙제 글을 주는 함수, 숙제 채점 결과 [{t, date}] 를 주는 함수, 그린 뒤 부를 함수)   학생 첫 화면의 숙제 칸. 숙제마다 올리기 단추가 하나씩 있다. 멈추는 함수를 돌려준다
    어느 수업의 숙제인지는 서버가 정한다: 수업한 날 오후 6시부터 다음 수업 날 오후 6시까지 그 수업의 숙제 (성민 결정 1/1).
    누적테스트는 교실에서 보므로 올리는 칸이 없다. */
 (function () {
@@ -43,6 +43,8 @@
       '.hwh-note{font-size:13px;color:#5C5680;line-height:1.6;margin:6px 0 0;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}' +
       '.hwh-r{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #EFECF9}.hwh-r:first-child{border-top:0}.hwh-rs{margin-top:8px}.hwh-rs .hwh-r:last-child{padding-bottom:0}' +
       '.hwh-m{flex:1;min-width:0}.hwh-m b{display:block;font-size:15px;font-weight:700;color:#3D3860}.hwh-m p{font-size:13px;color:#5C5680;line-height:1.55;margin:2px 0 0;word-break:keep-all}.hwh-m .ok{color:#2A6352;font-weight:700}.hwh-m .no{color:#B0497A;font-weight:700}.hwh-m .wait{color:#5443D6;font-weight:700}' +
+      '.hwh-r{flex-wrap:wrap}.hwh-t{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;gap:6px;margin-top:-2px}.hwh-t .smt-top{min-height:36px;cursor:pointer}.hwh-t .smt-i:has(.smd-btn) .smt-ti{color:#5443D6;text-decoration:underline;text-underline-offset:3px}' +
+      '.hwh-old{border-top:1px solid #EFECF9;margin-top:14px;padding-top:14px}.hwh-old h3{font-size:13px;font-weight:700;color:#5C5680;margin:0}.hwh-old .hwh-r:last-child{padding-bottom:0}' +
       '.hwh-b{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;min-width:104px;min-height:48px;padding:0 16px;border:1px solid #5443D6;border-radius:24px;background:#5443D6;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
       '.hwh-b.sub{background:#fff;border-color:#D9D3F0;color:#5443D6;font-size:13px}.hwh-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.hwh-b:active{transform:scale(.97)}.hwh-b:focus-visible,.hwu-more:focus-visible{outline:2px solid #6B5FB8;outline-offset:2px}' +
       '.hwu-more{width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#5C5680;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}' +
@@ -149,7 +151,7 @@
     box.querySelector('button').onclick = end; document.body.appendChild(box); box.querySelector('button').focus();
   }
 
-  window.smHwStart = function (el, text) {
+  window.smHwStart = function (el, text, results, drawn) {
     var pics = [], d = null, jobs = null, busy = '', err = '', all = false, stopped = false, tm = null, to = null, sheet = null;   // to: 지금 올리는 숙제 {day, kind}
 
     function kinds() {
@@ -158,37 +160,63 @@
       jobs.forEach(function (j) { if (j.day === day && KIND[j.kind] && j.kind && ks.indexOf(j.kind) < 0) ks.push(j.kind); });   // 올린 뒤에 숙제 글이 바뀌어도 낸 것은 보인다
       return ks;
     }
-    function state(j) {
+    function state(j, got) {
       var s = ST[j.status] || ST.uploaded, p = '<p class="' + s[1] + '">' + s[0] + '</p>';
-      if (j.tests && j.tests.length) p += '<p>' + esc(j.tests.join(', ')) + '</p>';
+      (j.tests || []).forEach(function (t) { if (!(got || []).some(function (x) { return x.t.title === t || x.t.code === t; })) p += '<p>' + esc(t) + '</p>'; });
       if (j.msg && /^(done|failed)$/.test(j.status)) p += '<p>' + esc(j.msg) + '</p>';
       return p;
+    }
+    // 채점 결과: 이 작업들로 낸 시험지의 수업 기록. 같은 시험지를 다시 냈으면 마지막 것 하나
+    function found(js, all) {
+      var out = [];
+      js.forEach(function (j) {
+        if (j.status === 'done') (j.tests || []).forEach(function (t) {
+          var x = all.filter(function (x) { return x.t.title === t || x.t.code === t; })[0];
+          if (x && out.indexOf(x) < 0) out.push(x);
+        });
+      });
+      return out;
+    }
+    function res(got) {
+      return got.length && window.smTestsHtml ? '<div class="hwh-t">' + got.map(function (x) { return smTestsHtml({ a: x.t }, x.date); }).join('') + '</div>' : '';
     }
     function btn(day, kind, label, sub) {
       return '<button type="button" class="hwh-b' + (sub ? ' sub' : '') + '" data-day="' + esc(day) + '" data-kind="' + esc(kind) + '" aria-label="' + esc(KIND[kind][0] + ' ' + label) + '">' + (sub ? '' : CAM) + label + '</button>';
     }
     function home() {
       if (stopped || !jobs) return;
-      if (d.days && !d.cur && !jobs.length) { el.innerHTML = ''; return; }   // 개강 전
+      // 새 결과부터. 누적테스트는 교실에서 보는 것이라 여기에 넣지 않는다
+      var graded = (results ? results() : []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || (b.t.at || 0) - (a.t.at || 0); })
+        .filter(function (x, i, all) { return all.findIndex(function (y) { return y.t.title === x.t.title; }) === i; });      // 같은 시험지를 다시 냈으면 마지막 결과만
+      if (d.days && !d.cur && !jobs.length && !graded.length) { el.innerHTML = ''; if (drawn) drawn(); return; }   // 개강 전
       css();
-      var day = d.cur ? d.cur.day : '', h = '', t = d.cur && text && text(day) || '';
-      if (d.cur || !d.days) {
+      var day = d.cur ? d.cur.day : '', h = '', t = d.cur && text && text(day) || '', used = [], on = !!(d.cur || !d.days);
+      if (on) {
         h = '<div class="hwh-top"><h2 class="card-title">' + (day ? dow(day) + '요일 숙제 올리기' : '숙제 올리기') + '</h2>';
         if (day) { var e = new Date(d.cur.due + 9 * 3600000).toISOString().slice(0, 10); h += '<span class="hwh-due">' + md(e) + '(' + dow(e) + ') 오후 6시까지</span>'; }
         h += '</div>' + (t ? '<p class="hwh-note">' + esc(t) + '</p>' : '') + '<div class="hwh-rs">' + kinds().map(function (k) {
-          var mine = jobs.filter(function (j) { return j.day === day && j.kind === k; }), j = mine[0];
-          // 한 숙제를 여러 번 나눠 냈으면 끝난 것도 함께 보인다
-          var more = mine.slice(1).filter(function (x) { return x.status === 'done' && (x.tests || []).join() !== (j.tests || []).join(); });
-          return '<div class="hwh-r"><div class="hwh-m"><b>' + KIND[k][0] + '</b>' + (j ? state(j) + more.map(state).join('') : '<p>' + KIND[k][1] + '</p>') + '</div>' +
-            (!j ? btn(day, k, '올리기') : j.status === 'failed' ? btn(day, k, '다시 올리기') : k === '프린트' ? btn(day, k, '더 올리기', 1) : '') + '</div>';
+          var mine = jobs.filter(function (j) { return j.day === day && j.kind === k; }), j = mine[0], got = found(mine, graded);
+          used = used.concat(got);
+          // 한 숙제를 여러 번 나눠 냈으면 끝난 것도 함께 보인다 (결과가 기록에 들어갔으면 아래 결과로 보인다)
+          var more = mine.slice(1).filter(function (x) { return x.status === 'done' && (x.tests || []).join() !== (j.tests || []).join() && !found([x], graded).length; });
+          return '<div class="hwh-r"><div class="hwh-m"><b>' + KIND[k][0] + '</b>' + (j ? state(j, got) + more.map(function (x) { return state(x); }).join('') : '<p>' + KIND[k][1] + '</p>') + '</div>' +
+            (!j ? btn(day, k, '올리기') : j.status === 'failed' ? btn(day, k, '다시 올리기') : k === '프린트' ? btn(day, k, '더 올리기', 1) : '') + res(got) + '</div>';
         }).join('') + '</div>';
-      }
-      var old = jobs.filter(function (j) { return !(d.cur || !d.days) || j.day !== day; });
-      if (old.length) h += '<button type="button" class="hwu-more" data-a="more" aria-expanded="' + all + '">지난 숙제 ' + old.length + '개 ' + (all ? '접기' : '보기') + '</button>' +
-        (all ? old.map(function (j) {
-          return '<div class="hwh-r"><div class="hwh-m"><b>' + (j.day ? md(j.day) + '(' + dow(j.day) + ') ' : '') + (KIND[j.kind] || KIND[''])[0] + '</b>' + state(j) + '</div>' + (j.status === 'failed' && KIND[j.kind] ? btn(j.day, j.kind, '다시 올리기', 1) : '') + '</div>';
-        }).join('') : '');
+      } else h = '<div class="hwh-top"><h2 class="card-title">숙제</h2></div>';
+      // 지난 숙제: 올린 것과, 조교가 걷어서 채점한 것(올린 기록 없이 결과만 있음)
+      var old = jobs.filter(function (j) { return !on || j.day !== day; }).map(function (j) {
+        var got = found([j], graded).filter(function (x) { return used.indexOf(x) < 0; });
+        used = used.concat(got);
+        return { at: j.day || new Date(j.upAt + 9 * 3600000).toISOString().slice(0, 10), day: j.day, kind: j.kind, j: j, got: got };
+      });
+      graded.filter(function (x) { return used.indexOf(x) < 0; }).slice(0, 12).forEach(function (x) { old.push({ at: String(x.date), day: String(x.date), kind: x.t.type === 'book' ? '교재' : '프린트', got: [x] }); });
+      old.sort(function (a, b) { return b.at.localeCompare(a.at); });
+      if (old.length) h += '<div class="hwh-old"><h3>지난 숙제</h3>' + old.slice(0, all ? old.length : 1).map(function (o) {
+        return '<div class="hwh-r"><div class="hwh-m"><b>' + (o.day ? md(o.day) + '(' + dow(o.day) + ') ' : '') + (KIND[o.kind] || KIND[''])[0] + '</b>' + (o.j ? state(o.j, o.got) : '') + '</div>' +
+          (o.j && o.j.status === 'failed' && KIND[o.kind] ? btn(o.day, o.kind, '다시 올리기', 1) : '') + res(o.got) + '</div>';
+      }).join('') + (old.length > 1 ? '<button type="button" class="hwu-more" data-a="more" aria-expanded="' + all + '">' + (all ? '접기' : '지난 숙제 ' + (old.length - 1) + '개 더 보기') + '</button>' : '') + '</div>';
       el.innerHTML = '<section class="card hwh" aria-label="숙제 올리기">' + h + '</section>';
+      if (drawn) drawn();
     }
     // 올리기 창
     function draw() {
@@ -292,7 +320,9 @@
       if (wait) tm = setTimeout(function () { if (document.visibilityState === 'visible') load(); }, Math.max(wait, 2000));
     }
     function click(ev) {
-      var t = ev.target.closest('button'); if (!t || t.disabled) return;
+      var t = ev.target.closest('button'), top = !t && ev.target.closest('.hwh .smt-top');
+      if (top) { var go = top.parentNode.querySelector('.smd-btn'); if (go) go.click(); return; }      // 숙제 제목을 누르면 채점 결과
+      if (!t || t.disabled) return;
       var a = t.getAttribute('data-a'), x = t.getAttribute('data-x'), z = t.getAttribute('data-z'), k = t.getAttribute('data-kind');
       if (k != null) open(t.getAttribute('data-day'), k);
       else if (x != null) drop(+x);

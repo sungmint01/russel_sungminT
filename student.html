@@ -23,10 +23,10 @@
 <script src="sm-grades.js?v=e3ff252e"></script>
 <script src="sm-diag.js?v=47a019e4"></script>
 <script src="sm-book.js?v=0e029db9"></script>
-<script src="sm-scan-orig.js?v=7ebe088c"></script>
+<script src="sm-scan-orig.js?v=da616120"></script>
 <script src="sm-auth.js?v=ae46f878"></script>
 <script src="sm-notice.js?v=a38aba92"></script>
-<script src="sm-hwup.js?v=e64ba861"></script>
+<script src="sm-hwup.js?v=2ca16b93"></script>
 <script src="sm-push.js?v=02c73f0a"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
@@ -480,7 +480,7 @@ html.preauth #splash{display:flex}
         <button class="upload-btn" id="uploadBtn" onclick="uploadPlanner()" disabled>플래너 제출하기</button>
       </div>
     </div>
-    <div class="dc-sec">최근 숙제</div>
+    <div class="dc-sec">최근 수업 기록</div>
     <div class="dc-hw" id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
     <input type="date" id="planDate" style="display:none">
     <input type="file" id="fileInput" accept="image/*,.heic,.heif" onchange="onFileSelect(event)"
@@ -583,6 +583,14 @@ async function doLogin() {
   }
 }
 
+// 숙제 채점 결과 모두 (숙제 올리기 칸에 보인다, sm-hwup.js)
+function hwResults() {
+  const out = [];
+  Object.values(sessions || {}).forEach(x => x && x.date && Object.values(x.tests || {}).forEach(t => { if (t && isHwTest(t)) out.push({ t, date: x.date }); }));
+  return out;
+}
+function isHwTest(t) { return t.type === 'print' || t.type === 'book'; }
+
 function logout() {
   sessionStorage.removeItem('stuId');
   sessionStorage.removeItem('stuHash');
@@ -650,7 +658,7 @@ function showApp() {
   });
   // 숙제 올리기: 맨 위에 보임. 그날 수업 기록에 숙제를 적어 두었으면 그 글도 함께 보인다
   if (_hwStop) _hwStop();
-  _hwStop = smHwStart(document.getElementById('hwBox'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; });
+  _hwStop = smHwStart(document.getElementById('hwBox'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; }, hwResults, renderHomework);
   smNoticeStart(db, stuId);   // 선생님 전달사항: 이름 바로 아래에 보임
   // 상담 요청 (학생 본인 것만)
   db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });
@@ -727,7 +735,10 @@ function renderHomework() {
   const weekAgo = upTo ? addDays(upTo, -7)
     : _wd.getFullYear() + '-' + String(_wd.getMonth()+1).padStart(2,'0') + '-' + String(_wd.getDate()).padStart(2,'0');
   // 숙제·진도·클리닉·코멘트 중 하나라도 있으면 표시 대상
+  // 숙제 결과는 위 숙제 칸에 보이므로 여기서는 뺀다 (숙제 칸을 못 그렸으면 여기에 그대로)
+  const up = document.querySelector('#hwBox .hwh');
   const arr = Object.values(sessions)
+    .map(r => up && r && r.tests ? Object.assign({}, r, { tests: Object.fromEntries(Object.entries(r.tests).filter(([, t]) => t && !isHwTest(t))) }) : r)
     .filter(r => (r.hwC || r.prog || (r.cli && String(r.cli).trim()) || (r.comment && String(r.comment).trim()) || (window.smHasTests && smHasTests(r))) && r.date && r.date >= weekAgo && (!upTo || r.date <= upTo))
     .sort((a,b) => (b.date||'').localeCompare(a.date||''));
   const el = document.getElementById('hwContent');
