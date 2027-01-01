@@ -12,6 +12,7 @@ self.addEventListener('push', function (e) {
     body: String(d.body || '').slice(0, 120),
     tag: String(d.tag || 'sungmint'),
     renotify: true,
+    badge: self.registration.scope + 'app-badge.png',      // 상태창의 작은 그림 (안드로이드는 투명도만 읽어 한 가지 색으로 그린다)
     data: { url: String(d.url || '') }
   }));
 });
