@@ -174,7 +174,8 @@ function tdRender(t) {
     '<div style="font-size:16px;font-weight:700;flex:1">오늘 할 일 <span style="font-size:12.5px;font-weight:600;color:#6E6C78;margin-left:6px">' + tdMd(t.day) + ' · 학생 ' + t.students + '명</span></div>' +
     '<button class="btn-sm bo" onclick="tdOpenStart()">개강 날짜</button>' +
     '<button class="btn-sm bo" onclick="tdLoad()">새로 고침</button></div>' +
-    (t.before.length ? '<div class="td-sub" style="margin:-6px 0 12px">개강 전이라 뺀 반: ' + t.before.map(function (b) { return tdEsc(b.cls) + ' ' + tdMd(b.start); }).join(' · ') + '</div>' : ''), c = [];
+    (t.before.length ? '<div class="td-sub" style="margin:-6px 0 12px">개강 전이라 뺀 반: ' + t.before.map(function (b) { return tdEsc(b.cls) + ' ' + tdMd(b.start); }).join(' · ') + '</div>' : '') +
+    (typeof _scTell !== 'undefined' && _scTell === 0 ? '<div class="td-sub" id="tdTell" style="margin:-6px 0 12px"><span style="color:#C0346F;font-weight:600">채점이 멈춰도 알림을 받을 폰이 없어요.</span> 폰에서 성민T 관리자 앱을 열고 종 단추로 알림을 켜 주세요</div>' : ''), c = [];
 
   // 1. 상담 요청
   c[0] = tdCard('읽지 않은 상담 요청', cs.length, 'showConsultView()',

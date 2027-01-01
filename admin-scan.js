@@ -244,6 +244,7 @@ function showScanView() {
 }
 
 // 목록에서 한 줄 지우기. 수업 기록에 들어간 점수·진단지는 서버가 건드리지 않는다 (_scDel: 새 서버 코드에만 이 기능이 있다)
+var _scTell = null;   // 채점이 멈추면 알림을 받을 관리자 기기 수 (0이면 '오늘 할 일'에 알린다)
 var _scDel = false, _scHw = false;   // _scHw: 서버에 숙제 사진·첨삭 허용 기능이 있다 (admin-hwfb.js, admin-answers.js, admin-xlsx-import.js가 본다)
 function scCanDel(x) { return _scDel && /^(done|check|failed)$/.test(x.status); }
 async function scDel(id, btn) {
@@ -303,6 +304,7 @@ async function scLoad(quiet) {
   try {
     var d = await smWorkerJson('/scan/list', '{}', { 'Content-Type': 'application/json' });
     _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scSrv = !!d.reg; _scDel = !!d.del; _scHw = !!d.hw; _scErr = '';
+    if (_scTell !== d.tell) { _scTell = d.tell; if (mode === 'today' && typeof _tdLast !== 'undefined' && _tdLast) tdRender(_tdLast); }
   } catch (e) {
     _scErr = (e && (e.code === 404 || e.code === 500)) ?
       '로그인 서버에 스캔 채점 기능이 아직 없어요. 로그인 서버(Worker)를 새 코드로 바꾸면 보여요.' :
