@@ -33,8 +33,10 @@
     var b = o.querySelector('button'); if (b) b.focus();
   }
   function p(t) { return '<div style="font-size:13.5px;line-height:1.7;color:#5F5B85;margin-bottom:14px">' + t + '</div>'; }
-  function end(t) {
-    box(t, p('이제 홈 화면의 S 아이콘을 누르면 바로 열려요.') + '<button type="button" id="iconEnd" style="' + B1 + 'margin-bottom:0">확인</button>');
+  // 갤럭시는 설치할 때 폰이 앱을 검사하겠다고 물을 수 있다 (2027-01-01 성민 폰에서 확인)
+  var SCAN = phone && !iph ? p('<b>검사</b>하라는 창이 나오면 검사를 누르고, 끝난 뒤 <b>설치</b>를 눌러 주세요.') : '';
+  function end(t, more) {
+    box(t, p('이제 홈 화면의 S 아이콘을 누르면 바로 열려요.') + (more || '') + '<button type="button" id="iconEnd" style="' + B1 + 'margin-bottom:0">확인</button>');
     $('iconEnd').onclick = close;
   }
   async function install() {
@@ -42,7 +44,7 @@
     try {
       await e.prompt();
       var r = await e.userChoice;
-      if (r && r.outcome === 'accepted') end('홈 화면에 아이콘을 만들고 있어요'); else close();
+      if (r && r.outcome === 'accepted') end('홈 화면에 아이콘을 만들고 있어요', SCAN); else close();
     } catch (x) { how(); }
   }
   function steps(a) {
@@ -58,7 +60,7 @@
         '<button type="button" id="iconOut" style="' + B1 + '">밖에서 열기</button>' + fin);
       $('iconOut').onclick = function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname + location.search); };
     } else if (ev) {
-      box('홈 화면에 아이콘 만들기', p('아래 단추를 누르고, 이어서 나오는 창에서 한 번 더 눌러 주세요.') + '<button type="button" id="iconGo" style="' + B1 + '">만들기</button>' + fin);
+      box('홈 화면에 아이콘 만들기', p('아래 단추를 누르고, 이어서 나오는 창에서 한 번 더 눌러 주세요.') + SCAN + '<button type="button" id="iconGo" style="' + B1 + '">만들기</button>' + fin);
       $('iconGo').onclick = install;
     } else {
       box('이렇게 만들어요', steps(
@@ -66,7 +68,7 @@
           : sam ? ['화면 아래 메뉴(줄 세 개)를 눌러요.', '<b>현재 페이지 추가</b>를 눌러요.', '<b>홈 화면</b>을 고르고 <b>추가</b>를 눌러요.']
             : phone ? ['오른쪽 위 점 세 개를 눌러요.', '<b>홈 화면에 추가</b>를 눌러요.', '<b>설치</b>나 <b>추가</b>를 누르면 끝나요.']
               : ['주소창 오른쪽의 설치 단추나, 브라우저 메뉴의 <b>앱 설치</b>를 눌러요.', '안 보이면 <b>Ctrl + D</b>로 즐겨찾기에 넣을 수 있어요.']) +
-        (iph ? p('알림도 이 아이콘으로 열어야 받을 수 있어요. 처음 열 때는 한 번 더 로그인해요.') : '') + fin);
+        (iph ? p('알림도 이 아이콘으로 열어야 받을 수 있어요. 처음 열 때는 한 번 더 로그인해요.') : SCAN) + fin);
     }
     $('iconEnd').onclick = close;
   }
