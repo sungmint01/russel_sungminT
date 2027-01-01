@@ -101,17 +101,58 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     loginWait[key] = p;
     function done() { if (loginWait[key] === p) delete loginWait[key]; }
     p.then(done, done);
-    if (cred && cred.pw) p.then(function () { keepPw(role, cred.pw); }, function () {});
+    if (cred && cred.pw) p.then(function () { keepAfter(role, cred.pw); }, function (e) { if (e && e.code === 401) keepWrong(role, cred.pw); });
     return p;
   };
-  /* ── 비밀번호 저장 (2027-01-01) ──
-     비밀번호는 이 사이트가 적어 두지 않는다. 폰·브라우저의 비밀번호 저장 기능(구글·삼성·아이폰 암호)에 맡기고,
-     저장할지는 본인이 그 창에서 고른다. 저장했으면 다음 로그인 때 칸이 저절로 채워진다.
-     한 폰에서 학생·학부모·관리자를 같이 써도 섞이지 않게 이름을 나눈다. 여럿이 쓰는 조교 화면은 저장을 권하지 않는다 */
+  /* ── 비밀번호 저장 체크 (2027-01-01) ──
+     로그인 화면의 '비밀번호 저장'을 켜고 로그인하면 이 기기에만 적어 두었다가 다음에 칸을 채운다. 체크를 끄면 바로 지운다.
+     글자 그대로 두지 않고, 밖으로 꺼낼 수 없는 열쇠(WebCrypto)로 잠가 브라우저 저장소(IndexedDB smKeep)에 둔다. 서버로는 보내지 않는다.
+     여럿이 쓰는 조교 화면에는 넣지 않는다 */
   var PW_ID = { student: '성민T 학생', parent: '성민T 학부모', admin: '성민T 관리자' };
-  function keepPw(role, pw) {
-    if (!PW_ID[role] || !window.PasswordCredential || !navigator.credentials) return;   // 아이폰은 칸 모양을 보고 스스로 묻는다
-    try { navigator.credentials.store(new PasswordCredential({ id: PW_ID[role], name: PW_ID[role], password: pw })).catch(function () {}); } catch (e) {}
+  function keepDb(mode, fn) {
+    return new Promise(function (ok, no) {
+      var r = indexedDB.open('smKeep', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('pw'); };
+      r.onerror = function () { no(r.error); };
+      r.onsuccess = function () {
+        var d = r.result, t = d.transaction('pw', mode), q = fn(t.objectStore('pw'));
+        t.oncomplete = function () { d.close(); ok(q.result); };
+        t.onerror = t.onabort = function () { d.close(); no(t.error); };
+      };
+    });
+  }
+  async function keepSave(role, pw) {
+    try {
+      var k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+      var v = { k: k, iv: iv, d: await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(pw)) };
+      await keepDb('readwrite', function (o) { return o.put(v, role); });
+    } catch (e) {}      // 저장소를 못 쓰는 브라우저(사생활 보호 창 등)에서는 저장만 안 될 뿐 로그인은 된다
+  }
+  async function keepLoad(role) {
+    try {
+      var v = await keepDb('readonly', function (o) { return o.get(role); });
+      return v ? new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.iv }, v.k, v.d)) : '';
+    } catch (e) { return ''; }
+  }
+  function keepDrop(role) { return keepDb('readwrite', function (o) { return o.delete(role); }).catch(function () {}); }
+  // 로그인에 성공하면 체크대로 저장하거나 지운다. 저장해 둔 비밀번호가 틀리면(선생님이 되돌린 경우 등) 지운다
+  function keepAfter(role, pw) { var c = document.getElementById('smKeepPw'); if (PW_ID[role] && c) return c.checked ? keepSave(role, pw) : keepDrop(role); }
+  async function keepWrong(role, pw) { if (PW_ID[role] && await keepLoad(role) === pw) await keepDrop(role); }
+  function keepBox(role, inp) {
+    var l = document.createElement('label');
+    l.className = 'sm-keep';
+    l.style.cssText = 'display:flex;align-items:center;gap:8px;min-height:40px;margin:0 2px 8px;font-size:14px;color:var(--muted,#5C5680);cursor:pointer;text-align:left';
+    l.innerHTML = '<input type="checkbox" id="smKeepPw" style="width:18px;height:18px;margin:0;flex:none;accent-color:#5443D6"><span>비밀번호 저장</span>';
+    var c = l.firstChild, eye = function (v) { var w = inp.closest('.smui-pw'), b = w && w.querySelector('.smui-eye'); if (b) b.style.visibility = v ? '' : 'hidden'; };
+    c.onchange = function () { if (!c.checked) keepDrop(role); };
+    keepLoad(role).then(function (pw) {
+      if (!pw) return;
+      c.checked = true;
+      if (inp.value) return;
+      inp.value = pw; eye(false);      // 저장된 비밀번호는 남이 '보기'로 볼 수 없게, 고쳐 쓰기 시작하면 다시 보인다
+      inp.addEventListener('input', function f() { inp.removeEventListener('input', f); eye(true); });
+    });
+    return l;
   }
   function idField(role) {      // 비밀번호 저장 기능이 누구 것인지 알게 하는 보이지 않는 이름 칸
     var i = document.createElement('input');
@@ -132,6 +173,7 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     at.parentNode.insertBefore(f, at);
     f.appendChild(idField(role));
     while (f.nextSibling) { var n = f.nextSibling; f.appendChild(n); if (n === btn) break; }
+    f.insertBefore(keepBox(role, inp), at.nextSibling);
     inp.name = 'password'; inp.autocomplete = 'current-password';
     btn.type = 'submit'; btn.onclick = null; inp.onkeydown = null;      // 단추와 Enter 가 모두 아래 submit 한 곳으로 모인다
     inp.addEventListener('keydown', function (e) {      // 글쇠 이름이 Enter 로 오지 않는 자판
@@ -472,7 +514,8 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
       save.disabled = true; save.textContent = '변경 중...';
       try {
         await authedPost('/change-pw', { newPw: a, curPw: cur ? cur.value : '' });
-        changed = true; keepPw(role, a);
+        changed = true;
+        if (PW_ID[role] && await keepLoad(role)) await keepSave(role, a);      // 저장해 두고 쓰던 사람은 새 비밀번호로 바꿔 둔다
         bd.innerHTML = '';
         bd.appendChild(el('div', 'sm-ok', '비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.'));
         save.style.display = 'none';
