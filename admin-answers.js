@@ -79,7 +79,7 @@ function ansRenderList() {
   if (!el) return;
   var now = Date.now();
   var arr = Object.entries(ansFiles).filter(function (e) { return e[1]; })
-    .sort(function (a, b) { return (b[1].openAt || 0) - (a[1].openAt || 0); });
+    .sort(function (a, b) { return Math.abs((a[1].openAt || 0) - now) - Math.abs((b[1].openAt || 0) - now) || String(a[1].title).localeCompare(String(b[1].title), 'ko'); });   // 공개 시각이 지금과 가까운 것부터
   var used = arr.reduce(function (t, e) { return t + (Number(e[1].size) || 0); }, 0);
   var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
     '<div style="font-size:16px;font-weight:700">빠른답안·해설지</div>' +

@@ -122,6 +122,9 @@
       el.setAttribute('data-n', rest.length);      // 0이면 숙제 화면이 이 칸을 감춘다
       var lock = rest.filter(function (f) { return !isOpen(f, now); }).sort(function (a, b) { return a.openAt - b.openAt; });
       var open = rest.filter(function (f) { return isOpen(f, now); }).sort(function (a, b) { return b.openAt - a.openAt; });
+      // 미리 예약해 둔 답지가 많을 수 있다: 시각으로 여는 것은 바로 다음에 열리는 날의 것만 보인다
+      var nx = (lock.filter(function (f) { return !f.need; })[0] || {}).openAt;
+      lock = lock.filter(function (f) { return f.need || f.openAt === nx; });
       if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">' + (all.length ? '숙제마다 빠답·해설지 단추가 있어요' : '아직 올라온 빠른답안·해설지가 없어요') + '</div>'; return; }
       var h = '';
       lock.forEach(function (f) {

@@ -1061,10 +1061,17 @@ async function loadAns(){
     catch(e){el.innerHTML='<div class="empty">'+esc(e.message||'목록을 못 불러왔어요')+'</div>';return;}
   }
   if(!cur||!cur.ans||cur.cls!==cls) return;
-  const fs=ansCache.files.filter(f=>f.cls===cls||!f.cls).sort((a,b)=>b.openAt-a.openAt);
-  el.innerHTML=fs.length?fs.map(f=>{
+  const now=Date.now(), fs=ansCache.files.filter(f=>f.cls===cls||!f.cls).sort((a,b)=>b.openAt-a.openAt||a.title.localeCompare(b.title,'ko'));
+  // 공개 날짜마다 묶고, 지난 나흘부터 앞으로 사흘(다음 수업)까지만 펼쳐 둔다
+  const row=f=>{
     const meta=[f.kind==='sol'?'해설지':'빠른답안',f.openAt?fmtTime(f.openAt)+' 공개':'',f.cls?'':'모든 반',f.size?mb(f.size):''].filter(Boolean).join(' · ');
     return `<div class="job"><div class="job-main"><div class="job-t">${esc(f.title||f.name||'파일')}</div><div class="job-m">${esc(meta)}</div></div><button class="dl" onclick="getAns('${esc(f.fid)}',this)">받기</button></div>`;
+  };
+  const day=f=>{const d=new Date(f.openAt||0);return f.openAt?(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일':'날짜 없음';}, g={};
+  fs.forEach(f=>{(g[day(f)]=g[day(f)]||[]).push(f);});
+  el.innerHTML=fs.length?Object.keys(g).sort((a,b)=>Math.abs(g[a][0].openAt-now)-Math.abs(g[b][0].openAt-now)).map(k=>{
+    const t=g[k][0].openAt-now, near=t>-4*864e5&&t<3*864e5;
+    return `<details class="more"${near?' open':''}><summary>${k} (${g[k].length})</summary>${g[k].map(row).join('')}</details>`;
   }).join(''):'<div class="empty">이 반에 올린 빠른답안·해설지가 없어요</div>';
 }
 async function getAns(fid,btn){
