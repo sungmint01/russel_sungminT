@@ -365,7 +365,7 @@ details.more[open] summary:before{content:'▾ '}
   <div class="lbox">
     <div class="lico">T</div>
     <div class="l-ttl">조교</div>
-    <div class="l-sub">학생 시험지 올리기 · 채점 결과 받기</div>
+    <div class="l-sub">누적테스트 올리기 · 채점 결과 받기</div>
     <input class="inp" type="password" id="pwInp" placeholder="조교 비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter'||event.code==='Enter'||event.code==='NumpadEnter')taLogin()">
     <button class="btn pri" id="loginBtn" style="margin-top:12px" onclick="taLogin()">들어가기</button>
     <div class="err" id="loginErr"></div>
@@ -407,7 +407,7 @@ details.more[open] summary:before{content:'▾ '}
     <div class="err" id="mkErr"></div>
   </div>
   <div class="card" id="cardUp">
-    <div class="c-ttl">PDF 올리기</div>
+    <div class="c-ttl">누적테스트 올리기</div>
     <label class="drop" id="drop">
       <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
       <b>눌러서 파일 고르기</b>
@@ -447,7 +447,8 @@ details.more[open] summary:before{content:'▾ '}
 
 <script>
 /* 조교 화면 (2026-12 다시 만듦)
-   요일 → 그날 수업하는 반 → 반 전체·숙제·누테 PDF 올리기(노트북이 쪽마다 이름을 읽어 학생별로 나눔)
+   요일 → 그날 수업하는 반 → 누적테스트 PDF 올리기(노트북이 쪽마다 이름을 읽어 학생별로 나눔)
+   숙제는 학생이 직접 사진으로 올리므로(2027-01-01) 여기에는 누적테스트만 보인다. 숙제 검사 칸은 HW_CHECK 로 꺼 두었다.
    또는 학생 이름 → 그 학생 PDF 올리기 · 채점 결과 받기.
    반 수업 요일(smClassDays)·학생 명단은 로그인 서버의 /scan/roster가 읽어 준다 (Firebase 규칙은 그대로).
    PDF는 올리기 전에 이 화면에서 회색조 150dpi로 줄인다(장당 약 100KB).
@@ -467,6 +468,7 @@ const LIB_SRI={
   jspdf:'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA=='
 };
 const WD='일월화수목금토';
+const HW_CHECK=false;   // 조교의 숙제 검사 칸 (true 로 바꾸면 다시 보인다)
 const unfold=new Set();   // 학생 이름을 펼친 반 (다시 그려도 유지)
 let moreOpen=false;       // '수업 요일이 정해지지 않은 반'을 펼쳤는지 (다시 그려도 유지)
 let mk=null, ansCache=null;   // mk: 정오 확인 중인 작업 {id,status,tests,dirty}
@@ -547,10 +549,10 @@ function byCls(){
   return m;
 }
 const ST={uploaded:['run','처리 기다림'],grading:['run','채점 중'],done:['ok','채점완료'],failed:['fail','다시 필요'],check:['fail','정오 확인'],regrade:['run','다시 만드는 중']};
-// 반으로 올리는 세 단추. 종류는 파일 이름에 남긴다(반이름_숙제_파일.pdf). 채점은 쪽마다 시험을 알아보므로, 잘못 눌러 올려도 제대로 채점된다
+// 반으로 올리는 종류. 지금 단추는 누테(nt)만 보이고, all·hw 는 예전에 올린 것을 읽는 데만 쓴다. 종류는 파일 이름에 남긴다(반이름_숙제_파일.pdf). 채점은 쪽마다 시험을 알아보므로, 잘못 눌러 올려도 제대로 채점된다
 const WK={all:{tag:'전체',btn:'반 전체 PDF',ttl:'반 전체',note:'교재 숙제·숙제프린트·누테를 학생별로 모아 한 파일로 올려 주세요'},
   hw:{tag:'숙제',btn:'숙제 PDF',ttl:'숙제',note:'교재 숙제·숙제프린트만 모아 올려 주세요. Core·Plus·Max는 알아서 구분해요'},
-  nt:{tag:'누테',btn:'누테 PDF',ttl:'누테',note:'누적테스트만 모아 올려 주세요. 몇 회인지는 알아서 구분해요'}};
+  nt:{tag:'누테',btn:'누적테스트 올리기',ttl:'누적테스트',note:'누적테스트만 모아 올려 주세요. 몇 회인지는 알아서 구분해요'}};
 // 작업의 종류: 반으로 올린 것과 거기서 나뉜 학생 것만. 학생 한 명에게 직접 올린 것은 ''
 function wkOf(x){
   if(!x.whole&&!x.parent) return '';
@@ -604,7 +606,7 @@ function clsCard(cls,list){
   const done=list.filter(s=>stuState(s.id).c==='ok').length;
   const chk=list.filter(s=>needMarks(s.id));
   return `<div class="card rise"><div class="cls-h"><div class="cls-n">${esc(cls)}</div><div class="cls-m">${list.length}명${done?' · 채점완료 '+done:''}</div></div>`+
-    `<div class="acts">${Object.keys(WK).map(k=>`<button class="whole${k==='all'?'':' sub'}" onclick="openCls(this.dataset.c,'${k}')" data-c="${esc(cls)}" aria-label="${WK[k].btn} 올리기">${WK[k].btn}</button>`).join('')}</div>`+
+    `<div class="acts"><button class="whole" onclick="openCls(this.dataset.c,'nt')" data-c="${esc(cls)}">${WK.nt.btn}</button></div>`+
     `<button class="ansb" onclick="openAns(this.dataset.c)" data-c="${esc(cls)}">빠른답안·해설지</button>`+
     Object.keys(WK).map(k=>{const ws=wholeState(cls,k);return ws?`<div class="whole-st ${ws[0]}">오늘 ${WK[k].ttl}: ${esc(ws[1])}</div>`:'';}).join('')+
     (chk.length?`<div class="chk">정오 확인할 학생 ${chk.length}명 ${chk.map(s=>`<button onclick="openStu('${esc(s.id)}')">${esc(s.name)}</button>`).join('')}</div>`:'')+
@@ -641,7 +643,7 @@ function render(quiet){
 function openStu(sid){
   cur=students.find(s=>s.id===sid); if(!cur) return;
   mk=null;
-  openSheet(cur.name,cur.cls,'누테·숙제프린트·교재 숙제를 섞어서 한 번에 올려도 돼요<br>올리기 전에 용량을 자동으로 줄여요');
+  openSheet(cur.name,cur.cls,'이 학생의 누적테스트만 올려 주세요. 몇 회인지는 알아서 구분해요<br>올리기 전에 용량을 자동으로 줄여요');
 }
 function openAns(cls){
   cur={ans:true,cls,name:cls};
@@ -650,7 +652,7 @@ function openAns(cls){
 }
 function openCls(cls,k){
   const n=students.filter(s=>s.cls===cls).length; if(!n) return;
-  k=WK[k]?k:'all';
+  k=WK[k]?k:'nt';
   cur={whole:true,cls,name:cls,kind:k};
   openSheet(cls+' '+WK[k].tag,n+'명 · 이름을 읽어 학생별로 채점해요',WK[k].note+'<br>시험마다 이름이 있어야 해요. 못 읽은 쪽은 따로 받아서 그 학생만 다시 올리면 돼요');
 }
@@ -703,6 +705,7 @@ function hwAny(x){return !!(x&&(x.b||x.p||x.n));}
 function hwMissN(list){return list.filter(s=>hwAny(hwToday[s.id])).length;}
 async function hwGet(date){return (await smWorkerJson('/scan/hwget',JSON.stringify({date}),{'Content-Type':'application/json'})).items||{};}
 async function hwPeek(){
+  if(!HW_CHECK) return;
   try{hwToday=await hwGet(ymd(now3()));hwOn=true;}
   catch(e){hwOn=e.code!==404;}   // 서버가 아직 옛 버전(404)이면 단추를 보이지 않음
   render();
@@ -872,8 +875,8 @@ async function uploadScans(){
 /* ── 채점 결과 ── */
 async function loadJobs(){
   try{
-    const j=await smWorkerJson('/scan/list');
-    jobs=(j.jobs||[]).map(x=>x.msg?{...x,msg:x.msg.replace(/노트북이 가져가지 않아 지웠어요/,'채점하지 못했어요')}:x);keepDays=j.keepDays||7;
+    const j=await smWorkerJson('/scan/list');   // 학생이 올린 숙제 사진(photo)은 선생님 화면에서만 본다
+    jobs=(j.jobs||[]).filter(x=>!x.photo).map(x=>x.msg?{...x,msg:x.msg.replace(/노트북이 가져가지 않아 지웠어요/,'채점하지 못했어요')}:x);keepDays=j.keepDays||7;
   }catch(e){ if(cur) $('jobList').innerHTML='<div class="empty">목록을 못 불러왔어요. 잠시 뒤 다시 열어 주세요</div>'; return; }
   render(true);
   if(cur) renderJobs();
