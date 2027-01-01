@@ -4,7 +4,8 @@
 (function () {
   if (!/KAKAOTALK/i.test(navigator.userAgent || '')) return;
   window.SM_INAPP = true;
-  try { window.stop(); } catch (e) {}
+  // 뒤에 오는 화면을 모두 글자로만 읽게 해 아무것도 실행되지 않게 한다 (window.stop 은 사파리에서 '불러오는 중'이 끝나지 않는다)
+  document.write('<plaintext style="display:none">');
   var iph = /iPhone|iPad|iPod/.test(navigator.userAgent), here = location.href, B = 'display:block;width:100%;border:none;border-radius:14px;padding:15px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;';
   document.documentElement.innerHTML = '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>성민T</title></head>' +
     '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;background:#F4F4F8;color:#3D3860;font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',\'Noto Sans KR\',sans-serif;word-break:keep-all">' +
