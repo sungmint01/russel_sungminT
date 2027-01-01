@@ -101,8 +101,46 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     loginWait[key] = p;
     function done() { if (loginWait[key] === p) delete loginWait[key]; }
     p.then(done, done);
+    if (cred && cred.pw) p.then(function () { keepPw(role, cred.pw); }, function () {});
     return p;
   };
+  /* ── 비밀번호 저장 (2027-01-01) ──
+     비밀번호는 이 사이트가 적어 두지 않는다. 폰·브라우저의 비밀번호 저장 기능(구글·삼성·아이폰 암호)에 맡기고,
+     저장할지는 본인이 그 창에서 고른다. 저장했으면 다음 로그인 때 칸이 저절로 채워진다.
+     한 폰에서 학생·학부모·관리자를 같이 써도 섞이지 않게 이름을 나눈다. 여럿이 쓰는 조교 화면은 저장을 권하지 않는다 */
+  var PW_ID = { student: '성민T 학생', parent: '성민T 학부모', admin: '성민T 관리자' };
+  function keepPw(role, pw) {
+    if (!PW_ID[role] || !window.PasswordCredential || !navigator.credentials) return;   // 아이폰은 칸 모양을 보고 스스로 묻는다
+    try { navigator.credentials.store(new PasswordCredential({ id: PW_ID[role], name: PW_ID[role], password: pw })).catch(function () {}); } catch (e) {}
+  }
+  function idField(role) {      // 비밀번호 저장 기능이 누구 것인지 알게 하는 보이지 않는 이름 칸
+    var i = document.createElement('input');
+    i.type = 'text'; i.name = 'username'; i.autocomplete = 'username'; i.value = PW_ID[role]; i.readOnly = true; i.tabIndex = -1;
+    i.setAttribute('aria-hidden', 'true');
+    i.style.cssText = 'position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none';
+    return i;
+  }
+  // 로그인 칸과 단추를 form 으로 감싼다 (저장 기능은 form 을 보고 알아본다). 모양은 그대로
+  function loginForm() {
+    var pg = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+    var role = { student: 'student', textbook_q: 'student', grades: 'student', clinic: 'student', view: 'parent', admin: 'admin' }[pg];
+    var inp = document.querySelector('#loginPage input[type=password]'), btn = document.querySelector('#loginPage button[onclick]');
+    if (!role || !inp || !btn || inp.form) return;
+    var run = btn.onclick, at = inp.closest('.smui-pw') || inp, f = document.createElement('form');
+    if (!run || at.parentNode !== btn.parentNode) return;
+    f.style.display = 'contents'; f.method = 'post'; f.noValidate = true;
+    at.parentNode.insertBefore(f, at);
+    f.appendChild(idField(role));
+    while (f.nextSibling) { var n = f.nextSibling; f.appendChild(n); if (n === btn) break; }
+    inp.name = 'password'; inp.autocomplete = 'current-password';
+    btn.type = 'submit'; btn.onclick = null; inp.onkeydown = null;      // 단추와 Enter 가 모두 아래 submit 한 곳으로 모인다
+    inp.addEventListener('keydown', function (e) {      // 글쇠 이름이 Enter 로 오지 않는 자판
+      if (e.key !== 'Enter' && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) { e.preventDefault(); if (!btn.disabled) run.call(btn, e); }
+    });
+    f.addEventListener('submit', function (e) { e.preventDefault(); run.call(btn, e); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loginForm); else loginForm();
+
   // Enter 를 누르고 있을 때 저절로 되풀이되는 Enter 는 비밀번호 칸에서 버린다 (한 번 누르면 한 번만 보낸다)
   document.addEventListener('keydown', function (e) {
     var t = e.target;
@@ -379,9 +417,11 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     md.setAttribute('aria-modal', 'true');
     md.appendChild(el('div', 'sm-md-h', '비밀번호 변경'));
     md.appendChild(el('div', 'sm-md-sub', role === 'parent'
-      ? '학부모 화면에 들어올 때 쓸 비밀번호를 정해 주세요. 받으신 링크로도 계속 들어오실 수 있습니다.'
-      : '다음 로그인부터 새 비밀번호를 쓰면 됩니다.'));
-    var bd = el('div', 'sm-md-b');
+      ? '학부모 화면에 들어올 때 쓸 비밀번호를 정해 주세요. 바꾸면 로그아웃되고, 새 비밀번호로 다시 로그인합니다. 받으신 링크로도 계속 들어오실 수 있습니다.'
+      : '바꾸면 로그아웃되고, 새 비밀번호로 다시 로그인해요.'));
+    var bd = el('form', 'sm-md-b');
+    bd.onsubmit = function (e) { e.preventDefault(); };
+    if (PW_ID[role]) bd.appendChild(idField(role));
     function field(label, id) {
       bd.appendChild(el('label', 'sm-lb', label));
       var i = document.createElement('input');
@@ -405,7 +445,20 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     md.appendChild(ft);
     ov.appendChild(md);
     document.body.appendChild(ov);
-    function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    var changed = false;
+    function close() {
+      if (changed) { again(); return; }
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+    }
+    // 바꾼 뒤에는 어떻게 닫아도 로그아웃하고 로그인 화면으로 (학부모 링크의 token 은 주소에서 뺀다)
+    async function again() {
+      if (cancel.disabled) return;
+      cancel.disabled = true;
+      try { if (typeof window.flushPendingQ === 'function') window.flushPendingQ(); } catch (e) {}
+      try { sessionStorage.removeItem('stuId'); sessionStorage.removeItem('stuHash'); } catch (e) {}
+      await Promise.race([window.smLogout(), new Promise(function (ok) { setTimeout(ok, 3000); })]);
+      location.replace(location.pathname);
+    }
     cancel.onclick = close;
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     setTimeout(function () { (cur || n1).focus(); }, 50);
@@ -419,10 +472,11 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
       save.disabled = true; save.textContent = '변경 중...';
       try {
         await authedPost('/change-pw', { newPw: a, curPw: cur ? cur.value : '' });
+        changed = true; keepPw(role, a);
         bd.innerHTML = '';
-        bd.appendChild(el('div', 'sm-ok', '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰세요.'));
+        bd.appendChild(el('div', 'sm-ok', '비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.'));
         save.style.display = 'none';
-        cancel.textContent = '확인';
+        cancel.textContent = '다시 로그인'; cancel.className = 'sm-bt pri'; cancel.focus();
       } catch (e) {
         er.textContent = e.message;
         save.disabled = false; save.textContent = '변경하기';
