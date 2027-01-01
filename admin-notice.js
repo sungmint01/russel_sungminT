@@ -122,11 +122,13 @@
     drawList();
   }
 
-  window.showNoticeView = function (sid) {
+  // who: 학생 id 하나 또는 여럿, text: 미리 적어 둘 글 (적던 글이 없을 때만)
+  window.showNoticeView = function (who, text) {
     if (_busy) return;
     if (typeof closeSidebar === 'function') closeSidebar();
     ensureDom();
-    if (sid && students[sid]) { if (_edit) ntcCancel(); _pick = {}; _pick[sid] = 1; }
+    var ids = [].concat(who || []).filter(function (id) { return students[id]; });
+    if (ids.length) { if (_edit) ntcCancel(); _pick = {}; ids.forEach(function (id) { _pick[id] = 1; }); if (text && !el('ntcText').value.trim()) el('ntcText').value = text; }
     mode = 'notice'; uid_ = null;
     smShowPanel('noticeView');
     renderSidebar();

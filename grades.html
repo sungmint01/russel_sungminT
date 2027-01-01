@@ -10,15 +10,21 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>빠른답안·해설지 — 성민T</title>
+<title>숙제 — 성민T</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <script src="config.js?v=ab803fe5"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="sm-auth.js?v=ae46f878"></script>
+<script src="sm-grades.js?v=e3ff252e"></script>
+<script src="sm-diag.js?v=47a019e4"></script>
+<script src="sm-book.js?v=0e029db9"></script>
+<script src="sm-scan-orig.js?v=da616120"></script>
+<script src="sm-auth.js?v=8d147c60"></script>
 <script src="sm-notice.js?v=a38aba92"></script>
-<script src="sm-answers.js?v=ec970dae"></script>
+<script src="sm-chat.js?v=5de41e4b"></script>
+<script src="sm-hwup.js?v=4f2455b9"></script>
+<script src="sm-answers.js?v=07b18f44"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
 @font-face{font-family:'GmarketSans';font-weight:100 500;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
@@ -79,6 +85,20 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:20px;margin-bottom:16px}
 .card-title{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.3px;margin-bottom:12px}
 .empty-msg{text-align:center;padding:20px 0;color:var(--faint);font-size:14px;line-height:1.7}
+.card:has(>#ansList[data-n="0"]){display:none}   /* 숙제에 붙지 않는 답지가 없으면 감춤 */
+/* 수업 기록 줄 (student.html 과 같음) */
+.hw-latest{position:relative}
+.hw-item-date{font-size:13px;color:var(--accent-ink);font-weight:700;margin:10px 0 6px;display:flex;align-items:center;gap:6px}
+.hw-item-today{background:var(--panel-2);color:var(--accent-ink);border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700}
+.hw-more{font-size:12px;color:var(--faint);margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+.hw-row{display:flex;gap:10px;margin-top:8px;align-items:flex-start}
+.hw-row-k{flex:none;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--panel-2);
+  border-radius:99px;padding:3px 0;margin-top:1px;width:76px;text-align:center;white-space:nowrap}   /* 칩 너비 통일 (가장 긴 '숙제 피드백' 기준) */
+.hw-row-v{flex:1;min-width:0;font-size:14px;color:var(--ink);line-height:1.65;word-break:break-word}
+.hw-row-k.fb{color:var(--mint);background:var(--mint-tint)}
+.hw-empty{font-size:13px;color:var(--faint);padding:10px 0}
+.hw-wait{font-size:13px;line-height:1.7;color:var(--muted)}
+
 /* ── 하단 탭바 (student.html / textbook_q.html 동일 · 수정 시 양쪽 함께 교체) ── */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:800;display:flex;
   background:#FFFFFF;border-top:1px solid #E9E5F6;
@@ -106,8 +126,8 @@ html.preauth #splash{display:flex}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 </style>
-<link rel="stylesheet" href="sm-ui.css?v=f32c5c1f">
-<script src="sm-ui.js?v=b2e73304"></script>
+<link rel="stylesheet" href="sm-ui.css?v=cac3c5c3">
+<script src="sm-ui.js?v=e44e3674"></script>
 </head>
 <body>
 <div id="splash"><i></i></div>
@@ -116,7 +136,7 @@ html.preauth #splash{display:flex}
 <div id="loginPage">
   <div class="lbox">
     <div class="ico">S</div>
-    <div class="lbox-t" role="heading" aria-level="1">빠른답안·해설지</div>
+    <div class="lbox-t" role="heading" aria-level="1">숙제</div>
     <p class="sub">학생 비밀번호를 입력하세요</p>
     <input class="inp" type="password" id="pwInp" placeholder="비밀번호 입력" autocomplete="off"
       onkeydown="if(event.key==='Enter'||event.code==='Enter'||event.code==='NumpadEnter')doLogin()">
@@ -136,14 +156,50 @@ html.preauth #splash{display:flex}
     <h1 class="hdr-name" id="hdrName"></h1>
     <div class="hdr-sub" id="hdrSub"></div>
   </div>
-  <div class="card">
-    <div class="card-title">빠른답안·해설지</div>
+  <div id="smNotice" aria-live="polite"></div>
+  <!-- 숙제 올리기와 채점 결과 (sm-hwup.js) -->
+  <div id="hwBox"></div>
+  <div class="card" id="hwWait" style="display:none"><div class="card-title">숙제</div><p class="hw-wait">수업이 시작되면 여기에서 숙제를 올려요. 채점이 끝나면 진단지, 답안지 원본, 빠답, 해설지를 볼 수 있어요.</p></div>
+  <div class="card" id="ansCard">
+    <div class="card-title">다른 빠른답안·해설지</div>
     <div id="ansList"><div class="empty-msg">불러오는 중...</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">최근 수업 기록</div>
+    <div id="hwContent"><div class="hw-empty">불러오는 중...</div></div>
   </div>
 </div>
 
 <script>
-var db=null, currentStuId=null, _stopAns=null;
+var db=null, currentStuId=null, _stopAns=null, _hwStop=null, stuId=null, sessions={};   // stuId: 진단지·원본 보기(sm-diag.js, sm-scan-orig.js)가 쓴다
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+// 숙제 채점 결과 모두 (숙제 올리기 칸에 보인다, sm-hwup.js)
+function hwResults() {
+  const out = [];
+  Object.values(sessions || {}).forEach(x => x && x.date && Object.values(x.tests || {}).forEach(t => { if (t && isHwTest(t)) out.push({ t, date: x.date }); }));
+  return out;
+}
+function isHwTest(t) { return t.type === 'print' || t.type === 'book'; }
+
+// 수업 기록 한 건의 줄들. 선생님 코멘트(숙제 피드백)는 민트
+function hwRows(r, noTests) {
+  const one = (k, v, c) => v && String(v).trim() ? `<div class="hw-row"><span class="hw-row-k${c || ''}">${k}</span><span class="hw-row-v">${esc(String(v).trim()).split('\n').join('<br>')}</span></div>` : '';
+  return one('진도', r.prog) + one('숙제', r.hwC) + one('클리닉', r.cli) +
+    (!noTests && window.smHasTests && smHasTests(r) ? `<div class="hw-row"><span class="hw-row-k">시험·숙제</span><span class="hw-row-v">${smTestsHtml(r.tests, r.date)}</span></div>` : '') +
+    one('숙제 피드백', r.comment, ' fb');
+}
+// 최근 수업 기록 한 번치: 진도·숙제·클리닉·피드백과 누적테스트. 숙제 결과는 위 숙제 칸에 있다. 지난 기록은 학습 현황의 달력에서 본다
+function renderHomework() {
+  const up = document.querySelector('#hwBox .hwh');
+  document.getElementById('hwWait').style.display = up || !_hwReady ? 'none' : '';
+  const r = Object.values(sessions || {}).filter(x => x && x.date)
+    .map(x => up && x.tests ? Object.assign({}, x, { tests: Object.fromEntries(Object.entries(x.tests).filter(([, t]) => t && !isHwTest(t))) }) : x)
+    .filter(x => hwRows(x)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  document.getElementById('hwContent').innerHTML = !r ? '<div class="hw-empty">아직 수업 기록이 없어요</div>'
+    : '<div class="hw-item-date">' + (+r.date.slice(5, 7)) + '월 ' + (+r.date.slice(8, 10)) + '일</div>' + hwRows(r) + '<div class="hw-more">지난 기록은 학습 현황의 달력에서 날짜를 눌러 볼 수 있어요</div>';
+}
+let _hwReady = false;
+
 
 function getDB(){
   try{
@@ -171,6 +227,7 @@ async function doLogin(){
 function doLogout(){
   try{ sessionStorage.removeItem('stuId'); sessionStorage.removeItem('stuHash'); }catch(e){}
   if(_stopAns){ _stopAns(); _stopAns=null; }
+  if(_hwStop){ _hwStop(); _hwStop=null; }
   smLogout();
   currentStuId=null;
   document.getElementById('app').style.display='none';
@@ -204,15 +261,19 @@ function tryAutoLogin(){
 
 function loadApp(sid, p){
   endPreauth(false);
-  currentStuId=sid;
+  currentStuId=stuId=sid;
   document.getElementById('loginPage').style.display='none';
   document.getElementById('app').style.display='block';
   document.querySelector('.tabbar').style.display='flex';
   document.getElementById('hdrName').textContent=p.name||'';
   document.getElementById('hdrSub').textContent=[p.grade,p.subj||'수학'].filter(Boolean).join(' · ');
-  smNoticeStart(db, sid);
+  smNoticeStart(db, sid); smChatStart(db, sid);
+  if(_hwStop) _hwStop();
+  _hwStop=smHwStart(document.getElementById('hwBox'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; },
+    hwResults, function(){ _hwReady=true; renderHomework(); }, smAnsBtns);
+  db.ref('smSessions/'+sid).on('value', function(s){ sessions=s.val()||{}; if(_hwStop) _hwStop.draw(); if(_stopAns) _stopAns.draw(); renderHomework(); });
   if(_stopAns) _stopAns();
-  _stopAns=smWatchAnswers(document.getElementById('ansList'));
+  _stopAns=smWatchAnswers(document.getElementById('ansList'), function(){ if(_hwStop) _hwStop.draw(); }, hwResults);
 }
 </script>
 
@@ -241,7 +302,8 @@ function loadApp(sid, p){
   <nav class="tabbar" style="display:none">
     <a href="./student.html" id="tabPlan"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tb-lb">학습 현황</span></a>
     <a href="./textbook_q.html" id="tabBook"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-1.8-1.3-4.3-2-7-2v13c2.7 0 5.2.7 7 2 1.8-1.3 4.3-2 7-2v-13c-2.7 0-5.2.7-7 2z"/><path d="M12 6.5v13"/></svg></span><span class="tb-lb">교재 질문</span><span class="tb-badge" id="tbBadge"></span></a>
-    <a href="./grades.html" id="tabGrade" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">빠른답안·해설지</span></a>
+    <a href="./grades.html" id="tabGrade" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">숙제</span></a>
+    <a href="./clinic.html" id="tabClinic"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 12.5v5M9.5 15h5"/></svg></span><span class="tb-lb">클리닉</span></a>
   </nav>
 </body>
 </html>

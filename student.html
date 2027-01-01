@@ -24,10 +24,11 @@
 <script src="sm-diag.js?v=47a019e4"></script>
 <script src="sm-book.js?v=0e029db9"></script>
 <script src="sm-scan-orig.js?v=da616120"></script>
-<script src="sm-auth.js?v=ae46f878"></script>
+<script src="sm-auth.js?v=8d147c60"></script>
 <script src="sm-notice.js?v=a38aba92"></script>
-<script src="sm-hwup.js?v=2ca16b93"></script>
-<script src="sm-push.js?v=02c73f0a"></script>
+<script src="sm-chat.js?v=5de41e4b"></script>
+<script src="sm-hwup.js?v=4f2455b9"></script>
+<script src="sm-push.js?v=5efbd90f"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
 @font-face{font-family:'GmarketSans';font-weight:100 500;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
@@ -289,29 +290,10 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .badge-plan{background:var(--panel-2);color:var(--accent-ink)}
 .badge-done{background:var(--mint-tint);color:var(--mint)}
 
-/* ── 클리닉 신청 ── */
+/* 상담 칸 */
 .cb-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:20px 20px 14px;margin:0 0 16px}
 .cb-title{font-size:17px;font-weight:700;color:var(--ink);margin:0 0 4px;letter-spacing:-.3px}
 .cb-sub{font-size:13px;color:var(--faint);margin-bottom:14px}
-.cb-mine{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;
-  background:var(--mint-tint);border:1px solid var(--mint-line);border-radius:var(--r-inner);padding:12px 14px}
-.cb-mine-lb{font-size:12px;font-weight:700;color:var(--mint)}
-.cb-mine-v{font-size:15px;font-weight:700;color:var(--mint-ink);margin-top:3px;font-variant-numeric:tabular-nums}
-.cb-cancel{flex:none;height:32px;border:1px solid var(--mint-line);background:var(--surface);color:var(--mint);border-radius:99px;
-  padding:0 14px;font-size:13px;font-weight:700;cursor:pointer}
-.cb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;margin-bottom:8px;
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-inner);padding:10px 14px;
-  text-align:left;cursor:pointer;transition:border-color .2s,transform .2s var(--spring)}
-.cb-row:hover{border-color:var(--accent)}
-.cb-row:active{transform:scale(.99)}
-.cb-row.full{cursor:default;background:var(--panel);border-color:transparent}
-.cb-row.full:hover{border-color:transparent}
-.cb-row.full:active{transform:none}
-.cb-d{font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
-.cb-t{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
-.cb-row.full .cb-d,.cb-row.full .cb-t{color:var(--faint)}
-.cb-left{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--panel-2);border-radius:99px;padding:4px 11px}
-.cb-row.full .cb-left{color:var(--rose);background:var(--rose-tint)}
 /* 상담 요청 */
 .sc-inp{display:block;width:100%;min-height:96px;box-sizing:border-box;border:1px solid var(--control);border-radius:var(--r-inner);padding:12px 14px;
   font-size:15px;font-family:inherit;line-height:1.6;resize:vertical;outline:none;background:var(--surface);color:var(--ink);transition:border-color .2s}
@@ -330,7 +312,7 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .sc-reply{margin-top:8px;border-radius:12px;padding:10px 12px;white-space:pre-wrap;color:var(--mint-ink);background:var(--mint-tint)}
 .sc-reply-hd{font-size:12px;font-weight:700;color:var(--mint);margin-bottom:2px}
 .sc-wait{margin-top:6px;font-size:12px;color:var(--faint)}
-/* 큰 화면: 타임라인 왼쪽, 달력·클리닉 오른쪽 (#app은 JS가 display:block으로 켠다) */
+/* 큰 화면: 타임라인 왼쪽, 달력·상담 오른쪽 (#app은 JS가 display:block으로 켠다) */
 @media(min-width:1024px){
   #app{max-width:1100px;padding:0 32px 96px}
   .hdr{display:grid;grid-template-columns:1fr 520px;column-gap:32px;align-items:start}
@@ -369,8 +351,8 @@ html.preauth #splash{display:flex}
   animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="sm-ui.css?v=f32c5c1f">
-<script src="sm-ui.js?v=b2e73304"></script>
+<link rel="stylesheet" href="sm-ui.css?v=cac3c5c3">
+<script src="sm-ui.js?v=e44e3674"></script>
 </head>
 <body>
 <div id="splash"><i></i></div>
@@ -411,14 +393,15 @@ html.preauth #splash{display:flex}
         <div class="hdr-temp-txt" id="hTempTxt"></div>
       </div>
     </div>
-    <!-- 이름 바로 아래: 선생님 전달사항(sm-notice.js), 숙제 올리기(sm-hwup.js) -->
-    <div id="topBox"><div id="smNotice" aria-live="polite"></div><div id="hwBox"></div></div>
+    <!-- 이름 바로 아래: 선생님 전달사항(sm-notice.js) -->
+    <div id="topBox"><div id="smNotice" aria-live="polite"></div></div>
 
     <div class="hdr-prog">
       <div class="hdr-prog-seg" id="hprogPlan"></div>
       <div class="hdr-prog-seg" id="hprogDone"></div>
     </div>
     <div class="hdr-prog-txt" id="hprogTxt"></div>
+    <div id="hwStat"></div>
 
     <div class="hdr-stats">
       <div class="hdr-stat"><span class="hs-lb">이번 달 계획</span><span class="hs-v" id="hsPlan">-</span></div>
@@ -480,8 +463,6 @@ html.preauth #splash{display:flex}
         <button class="upload-btn" id="uploadBtn" onclick="uploadPlanner()" disabled>플래너 제출하기</button>
       </div>
     </div>
-    <div class="dc-sec">최근 수업 기록</div>
-    <div class="dc-hw" id="hwContent"><div class="hw-empty">등록된 숙제가 없습니다</div></div>
     <input type="date" id="planDate" style="display:none">
     <input type="file" id="fileInput" accept="image/*,.heic,.heif" onchange="onFileSelect(event)"
       style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;left:-9999px">
@@ -504,13 +485,6 @@ html.preauth #splash{display:flex}
       </div>
       <div class="plan-cal-key"><span><i class="plan-cal-dot dot-plan-type"></i>계획</span><span><i class="plan-cal-dot dot-done-type"></i>완료</span></div>
     </div>
-  </div>
-  <!-- Clinic booking -->
-  <div class="cb-card" id="cbCard" style="display:none">
-    <h2 class="cb-title">클리닉 신청</h2>
-    <p class="cb-sub">자리가 남은 시간을 누르면 바로 신청돼요</p>
-    <div id="cbMine"></div>
-    <div id="cbList"></div>
   </div>
   <!-- 상담 요청 -->
   <div class="cb-card" id="scCard">
@@ -583,14 +557,6 @@ async function doLogin() {
   }
 }
 
-// 숙제 채점 결과 모두 (숙제 올리기 칸에 보인다, sm-hwup.js)
-function hwResults() {
-  const out = [];
-  Object.values(sessions || {}).forEach(x => x && x.date && Object.values(x.tests || {}).forEach(t => { if (t && isHwTest(t)) out.push({ t, date: x.date }); }));
-  return out;
-}
-function isHwTest(t) { return t.type === 'print' || t.type === 'book'; }
-
 function logout() {
   sessionStorage.removeItem('stuId');
   sessionStorage.removeItem('stuHash');
@@ -653,12 +619,12 @@ function showApp() {
   db.ref(`smSessions/${stuId}`).on('value', s => {
     sessions = s.val() || {};
     if (_hwStop) _hwStop.draw();
-    renderHomework();
     renderHeaderStats();
   });
-  // 숙제 올리기: 맨 위에 보임. 그날 수업 기록에 숙제를 적어 두었으면 그 글도 함께 보인다
+  // 지난 수업 숙제를 몇 개 냈는지 (올리기와 결과는 '숙제' 화면)
   if (_hwStop) _hwStop();
-  _hwStop = smHwStart(document.getElementById('hwBox'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; }, hwResults, renderHomework);
+  _hwStop = smHwStat(document.getElementById('hwStat'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; });
+  smChatStart(db, stuId);     // 선생님과 메시지: 종 옆 단추
   smNoticeStart(db, stuId);   // 선생님 전달사항: 이름 바로 아래에 보임
   // 상담 요청 (학생 본인 것만)
   db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });
@@ -668,8 +634,6 @@ function showApp() {
     renderPlanners(_planAll);
     renderPlanSlots();
   });
-  // 클리닉 신청: 오늘 이후 슬롯만 (키가 날짜로 시작)
-  loadClinicBooking();
   // OD4P는 쓰지 않아 숨김: 불러오지 않으면 달력 점·점수·상세 칸도 나타나지 않는다
   if (!SHOW_OD4P) return;
   // Load od4p - 오늘 날짜만 로드 (전체 트리 다운로드 방지)
@@ -724,43 +688,6 @@ function hwRows(r, noTests) {
     (!noTests && window.smHasTests && smHasTests(r) ? `<div class="hw-row"><span class="hw-row-k">시험·숙제</span><span class="hw-row-v">${smTestsHtml(r.tests, r.date)}</span></div>` : '') +
     one('숙제 피드백', r.comment, ' fb');
 }
-// ── Homework ──
-function renderHomework() {
-  const todayStr = today();
-  // 오늘로부터 7일 전
-  // 타임존 버그 없는 7일 전 계산
-  const _wd = new Date(); _wd.setDate(_wd.getDate() - 7);
-  // 달력에서 고른 날(_baseDate)이 있으면 그날 기준 7일, 그날 이후 기록은 제외
-  const upTo = (typeof _baseDate !== 'undefined' && _baseDate) ? _baseDate : null;
-  const weekAgo = upTo ? addDays(upTo, -7)
-    : _wd.getFullYear() + '-' + String(_wd.getMonth()+1).padStart(2,'0') + '-' + String(_wd.getDate()).padStart(2,'0');
-  // 숙제·진도·클리닉·코멘트 중 하나라도 있으면 표시 대상
-  // 숙제 결과는 위 숙제 칸에 보이므로 여기서는 뺀다 (숙제 칸을 못 그렸으면 여기에 그대로)
-  const up = document.querySelector('#hwBox .hwh');
-  const arr = Object.values(sessions)
-    .map(r => up && r && r.tests ? Object.assign({}, r, { tests: Object.fromEntries(Object.entries(r.tests).filter(([, t]) => t && !isHwTest(t))) }) : r)
-    .filter(r => (r.hwC || r.prog || (r.cli && String(r.cli).trim()) || (r.comment && String(r.comment).trim()) || (window.smHasTests && smHasTests(r))) && r.date && r.date >= weekAgo && (!upTo || r.date <= upTo))
-    .sort((a,b) => (b.date||'').localeCompare(a.date||''));
-  const el = document.getElementById('hwContent');
-  if (!arr.length) {
-    el.innerHTML = '<div class="hw-empty">최근 1주일 내 기록이 없습니다</div>';
-    return;
-  }
-  const r = arr[0];
-  const [y,m,d] = r.date.split('-');
-  const isToday = r.date === todayStr;
-  const more = arr.length > 1
-    ? `<div class="hw-more">이전 기록 ${arr.length - 1}건은 아래 달력에서 볼 수 있어요</div>` : '';
-
-  let rows = '';
-  rows = hwRows(r);
-
-  el.innerHTML = `<div class="hw-latest">
-      <div class="hw-item-date">${+m}월 ${+d}일${isToday ? '<span class="hw-item-today">오늘</span>' : ''}</div>
-      ${rows || '<div class="hw-empty">내용 없음</div>'}
-    </div>${more}`;
-}
-
 // ── Planner upload ──
 // 직접 고른 날짜는 그날 안에서는 유지하고, 날이 바뀌면 자동으로 오늘로 되돌린다
 
@@ -927,7 +854,7 @@ function renderPlanSlots() {
     if (ep) ep.className = 'hdr-prog-seg' + (a ? ' on' : '');
     if (ed) ed.className = 'hdr-prog-seg' + (b ? ' on' : '');
     var t = document.getElementById('hprogTxt');
-    if (t) t.textContent = '오늘 플래너 ' + ((a ? 1 : 0) + (b ? 1 : 0)) + ' / 2 제출';
+    if (t) t.innerHTML = '오늘 플래너 ' + ((a ? 1 : 0) + (b ? 1 : 0)) + ' / 2 제출<small>' + (a && b ? '다 냈어요' : [a ? '' : '계획', b ? '' : '완료'].filter(Boolean).join('·') + ' 플래너 남음') + '</small>';
   })();
 
   var lab = document.getElementById('tlActLb');
@@ -973,7 +900,7 @@ setInterval(function () {
   if (_dayKey !== t) {
     var first = (_dayKey === null);
     _dayKey = t;
-    if (!first) { if (_baseDate === t) _baseDate = null; renderPlanSlots(); renderHomework(); if (_planCalYear) renderPlanCal(); return; }
+    if (!first) { if (_baseDate === t) _baseDate = null; renderPlanSlots(); if (_planCalYear) renderPlanCal(); return; }
   }
   var base = baseDate();
   var want = (base === today()) && (nightHours() || !!findSubmission(addDays(base, 1), 'plan'));
@@ -1102,90 +1029,11 @@ function jumpToDate(ds) {
   _redo = false;
   _baseDate = ds || null;
   selectSlot('plan');
-  renderHomework();
   var w = document.getElementById('tlWrap');
   if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function startRedo() { _redo = true; renderPlanSlots(); openPicker(); }   // 버튼을 누르면 바로 사진 선택창
-
-// ── 클리닉 신청 ──
-// smClinicSlots/{날짜_시작}  date, start, end, cap / smClinicBookings/{slotId}/{stuId} = 신청 시각
-var _cbSlots = {}, _cbBooks = {}, _cbBusy = false;
-var CB_DOW = ['일','월','화','수','목','금','토'];
-function loadClinicBooking() {
-  var from = today();
-  db.ref('smClinicSlots').orderByKey().startAt(from).on('value', function (s) { _cbSlots = s.val() || {}; renderClinicBooking(); });
-  db.ref('smClinicBookings').orderByKey().startAt(from).on('value', function (s) { _cbBooks = s.val() || {}; renderClinicBooking(); });
-}
-function cbStartTs(sl) { return new Date(sl.date + 'T' + sl.start + ':00').getTime(); }
-function cbDay(sl) {
-  var d = new Date(sl.date + 'T00:00:00');
-  return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + CB_DOW[d.getDay()] + ')';
-}
-function cbTime(sl) { return esc(sl.start) + '–' + esc(sl.end); }
-function renderClinicBooking() {
-  var card = document.getElementById('cbCard');
-  if (!card) return;
-  var now = Date.now();
-  var ids = Object.keys(_cbSlots || {}).filter(function (id) {
-    var sl = _cbSlots[id];
-    return sl && sl.date && sl.start && sl.end && sl.cap > 0 && cbStartTs(sl) > now;
-  }).sort();
-  var mine = '', list = '';
-  ids.forEach(function (id) {
-    var sl = _cbSlots[id], bk = (_cbBooks || {})[id] || {};
-    if (bk[stuId]) {
-      mine += '<div class="cb-mine"><div><div class="cb-mine-lb">신청 완료</div>'
-        + '<div class="cb-mine-v">' + cbDay(sl) + ' ' + cbTime(sl) + '</div></div>'
-        + '<button class="cb-cancel" data-sid="' + esc(id) + '" onclick="cbCancel(this.dataset.sid)">취소</button></div>';
-      return;
-    }
-    var left = sl.cap - Object.keys(bk).length;
-    list += '<button class="cb-row' + (left > 0 ? '' : ' full') + '"' + (left > 0 ? ' data-sid="' + esc(id) + '" onclick="cbBook(this.dataset.sid)"' : '') + '>'
-      + '<div><div class="cb-d">' + cbDay(sl) + '</div><div class="cb-t">' + cbTime(sl) + '</div></div>'
-      + '<span class="cb-left">' + (left > 0 ? left + '자리 남음' : '마감') + '</span></button>';
-  });
-  card.style.display = ids.length ? 'block' : 'none';
-  document.getElementById('cbMine').innerHTML = mine;
-  document.getElementById('cbList').innerHTML = list;
-}
-function cbBook(id) {
-  var sl = _cbSlots[id];
-  if (_cbBusy || !sl || !stuId) return;
-  if (cbStartTs(sl) <= Date.now()) { alert('이미 시작한 클리닉이에요'); renderClinicBooking(); return; }
-  if (!confirm(cbDay(sl) + ' ' + cbTime(sl) + '\n클리닉을 신청할까요?')) return;
-  // 신청 = 내 칸 + 신청 인원 수(smClinicCount)를 한 번에 저장. 정원·본인 칸은 서버 규칙이 확인한다
-  _cbBusy = true;
-  cbWrite(id, sl, true, 0);
-}
-// add=true 신청, false 취소. 동시에 누른 사람과 겹치면 인원 수를 다시 읽어 최대 3번 시도
-function cbWrite(id, sl, add, tries) {
-  var done = function (msg) { _cbBusy = false; if (msg) alert(msg); };
-  // 인원 수를 못 읽으면(규칙 게시 전 등) 내 칸만 저장한다
-  var cntP = db.ref('smClinicCount/' + id).get().then(function (sn) { return sn.val(); }, function () { return null; });
-  Promise.all([cntP, db.ref('smClinicBookings/' + id).get()]).then(function (r) {
-    var cnt = (typeof r[0] === 'number') ? r[0] : null, bk = r[1].val() || {};
-    if (add && bk[stuId]) return done('이미 신청했어요');
-    if (!add && !bk[stuId]) return done();
-    if (add && (cnt !== null ? cnt : Object.keys(bk).length) >= sl.cap) { renderClinicBooking(); return done('방금 자리가 모두 찼어요'); }
-    var up = {};
-    up['smClinicBookings/' + id + '/' + stuId] = add ? firebase.database.ServerValue.TIMESTAMP : null;
-    if (cnt !== null) up['smClinicCount/' + id] = cnt + (add ? 1 : -1);
-    return db.ref().update(up).then(function () { done(); }, function () {
-      if (tries < 2) return cbWrite(id, sl, add, tries + 1);
-      done(add ? '신청하지 못했어요. 잠시 후 다시 시도해 주세요' : '취소하지 못했어요. 잠시 후 다시 시도해 주세요');
-    });
-  }).catch(function () { done(add ? '신청하지 못했어요. 잠시 후 다시 시도해 주세요' : '취소하지 못했어요. 잠시 후 다시 시도해 주세요'); });
-}
-function cbCancel(id) {
-  var sl = _cbSlots[id];
-  if (_cbBusy || !sl || !stuId) return;
-  if (cbStartTs(sl) <= Date.now()) { alert('이미 시작한 클리닉은 취소할 수 없어요'); renderClinicBooking(); return; }
-  if (!confirm(cbDay(sl) + ' ' + cbTime(sl) + '\n신청을 취소할까요?')) return;
-  _cbBusy = true;
-  cbWrite(id, sl, false, 0);
-}
 
 function onFileSelect(e) {
   const file = e.target.files[0];
@@ -1738,7 +1586,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   <nav class="tabbar">
     <a href="./student.html" id="tabPlan" class="on"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tb-lb">학습 현황</span></a>
     <a href="./textbook_q.html" id="tabBook"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-1.8-1.3-4.3-2-7-2v13c2.7 0 5.2.7 7 2 1.8-1.3 4.3-2 7-2v-13c-2.7 0-5.2.7-7 2z"/><path d="M12 6.5v13"/></svg></span><span class="tb-lb">교재 질문</span><span class="tb-badge" id="tbBadge"></span></a>
-    <a href="./grades.html" id="tabGrade"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">빠른답안·해설지</span></a>
+    <a href="./grades.html" id="tabGrade"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 9.5l2 2 4-4.5M8.5 16h7"/></svg></span><span class="tb-lb">숙제</span></a>
+    <a href="./clinic.html" id="tabClinic"><span class="tb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 12.5v5M9.5 15h5"/></svg></span><span class="tb-lb">클리닉</span></a>
   </nav>
 </body>
 </html>

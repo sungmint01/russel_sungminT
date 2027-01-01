@@ -18,6 +18,8 @@
   function $(id) { return document.getElementById(id); }
   // 플래너 코멘트 알림은 로그인 서버가 새 버전일 때만 있다: 있을 때만 안내 글에 넣는다
   function withPlan(t) { return st.kinds.some(function (k) { return k.id === 'planner'; }) ? t.replace('전달사항을 보내거나,', '전달사항을 보내거나, 플래너에 코멘트를 달거나,') : t; }
+  // 메시지 알림도 서버에 있을 때만
+  function withChat(t) { return st.kinds.some(function (k) { return k.id === 'chat'; }) ? t.replace('전달사항을 보내거나,', '메시지나 전달사항을 보내거나,') : t; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function keyBytes(b64) {
@@ -54,7 +56,7 @@
     var box = $('pushBody'); if (!box) return;
     var on = !!(st.sub && st.mine), h = '';
     var picked = st.mine || st.kinds.map(function (k) { return k.id; });
-    h += '<div style="font-size:13px;line-height:1.65;color:#5F5B85;margin-bottom:14px">' + withPlan(INTRO[st.who]) + '</div>';
+    h += '<div style="font-size:13px;line-height:1.65;color:#5F5B85;margin-bottom:14px">' + withChat(withPlan(INTRO[st.who])) + '</div>';
     st.kinds.forEach(function (k) {
       h += '<label style="display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14px;cursor:pointer;border-top:1px solid #EEECF7">' +
         '<input type="checkbox" class="push-kind" value="' + esc(k.id) + '"' + (picked.indexOf(k.id) >= 0 ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#5443D6"> ' + esc(k.name) + '</label>';

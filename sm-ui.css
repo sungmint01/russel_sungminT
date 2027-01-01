@@ -116,7 +116,7 @@ html .smui-menu .logout-btn{color:var(--rose) !important}
 .hdr-sub,.htag{font-size:15px !important;color:var(--faint) !important;font-weight:500}
 .hdr{margin-top:2px !important}
 /* 교재 질문·답지: 이름 칸은 상자 없이 큰 제목만 */
-html[data-smp="textbook_q"] .hdr,html[data-smp="grades"] .hdr{background:none !important;border:none !important;padding:6px 4px 18px !important}
+html[data-smp="textbook_q"] .hdr,html[data-smp="grades"] .hdr,html[data-smp="clinic"] .hdr{background:none !important;border:none !important;padding:6px 4px 18px !important}
 
 /* 학생 홈 · 학부모: 이름 + 이번 달 = 흰 카드 */
 html[data-smp="student"] .hdr,html[data-smp="view"] .hdr{background:var(--surface) !important;border:none !important;box-shadow:var(--sh-card);
@@ -713,6 +713,7 @@ html[data-smp="main"] .smui-wx-credit{margin:10px 0 0}
   body:has(.tabbar[style*="flex"]) .app-bar{position:fixed;left:0;top:0;width:248px;height:64px !important;margin:0;padding:0 14px 0 20px;z-index:801;background:none !important;border:none !important;-webkit-backdrop-filter:none;backdrop-filter:none}
   body:has(.tabbar[style*="flex"]) .app-bar::before,body:has(.tabbar[style*="flex"]) .app-bar::after{display:none}
   body:has(.tabbar[style*="flex"]) .app-bar .smui-acct-btn{width:34px;height:34px;min-width:34px;min-height:34px}
+  body:has(.tabbar[style*="flex"]) .app-bar:has(.smui-chat){gap:4px;padding:0 10px 0 16px}body:has(.tabbar[style*="flex"]) .app-bar .smui-chat ~ *{margin-left:0 !important}   /* 메시지·알림·계정 셋이 한 줄에 */
   body:has(.tabbar[style*="flex"]) .app-bar .smui-menu{right:auto;left:-150px}
   body:has(.tabbar[style*="flex"]) :is(#app,#wrap){padding-top:28px;padding-bottom:56px !important}
   html[data-smp="student"] .tl-wrap,html[data-smp="student"] .hdr+.planner-card,html[data-smp="student"] .tl-wrap+.planner-card{margin-top:16px !important}

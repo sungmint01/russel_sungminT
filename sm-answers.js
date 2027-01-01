@@ -32,6 +32,7 @@
       '.sma-btn{flex:1;border:1px solid #D9D3F0;background:#fff;color:#5B4FA8;border-radius:10px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}' +
       '.sma-btn.pri{background:#5B4FA8;border-color:#5B4FA8;color:#fff}' +
       '.sma-btn:disabled{opacity:.5;cursor:default}' +
+      '.sma-in{display:inline-flex;align-items:center;gap:5px;min-height:36px;margin:8px 6px 0 0;padding:0 14px;border:1px solid #D9D3F0;border-radius:99px;background:#fff;color:#5B4FA8;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}.sma-in:disabled{background:#F7F6FB;border-color:#EFECF9;color:#6B6690;cursor:default}.sma-in small{font-size:11.5px;font-weight:500}.sma-in:focus-visible{outline:2px solid #6B5FB8;outline-offset:2px}' +
       '.sma-empty{text-align:center;color:#6B6690;font-size:13px;padding:18px 8px}' +
       '.sma-more{width:100%;border:1px dashed #D9D3F0;background:#fff;color:#5B4FA8;border-radius:12px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}';
     document.head.appendChild(st);
@@ -53,8 +54,62 @@
     return res.blob();
   }
 
-  // 반환: 멈추는 함수
-  window.smWatchAnswers = function (el) {
+  // 숙제 결과와 답지를 짝짓는다. 답지에 정해 둔 숙제(need)가 있으면 그것으로, 시각으로 여는 답지는 제목에 적힌 단원과 난이도로
+  function codeOf(t) {
+    var s = String(t && (t.title || t.code) || '').replace(/\s+/g, ''), m = /^단원숙제(\d{2}).*?(Core|Plus|Max)$/.exec(s);
+    return m ? m[1] + '|' + m[2] : t && t.type === 'book' && /^\d{2}/.test(s) ? s.slice(0, 2) + '|교재' : '';
+  }
+  function fits(f, code) {
+    if (!code) return false;
+    var c = code.split('|'), n = f.need ? String(f.need).split('|') : null;
+    if (n) return n[0] === c[0] && (n[1] ? n[1] === c[1] : c[1] !== '교재');
+    var m = /(?:^|\D)(\d{1,2})\s*단원/.exec(f.title) || /^\s*(?:단원\s*숙제\s*)?(\d{2})(?!\d)/.exec(f.title);
+    return !!m && ('0' + m[1]).slice(-2) === c[0] && new RegExp(c[1], 'i').test(f.title);
+  }
+  var _now = [], _off = 0;      // 마지막으로 받은 목록
+  // 숙제 결과 하나에 붙는 단추 둘. 아직 없거나 안 열렸으면 눌리지 않는다
+  window.smAnsBtns = function (t) {
+    ensureStyle();
+    var code = codeOf(t), now = Date.now() + _off;
+    return [['quick', '빠답'], ['sol', '해설지']].map(function (k) {
+      var fs = _now.filter(function (f) { return f.kind === k[0] && fits(f, code); }), f = fs.filter(function (f) { return isOpen(f, now); }).sort(function (a, b) { return b.openAt - a.openAt; })[0];
+      return f ? '<button type="button" class="sma-in" data-fid="' + esc(f.fid) + '" onclick="smAnsOpen(this)">' + k[1] + '</button>'
+        : '<button type="button" class="sma-in" disabled>' + k[1] + '<small>' + (fs.length ? (fs[0].need ? '잠김' : when(fs[0].openAt)) : '아직 없음') + '</small></button>';
+    }).join('');
+  };
+  async function openFile(f, act, t) {
+      var win = act === 'open' ? window.open('', '_blank') : null;
+      var label = t.innerHTML;
+      t.disabled = true; t.textContent = '받는 중…';
+      try {
+        var blob = await getBlob(f.fid);
+        var okType = /^(application\/pdf|image\/(png|jpe?g|webp|gif))/.test(blob.type || '');
+        var url = URL.createObjectURL(blob);
+        if (act === 'open' && okType) {
+          if (win) { try { win.opener = null; } catch (e) {} win.location.href = url; } else location.href = url;
+        } else {
+          if (win) { try { win.close(); } catch (e) {} }
+          var a = document.createElement('a');
+          a.href = url; a.download = f.name || 'file';
+          document.body.appendChild(a); a.click(); a.remove();
+        }
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        return true;
+      } catch (e) {
+        if (win) win.close();
+        alert(e && e.message || e);
+        return false;
+      } finally {
+        t.disabled = false; t.innerHTML = label;
+      }
+  }
+  window.smAnsOpen = function (b) {
+    var f = _now.filter(function (x) { return x.fid === b.getAttribute('data-fid'); })[0];
+    if (f && !b.disabled) openFile(f, 'open', b);
+  };
+
+  // 반환: 멈추는 함수. got: 목록을 새로 받을 때마다 부를 함수, tests: 숙제 결과들을 주는 함수 (그 숙제에 단추로 붙은 답지는 목록에서 뺀다)
+  window.smWatchAnswers = function (el, got, tests) {
     ensureStyle();
     var files = [], offset = 0, showAll = false, stopped = false, tRefresh = null, tTick = null;
 
@@ -62,10 +117,12 @@
 
     function render() {
       if (stopped) return;
-      var now = serverNow();
-      var lock = files.filter(function (f) { return !isOpen(f, now); }).sort(function (a, b) { return a.openAt - b.openAt; });
-      var open = files.filter(function (f) { return isOpen(f, now); }).sort(function (a, b) { return b.openAt - a.openAt; });
-      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">아직 올라온 빠른답안·해설지가 없어요</div>'; return; }
+      var now = serverNow(), codes = tests ? tests().map(function (x) { return codeOf(x.t); }) : [], all = files;
+      var rest = all.filter(function (f) { return !codes.some(function (c) { return fits(f, c); }); });
+      el.setAttribute('data-n', rest.length);      // 0이면 숙제 화면이 이 칸을 감춘다
+      var lock = rest.filter(function (f) { return !isOpen(f, now); }).sort(function (a, b) { return a.openAt - b.openAt; });
+      var open = rest.filter(function (f) { return isOpen(f, now); }).sort(function (a, b) { return b.openAt - a.openAt; });
+      if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">' + (all.length ? '숙제마다 빠답·해설지 단추가 있어요' : '아직 올라온 빠른답안·해설지가 없어요') + '</div>'; return; }
       var h = '';
       lock.forEach(function (f) {
         h += '<div class="sma-row lock"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +
@@ -93,6 +150,8 @@
         if (stopped) return;
         offset = (Number(d.now) || Date.now()) - Date.now();
         files = (d.files || []).map(function (f) { return { fid: f.fid, title: f.title, kind: f.kind === 'sol' ? 'sol' : 'quick', openAt: Number(f.openAt) || 0, open: !!f.open, need: String(f.need || ''), name: f.name || 'file' }; });
+        _now = files; _off = offset;
+        if (got) got();
         render();
         // 가장 가까운 공개 시각이 지나면 목록을 다시 받는다
         var now = serverNow(), next = Infinity;
@@ -109,29 +168,7 @@
       var act = t.getAttribute('data-act'), fid = t.getAttribute('data-fid');
       if (!act || !fid || t.disabled) return;
       var f = files.filter(function (x) { return x.fid === fid; })[0] || {};
-      var win = act === 'open' ? window.open('', '_blank') : null;
-      var label = t.textContent;
-      t.disabled = true; t.textContent = '받는 중…';
-      try {
-        var blob = await getBlob(fid);
-        var okType = /^(application\/pdf|image\/(png|jpe?g|webp|gif))/.test(blob.type || '');
-        var url = URL.createObjectURL(blob);
-        if (act === 'open' && okType) {
-          if (win) { try { win.opener = null; } catch (e) {} win.location.href = url; } else location.href = url;
-        } else {
-          if (win) { try { win.close(); } catch (e) {} }
-          var a = document.createElement('a');
-          a.href = url; a.download = f.name || 'file';
-          document.body.appendChild(a); a.click(); a.remove();
-        }
-        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      } catch (e) {
-        if (win) win.close();
-        alert(e && e.message || e);
-        load();
-      } finally {
-        t.disabled = false; t.textContent = label;
-      }
+      if (!await openFile(f, act, t)) load();
     };
 
     function onVis() { if (document.visibilityState === 'visible') load(); }
@@ -140,11 +177,13 @@
     el.innerHTML = '<div class="sma-empty">불러오는 중...</div>';
     load();
 
-    return function () {
+    var stop = function () {
       stopped = true;
       clearTimeout(tRefresh); clearInterval(tTick);
       document.removeEventListener('visibilitychange', onVis);
       el.onclick = null;
     };
+    stop.draw = render;
+    return stop;
   };
 })();

@@ -2,7 +2,9 @@
    사진 여러 장을 휴대폰에서 PDF 한 개로 묶어 로그인 서버(POST /hw/up)로 보낸다. 노트북이 쪽을 알아보고 채점한다.
    상태는 POST /hw/my 로 받는다. 서버에 이 기능이 없으면(옛 코드) 아무것도 그리지 않는다.
    sm-auth.js(smWorkerJson) 뒤에 불러야 한다.
-     smHwStart(넣을 자리, 그날 수업 기록의 숙제 글을 주는 함수, 숙제 채점 결과 [{t, date}] 를 주는 함수, 그린 뒤 부를 함수)   학생 첫 화면의 숙제 칸. 숙제마다 올리기 단추가 하나씩 있다. 멈추는 함수를 돌려준다
+     smHwStart(넣을 자리, 그날 수업 기록의 숙제 글을 주는 함수, 숙제 채점 결과 [{t, date}] 를 주는 함수, 그린 뒤 부를 함수)   학생 '숙제' 화면의 숙제 칸. 숙제마다 올리기 단추가 하나씩 있다. 멈추는 함수를 돌려준다
+       다섯째는 숙제 결과 하나를 받아 빠답·해설지 단추를 주는 함수(sm-answers.js)
+     smHwStat(넣을 자리, 숙제 글을 주는 함수)   학습 현황의 '지난 수업 숙제 몇 개 냄' 줄. 누르면 숙제 화면으로 간다
    어느 수업의 숙제인지는 서버가 정한다: 수업한 날 오후 6시부터 다음 수업 날 오후 6시까지 그 수업의 숙제 (성민 결정 1/1).
    누적테스트는 교실에서 보므로 올리는 칸이 없다. */
 (function () {
@@ -44,6 +46,8 @@
       '.hwh-r{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #EFECF9}.hwh-r:first-child{border-top:0}.hwh-rs{margin-top:8px}.hwh-rs .hwh-r:last-child{padding-bottom:0}' +
       '.hwh-m{flex:1;min-width:0}.hwh-m b{display:block;font-size:15px;font-weight:700;color:#3D3860}.hwh-m p{font-size:13px;color:#5C5680;line-height:1.55;margin:2px 0 0;word-break:keep-all}.hwh-m .ok{color:#2A6352;font-weight:700}.hwh-m .no{color:#B0497A;font-weight:700}.hwh-m .wait{color:#5443D6;font-weight:700}' +
       '.hwh-r{flex-wrap:wrap}.hwh-t{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;gap:6px;margin-top:-2px}.hwh-t .smt-top{min-height:36px;cursor:pointer}.hwh-t .smt-i:has(.smd-btn) .smt-ti{color:#5443D6;text-decoration:underline;text-underline-offset:3px}' +
+      '.hwh-4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.hwh-4>button{justify-content:center;min-height:44px;margin:0;border-radius:12px;font-size:13px;padding:0 8px}@media(min-width:900px){.hwh-4{grid-template-columns:repeat(4,1fr)}}' +
+      '.hwst .hdr-prog-txt{display:block}.hwst{display:block;margin-top:14px;padding-top:14px;border-top:.5px solid var(--rule,#EFECF9);text-decoration:none}.hwst .hdr-prog{margin-top:0!important}.hwst:focus-visible{outline:2px solid #6B5FB8;outline-offset:4px;border-radius:8px}.hdr-prog-txt small{float:right;font-size:12.5px;font-weight:700;color:#5443D6}.hwst-due{display:block;font-size:12px;color:#6B6690;margin-top:2px}' +
       '.hwh-old{border-top:1px solid #EFECF9;margin-top:14px;padding-top:14px}.hwh-old h3{font-size:13px;font-weight:700;color:#5C5680;margin:0}.hwh-old .hwh-r:last-child{padding-bottom:0}' +
       '.hwh-b{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;min-width:104px;min-height:48px;padding:0 16px;border:1px solid #5443D6;border-radius:24px;background:#5443D6;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
       '.hwh-b.sub{background:#fff;border-color:#D9D3F0;color:#5443D6;font-size:13px}.hwh-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.hwh-b:active{transform:scale(.97)}.hwh-b:focus-visible,.hwu-more:focus-visible{outline:2px solid #6B5FB8;outline-offset:2px}' +
@@ -151,15 +155,46 @@
     box.querySelector('button').onclick = end; document.body.appendChild(box); box.querySelector('button').focus();
   }
 
-  window.smHwStart = function (el, text, results, drawn) {
+  // 지금 낼 숙제의 종류 (수업 기록의 숙제 글에 난이도가 있으면 난이도마다)
+  function kindsOf(d, jobs, text) {
+    var t = d.cur && text && text(d.cur.day) || '', lv = ['Core', 'Plus', 'Max'].filter(function (k) { return d.all || new RegExp(k, 'i').test(t); });
+    var ks = ['교재'].concat(lv.length ? lv : ['프린트']), day = d.cur ? d.cur.day : '';
+    jobs.forEach(function (j) { if (j.day === day && KIND[j.kind] && j.kind && ks.indexOf(j.kind) < 0) ks.push(j.kind); });   // 올린 뒤에 숙제 글이 바뀌어도 낸 것은 보인다
+    return ks;
+  }
+  window.smHwStat = function (el, text) {
+    var d = null, stopped = false, tm = null;
+    function draw() {
+      if (stopped || !d) return;
+      if (!d.cur) { el.innerHTML = ''; return; }
+      css();
+      var day = d.cur.day, jobs = d.jobs || [], e = new Date(d.cur.due + 9 * 3600000).toISOString().slice(0, 10);
+      var ks = kindsOf(d, jobs, text).map(function (k) {
+        var j = jobs.filter(function (j) { return j.day === day && j.kind === k; })[0];
+        return { n: KIND[k][0], st: !j ? '' : j.status, ok: !!j && j.status !== 'failed' };
+      });
+      var n = ks.filter(function (k) { return k.ok; }).length, bad = ks.filter(function (k) { return k.st === 'failed'; }), left = ks.filter(function (k) { return !k.st; });
+      var say = bad.length ? bad[0].n + ' 다시 올리기' : left.length ? left.map(function (k) { return k.n; }).join(', ') + ' 올리기' : ks.every(function (k) { return k.st === 'done'; }) ? '채점 결과 보기' : '채점하고 있어요';
+      el.innerHTML = '<a class="hwst" href="./grades.html"><span class="hdr-prog">' + ks.map(function (k) { return '<i class="hdr-prog-seg' + (k.ok ? ' on' : '') + '"></i>'; }).join('') + '</span>' +
+        '<span class="hdr-prog-txt">지난 수업(' + dow(day) + ') 숙제 ' + n + ' / ' + ks.length + ' 제출<small>' + esc(say) + ' ›</small></span>' + (n < ks.length ? '<span class="hwst-due">' + md(e) + '(' + dow(e) + ') 오후 6시까지</span>' : '') + '</a>';
+    }
+    async function load() {
+      clearTimeout(tm);
+      try { d = await smWorkerJson('/hw/my', '{}', { 'Content-Type': 'application/json' }); draw(); } catch (e) {}
+      if (!stopped) tm = setTimeout(function () { if (!document.hidden) load(); }, 300000);
+    }
+    function vis() { if (!document.hidden) load(); }
+    document.addEventListener('visibilitychange', vis);
+    load();
+    var stop = function () { stopped = true; clearTimeout(tm); el.innerHTML = ''; document.removeEventListener('visibilitychange', vis); };
+    stop.draw = draw;
+    return stop;
+  };
+
+  window.smHwStart = function (el, text, results, drawn, ans) {
     var pics = [], d = null, jobs = null, busy = '', err = '', all = false, stopped = false, tm = null, to = null, sheet = null;   // to: 지금 올리는 숙제 {day, kind}
 
-    function kinds() {
-      var t = d.cur && text && text(d.cur.day) || '', lv = ['Core', 'Plus', 'Max'].filter(function (k) { return d.all || new RegExp(k, 'i').test(t); });
-      var ks = ['교재'].concat(lv.length ? lv : ['프린트']), day = d.cur ? d.cur.day : '';
-      jobs.forEach(function (j) { if (j.day === day && KIND[j.kind] && j.kind && ks.indexOf(j.kind) < 0) ks.push(j.kind); });   // 올린 뒤에 숙제 글이 바뀌어도 낸 것은 보인다
-      return ks;
-    }
+    function kinds() { return kindsOf(d, jobs, text); }
     function state(j, got) {
       var s = ST[j.status] || ST.uploaded, p = '<p class="' + s[1] + '">' + s[0] + '</p>';
       (j.tests || []).forEach(function (t) { if (!(got || []).some(function (x) { return x.t.title === t || x.t.code === t; })) p += '<p>' + esc(t) + '</p>'; });
@@ -178,7 +213,10 @@
       return out;
     }
     function res(got) {
-      return got.length && window.smTestsHtml ? '<div class="hwh-t">' + got.map(function (x) { return smTestsHtml({ a: x.t }, x.date); }).join('') + '</div>' : '';
+      return got.length && window.smTestsHtml ? '<div class="hwh-t">' + got.map(function (x) {
+        var h = smTestsHtml({ a: x.t }, x.date).replace('>시험지 원본<', '>답안지 원본<');
+        return ans ? h.replace(/((?:<button type="button" class="sm[do]-btn"[\s\S]*)?)(<\/div><\/div>)$/, function (a, b, e) { return '<div class="hwh-4">' + b + ans(x.t) + '</div>' + e; }) : h;
+      }).join('') + '</div>' : '';
     }
     function btn(day, kind, label, sub) {
       return '<button type="button" class="hwh-b' + (sub ? ' sub' : '') + '" data-day="' + esc(day) + '" data-kind="' + esc(kind) + '" aria-label="' + esc(KIND[kind][0] + ' ' + label) + '">' + (sub ? '' : CAM) + label + '</button>';

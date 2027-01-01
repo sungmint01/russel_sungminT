@@ -321,7 +321,7 @@
     }
   }
   function weather() {
-    if (!WX_ON || !/^(main|student|view|textbook_q|grades)$/.test(page)) return;
+    if (!WX_ON || !/^(main|student|view|textbook_q|grades|clinic)$/.test(page)) return;
     var m = /[?&]wx=(snow|rain)\b/.exec(location.search), c = null, now = Date.now();
     if (m) return wxShow(m[1]);
     try { c = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); } catch (e) {}

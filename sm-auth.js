@@ -171,7 +171,7 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
     }
   };
   // 폰 알림: 학생·학부모가 질문·상담을 올린 직후 부른다. 선생님이 알림을 켜 둔 기기로 서버가 알린다.
-  // kind: 'freeq'(사진 질문) | 'tbq'(교재 질문) | 'consult'(상담 요청) | 'plan'(플래너 제출, type: 'plan' 계획·'done' 완료). 실패해도 화면에는 아무 일도 없다
+  // kind: 'freeq'(사진 질문) | 'tbq'(교재 질문) | 'consult'(상담 요청) | 'chat'(메시지) | 'plan'(플래너 제출, type: 'plan' 계획·'done' 완료). 실패해도 화면에는 아무 일도 없다
   window.smPushNotify = function (kind, type) {
     try { window.smWorkerJson('/push/notify', JSON.stringify(type ? { kind: kind, type: type } : { kind: kind }), { 'Content-Type': 'application/json' }).catch(function () {}); } catch (e) {}
   };
@@ -447,7 +447,7 @@ var SM_AUTH_ENDPOINT = 'https://sungmint-auth.zpcp1212.workers.dev';
    - 끊긴 동안 붙어 있던 화면 갱신(.on)은 돌아오면 SDK가 알아서 다시 맞춘다.
    - 학생(student·textbook_q·grades), 학부모(view), 관리자(admin) 화면에만 적용. */
 (function () {
-  if (!/(?:^|\/)(student|textbook_q|grades|view|admin)\.html$/.test(location.pathname)) return;
+  if (!/(?:^|\/)(student|textbook_q|grades|clinic|view|admin)\.html$/.test(location.pathname)) return;
   if (typeof firebase === 'undefined' || !firebase.database) return;
   var IDLE_MS = window.SM_IDLE_MS || 90 * 1000;
   var timer = null, offline = false, pending = 0;

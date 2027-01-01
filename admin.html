@@ -11,7 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <script src="config.js?v=ab803fe5"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="sm-auth.js?v=ae46f878"></script>
+<script src="sm-auth.js?v=8d147c60"></script>
 <script src="sm-grades.js?v=e3ff252e"></script>
 <script src="sm-diag.js?v=47a019e4"></script>
 <script src="sm-book.js?v=0e029db9"></script>
@@ -369,7 +369,7 @@ textarea.inp{resize:vertical;min-height:68px}
   padding:5px 11px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;margin-left:6px}
 .btn-aic:hover{background:#F7F5FE}
 </style>
-<link rel="stylesheet" href="sm-ui-admin.css?v=833a1678">
+<link rel="stylesheet" href="sm-ui-admin.css?v=8ac7f185">
 <script src="sm-ui-admin.js?v=314c8873"></script>
 </head>
 <body>
@@ -532,7 +532,7 @@ textarea.inp{resize:vertical;min-height:68px}
           <button class="btn-sv" onclick="openClinicForm()">+ 클리닉 추가</button>
         </div>
         <div class="cs-box">
-          <div class="cs-head">신청 시간<span class="cs-sub">학생이 '학습 현황' 탭에서 골라 신청해요</span></div>
+          <div class="cs-head">신청 시간<span class="cs-sub">학생이 '클리닉' 탭에서 골라 신청해요</span></div>
           <div class="cs-form">
             <label>날짜<input class="inp" id="csDate" type="date"></label>
             <label>시작<input class="inp" id="csStart" type="time" step="300"></label>
@@ -542,6 +542,7 @@ textarea.inp{resize:vertical;min-height:68px}
           </div>
           <div id="csList"><p class="etbl">열어 둔 신청 시간이 없어요</p></div>
         </div>
+        <div class="cs-box" id="csNot" style="display:none"></div>
 
 
         <div class="cs-title2">클리닉 기록</div>
@@ -2427,6 +2428,7 @@ function csWhen(sl){
 }
 function csStartTs(sl){return new Date(sl.date+'T'+sl.start+':00').getTime();}
 function renderClinicSlots(){
+  renderClinicNot();
   var el=document.getElementById('csList'); if(!el) return;
   var now=Date.now();
   var ids=Object.keys(csSlots||{}).filter(function(id){var sl=csSlots[id];return sl&&sl.date&&sl.start;});
@@ -2453,6 +2455,32 @@ function renderClinicSlots(){
       +'</div>';
   }).join('');
 }
+// 신청하지 않은 학생: 앞으로 열린 시간 가운데 하나도 신청하지 않은 학생. 날짜를 고르면 그날 기준
+var _csNotDay='', _csNotIds=[];
+function renderClinicNot(){
+  var box=document.getElementById('csNot'); if(!box) return;
+  var now=Date.now(), up=Object.keys(csSlots||{}).filter(function(id){var s=csSlots[id];return s&&s.date&&s.start&&csStartTs(s)>now;}).sort();
+  box.style.display=up.length?'':'none';
+  if(!up.length) return;
+  var days=up.map(function(id){return csSlots[id].date;}).filter(function(d,i,a){return a.indexOf(d)===i;});
+  if(days.indexOf(_csNotDay)<0) _csNotDay='';
+  var got={};
+  up.forEach(function(id){ if(!_csNotDay||csSlots[id].date===_csNotDay) Object.keys((csBooks||{})[id]||{}).forEach(function(s){got[s]=1;}); });
+  var g={};
+  Object.keys(students||{}).forEach(function(id){ var s=students[id]; if(!s) return; var c=s.cls||'미지정'; g[c]=g[c]||{n:0,no:[]}; g[c].n++; if(!got[id]) g[c].no.push(id); });
+  _csNotIds=[];
+  var nm=function(d){return (+d.slice(5,7))+'/'+(+d.slice(8,10))+'('+CS_DOW[new Date(d+'T00:00:00').getDay()]+')';};
+  var h=Object.keys(g).sort(function(a,b){return a.localeCompare(b,'ko');}).map(function(c){
+    var ids=g[c].no.sort(function(a,b){return String(students[a].name||'').localeCompare(String(students[b].name||''),'ko');}), i=_csNotIds.push(ids)-1;
+    return '<div class="cs-row"><div class="cs-row-h"><span class="cs-when">'+csEsc(c)+'</span><div style="display:flex;align-items:center;gap:8px"><span class="cs-cnt">신청 '+(g[c].n-ids.length)+'명 · 안 함 '+ids.length+'명</span>'
+      +(ids.length?'<button class="lnk le" onclick="csNotTell('+i+')">전달사항 보내기</button>':'')+'</div></div>'
+      +(ids.length?'<div class="cs-names">'+ids.map(function(id){return '<button type="button" class="cs-name" style="border:0;padding:5px 11px;font-family:inherit;cursor:pointer" onclick="selectStu('+jsArg(id)+')">'+csEsc(students[id].name||'?')+'</button>';}).join('')+'</div>':'<div class="cs-none">모두 신청했어요</div>')+'</div>';
+  }).join('');
+  box.innerHTML='<div class="cs-head">신청하지 않은 학생 '+_csNotIds.reduce(function(a,x){return a+x.length;},0)+'명<span class="cs-sub">이름을 누르면 학생 화면</span></div>'
+    +(days.length>1?'<div class="cs-names" style="margin:0 0 8px">'+[''].concat(days).map(function(d){var on=d===_csNotDay;return '<button type="button" aria-pressed="'+on+'" onclick="csNotDay('+jsArg(d)+')" class="cs-name" style="border:0;padding:6px 12px;font-family:inherit;font-weight:700;cursor:pointer'+(on?';background:#5443D6;color:#fff':'')+'">'+(d?nm(d):'모든 날짜')+'</button>';}).join('')+'</div>':'')+h;
+}
+function csNotDay(d){ _csNotDay=d; renderClinicNot(); }
+function csNotTell(i){ var ids=_csNotIds[i]||[]; if(ids.length&&window.showNoticeView) showNoticeView(ids,'클리닉 신청이 열려 있어요. 아래쪽 클리닉 메뉴에서 날짜를 골라 신청해 주세요.'); }
 async function addClinicSlot(){
   var date=document.getElementById('csDate').value;
   var start=document.getElementById('csStart').value;
@@ -3760,7 +3788,7 @@ async function saveStudent(){
   closeSM();
 }
 // 학생의 모든 기록을 한 번에 지운다 (학생 삭제·93일 반 삭제·지운 학생 기록 정리 공용). 영상이 있는 문제의 질문 체크도 남기지 않는다
-const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smFreeQSolutions','smGrades','smDiag','smStuNotes','smNotices'];
+const STU_NODES=['smStudents','smSessions','smConsultations','smStuConsults','smPlanners','smTbAssign','smTbSeen','smFreeQuestions','smFreeQImages','smFreeQSolutions','smGrades','smDiag','smStuNotes','smNotices','smChat'];
 const STU_SUB=['smTbQuestions','smClinicBookings','smHwResults','smClinicResults','smHwMiss'];   // {묶음}/{학생} 꼴
 async function purgeStudents(ids){
   ids=(ids||[]).filter(Boolean);
@@ -3807,7 +3835,7 @@ async function cleanOrphanTbQuestions(){
   }catch(e){ toast('정리하지 못했어요: '+(e.message||e)); }
   finally{ if(btn){ btn.disabled=false; btn.textContent=label; } }
 }
-const ORPHAN_KO={smTbQuestions:'교재 질문',smSessions:'수업 기록',smConsultations:'학부모 상담',smStuConsults:'학생 상담',smPlanners:'플래너',smFreeQuestions:'기타 질문',smGrades:'성적',smDiag:'진단지',smStuNotes:'상담 기록',smNotices:'전달사항',smClinicBookings:'클리닉 신청',smClinicResults:'클리닉 결과',smHwResults:'숙제 결과',smHwMiss:'숙제 검사'};
+const ORPHAN_KO={smTbQuestions:'교재 질문',smSessions:'수업 기록',smConsultations:'학부모 상담',smStuConsults:'학생 상담',smPlanners:'플래너',smFreeQuestions:'기타 질문',smGrades:'성적',smDiag:'진단지',smStuNotes:'상담 기록',smNotices:'전달사항',smChat:'메시지',smClinicBookings:'클리닉 신청',smClinicResults:'클리닉 결과',smHwResults:'숙제 결과',smHwMiss:'숙제 검사'};
 async function findOrphans(){
   const skip=['smStudents','smFreeQImages','smFreeQSolutions'];   // 사진·풀이는 커서 읽지 않는다 (지울 때는 함께 지운다)
   const flat=STU_NODES.filter(n=>skip.indexOf(n)<0);
@@ -3816,12 +3844,12 @@ async function findOrphans(){
   if(!Object.keys(live).length) throw new Error('학생 명단을 읽지 못했습니다');
   const ids={}, cnt={}, add=(n,sid,c)=>{ if(live[sid]||!sid) return; ids[sid]=1; cnt[n]=(cnt[n]||0)+c; };
   const size=v=>v&&typeof v==='object'?Object.keys(v).length:1;
-  flat.forEach((n,i)=>{ const v=got[i].val()||{}; Object.keys(v).forEach(sid=>add(n,sid,size(v[sid]))); });
+  flat.forEach((n,i)=>{ const v=got[i].val()||{}; Object.keys(v).forEach(sid=>add(n,sid,size(n==='smChat'?(v[sid]||{}).m:v[sid]))); });
   STU_SUB.forEach((n,i)=>{ const v=got[flat.length+i].val()||{}; Object.keys(v).forEach(k=>Object.keys(v[k]||{}).forEach(sid=>add(n,sid,n==='smTbQuestions'?size(v[k][sid]):1))); });
   return {ids:Object.keys(ids),cnt,text:Object.keys(cnt).filter(n=>ORPHAN_KO[n]).map(n=>ORPHAN_KO[n]+' '+cnt[n]+'건').join(', ')};
 }
 async function delStudent(){
-  if(!confirm(`${students[uid_]?.name} 학생을 삭제하시겠습니까?\n수업 기록, 상담, 플래너·사진, 교재 질문, 기타 질문·사진, 클리닉 신청, 성적이 함께 지워지고 되돌릴 수 없습니다.`))return;
+  if(!confirm(`${students[uid_]?.name} 학생을 삭제하시겠습니까?\n수업 기록, 상담, 플래너·사진, 교재 질문, 기타 질문·사진, 클리닉 신청, 성적, 메시지가 함께 지워지고 되돌릴 수 없습니다.`))return;
   try{ await purgeStudents([uid_]); }catch(e){ toast('삭제 실패: '+e.message); return; }
   uid_=null;
   document.getElementById('empty').style.display='';
@@ -4882,7 +4910,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
   </div>
 </div>
 <script src="admin-rec-tests.js?v=f8c8722e"></script>
-<script src="admin-answers.js?v=6f2fa046"></script>
+<script src="admin-answers.js?v=35bb5542"></script>
 <script src="admin-xlsx-import.js?v=96ce51df"></script>
 <script src="sm-today.js?v=aa00e8b2"></script>
 <script src="admin-today.js?v=6d6ee01b"></script>
@@ -4892,9 +4920,11 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-roster.js?v=0d13dee7"></script>
 <script src="admin-notes.js?v=d78901d8"></script>
 <script src="admin-class.js?v=c7180ca0"></script>
-<script src="admin-notice.js?v=f7ff8d6a"></script>
+<script src="admin-notice.js?v=0e19163e"></script>
+<script src="sm-chat.js?v=5de41e4b"></script>
+<script src="admin-chat.js?v=dcce6427"></script>
 <script src="admin-sol.js?v=e4c7c4e4"></script>
-<script src="sm-push.js?v=02c73f0a"></script>
+<script src="sm-push.js?v=5efbd90f"></script>
 <script src="admin-level.js?v=cbbb2e93"></script>
 <script src="admin-hwrec.js?v=7a16f82b"></script>
 <script src="admin-scan.js?v=e41ab782"></script>
