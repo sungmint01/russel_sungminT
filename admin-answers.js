@@ -42,7 +42,11 @@ function ansEnsureDom() {
     '<div class="fg"><label class="fl">종류</label><div id="ansKindChips" style="display:flex;gap:6px"></div></div>' +
     '<div class="fg"><label class="fl">제목 *</label><input class="inp" id="ansTitle" type="text" placeholder="예: 누적테스트 3회 빠른답안"></div>' +
     '<div class="fg"><label class="fl">대상 반</label><select class="inp" id="ansCls"></select></div>' +
-    '<div class="fg"><label class="fl">공개 시각 *</label><input class="inp" id="ansOpenAt" type="datetime-local">' +
+    '<div class="fg" id="ansHowBox"><label class="fl">여는 방법</label><div id="ansHowChips" style="display:flex;gap:6px"></div></div>' +
+    '<div class="fg" id="ansNeedBox"><label class="fl">어느 숙제를 내면 열까요? *</label><div style="display:flex;gap:6px"><select class="inp" id="ansUnit" aria-label="단원"></select><select class="inp" id="ansLv" aria-label="숙제 종류">' +
+    '<option value="Core">Core</option><option value="Plus">Plus</option><option value="Max">Max</option><option value="">프린트 아무 것이나</option><option value="교재">교재 숙제</option></select></div>' +
+    '<div class="ans-hint" style="margin:8px 0 0">문항의 절반 넘게 답을 쓴 숙제가 채점되면, 그 학생에게만 바로 열려요.</div></div>' +
+    '<div class="fg" id="ansTimeBox"><label class="fl">공개 시각 *</label><input class="inp" id="ansOpenAt" type="datetime-local">' +
     '<div class="ans-quick-row">' +
     '<button type="button" class="bm-class-chip" onclick="ansSetOpen(0)">지금 바로</button>' +
     '<button type="button" class="bm-class-chip" onclick="ansSetOpen(1)">오늘 22:00</button>' +
@@ -87,7 +91,7 @@ function ansRenderList() {
     var fid = e[0], f = e[1];
     var open = (f.openAt || 0) <= now;
     var meta = [f.cls ? '반: ' + ansEsc(f.cls) : '전체 학생',
-      open ? '<span class="ans-open">공개됨</span> (' + ansWhen(f.openAt) + ')' : '<span class="ans-wait">' + ansWhen(f.openAt) + ' 공개</span>',
+      f.need ? '<span class="ans-open">' + ansEsc(ansNeedText(f.need)) + '</span>' : open ? '<span class="ans-open">공개됨</span> (' + ansWhen(f.openAt) + ')' : '<span class="ans-wait">' + ansWhen(f.openAt) + ' 공개</span>',
       ansEsc(f.name || '') + (f.size ? ' · ' + ansSize(f.size) : '')];
     h += '<div class="cl-card"><div class="cl-card-head"><span class="cl-card-title"><span class="ans-badge ans-b-' + (f.kind === 'sol' ? 'sol' : 'quick') + '">' +
       ANS_KINDS[f.kind === 'sol' ? 'sol' : 'quick'] + '</span>' + ansEsc(f.title) + '</span>' +
@@ -106,6 +110,18 @@ function ansSetKind(k) {
     return '<button type="button" class="bm-class-chip' + (c[0] === k ? ' sel' : '') + '" onclick="ansSetKind(\'' + c[0] + '\')">' + c[1] + '</button>';
   }).join('');
 }
+// 여는 방법: 공개 시각 또는 숙제를 낸 학생에게만 (need: '단원|종류', 서버 새 코드에만 있는 기능이라 없으면 고르는 칸을 숨긴다)
+var _ansHow = 'time';
+function ansSetHow(k) {
+  _ansHow = k;
+  document.getElementById('ansHowChips').innerHTML = [['time', '정한 시각에'], ['need', '숙제를 낸 학생에게만']].map(function (c) {
+    return '<button type="button" class="bm-class-chip' + (c[0] === k ? ' sel' : '') + '" aria-pressed="' + (c[0] === k) + '" onclick="ansSetHow(\'' + c[0] + '\')">' + c[1] + '</button>';
+  }).join('');
+  document.getElementById('ansHowBox').style.display = k === 'need' || (typeof _scHw !== 'undefined' && _scHw) ? '' : 'none';
+  document.getElementById('ansNeedBox').style.display = k === 'need' ? '' : 'none';
+  document.getElementById('ansTimeBox').style.display = k === 'need' ? 'none' : '';
+}
+function ansNeedText(n) { var p = String(n).split('|'); return p[0] + '단원 ' + (p[1] === '교재' ? '교재' : p[1] || '프린트') + ' 숙제를 낸 학생에게만'; }
 function ansSetOpen(which) {
   var d = new Date();
   if (which === 0) { d.setSeconds(0, 0); }
@@ -125,6 +141,11 @@ function ansOpenForm(fid) {
   if (f.cls && cls.indexOf(f.cls) < 0) cls.push(f.cls);
   sel.innerHTML = '<option value="">전체 학생</option>' + cls.map(function (c) { return '<option value="' + ansEsc(c) + '">' + ansEsc(c) + '</option>'; }).join('');
   sel.value = f.cls || '';
+  var nd = String(f.need || '').split('|'), us = '<option value="">단원</option>';
+  for (var u = 1; u <= 15; u++) us += '<option value="' + ansPad(u) + '">' + ansPad(u) + '단원</option>';
+  document.getElementById('ansUnit').innerHTML = us; document.getElementById('ansUnit').value = nd[0];
+  document.getElementById('ansLv').value = f.need ? nd[1] || '' : 'Core';
+  ansSetHow(f.need ? 'need' : 'time');
   if (f.openAt) document.getElementById('ansOpenAt').value = ansLocalInput(f.openAt); else ansSetOpen(1);
   document.getElementById('ansFile').value = '';
   document.getElementById('ansFileLabel').textContent = fid ? '파일 바꾸기 (그대로 두려면 비워 두세요)' : '파일 * (PDF·사진, 24MB까지)';
@@ -142,17 +163,19 @@ async function ansSave() {
   if (_ansBusy) return;
   var title = document.getElementById('ansTitle').value.trim();
   var openRaw = document.getElementById('ansOpenAt').value;
-  var openAt = openRaw ? new Date(openRaw).getTime() : NaN;
+  var openAt = openRaw ? new Date(openRaw).getTime() : NaN, need = null;
+  if (_ansHow === 'need') { var un = document.getElementById('ansUnit').value; need = un ? un + '|' + document.getElementById('ansLv').value : ''; openAt = Date.now(); }
   var fileInp = document.getElementById('ansFile');
   var file = fileInp.files && fileInp.files[0];
   if (!title) { alert('제목을 입력하세요'); return; }
+  if (need === '') { alert('몇 단원 숙제인지 골라 주세요'); return; }
   if (!(openAt > 0)) { alert('공개 시각을 정해 주세요'); return; }
   if (!_ansEditFid && !file) { alert('올릴 파일을 고르세요'); return; }
   if (file && file.size > ANS_MAX) { alert('파일이 너무 커요 (24MB까지). PDF를 나누거나 줄여서 올려 주세요.'); return; }
   if (file && !file.size) { alert('빈 파일이에요'); return; }
   var cls = document.getElementById('ansCls').value || null;
   var fid = _ansEditFid || db.ref('smAnsFiles').push().key;
-  var meta = { title: title, kind: _ansKind, cls: cls, openAt: openAt, updAt: Date.now() };
+  var meta = { title: title, kind: _ansKind, cls: cls, openAt: openAt, need: need, updAt: Date.now() };
   var btn = document.getElementById('ansSaveBtn');
   _ansBusy = true; btn.disabled = true; btn.textContent = file ? '올리는 중…' : '저장 중…';
   try {

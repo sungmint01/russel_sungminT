@@ -912,7 +912,18 @@
         up[path + '/stat'] = G.stat;
       });
     });
-    try { await db.ref().update(up); return { ok: saved.length, fail: 0 }; }
+    try {
+      // 저절로 넣을 때는 숙제 첨삭을 학생 진단지에 쓰지 않고 '숙제 첨삭' 메뉴에 둔다. 창에서 보고 저장한 것은 바로 보인다 (기다리던 초안은 서버가 치운다)
+      var hw = saved.filter(function (it) { return it.type !== 'cumul'; });
+      if (typeof _scHw !== 'undefined' && _scHw && hw.length) {
+        for (var i = 0; i < hw.length; i += 40) await smWorkerJson('/hw/hold', JSON.stringify({ items: hw.slice(i, i + 40).map(function (it) {
+          var r = up['smDiag/' + it.sid + '/' + it.dkey], x = { date: r.date, title: r.title, wrong: r.wrong, n: r.n, name: r.name, cls: r.cls };
+          if (_auto) ['fb', 'good', 'weak'].forEach(function (k) { if (r[k]) { x[k] = r[k]; delete r[k]; } });
+          return { sid: it.sid, dk: it.dkey, rec: x };
+        }) }), { 'Content-Type': 'application/json' });
+      }
+      await db.ref().update(up); return { ok: saved.length, fail: 0 };
+    }
     catch (e) { console.error('smDiag save', e); return { ok: 0, fail: saved.length }; }
   }
 

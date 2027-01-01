@@ -37,6 +37,13 @@
     document.head.appendChild(st);
   }
 
+  // 서버가 열어 준 것인지 (숙제를 낸 학생에게만 여는 파일은 공개 시각과 상관없다)
+  function isOpen(f, now) { return f.need ? f.open : f.openAt <= now; }
+  function needText(n) {
+    var p = String(n).split('|'), u = p[0] + '단원 ';
+    return p[1] === '교재' ? u + '교재 숙제' : p[1] ? u + p[1] + ' 숙제' : u + '프린트 숙제';
+  }
+
   async function getBlob(fid) {
     var res = await smWorkerFetch('/ans/get?fid=' + encodeURIComponent(fid));
     if (!res.ok) {
@@ -56,20 +63,21 @@
     function render() {
       if (stopped) return;
       var now = serverNow();
-      var lock = files.filter(function (f) { return !(f.openAt <= now); }).sort(function (a, b) { return a.openAt - b.openAt; });
-      var open = files.filter(function (f) { return f.openAt <= now; }).sort(function (a, b) { return b.openAt - a.openAt; });
+      var lock = files.filter(function (f) { return !isOpen(f, now); }).sort(function (a, b) { return a.openAt - b.openAt; });
+      var open = files.filter(function (f) { return isOpen(f, now); }).sort(function (a, b) { return b.openAt - a.openAt; });
       if (!lock.length && !open.length) { el.innerHTML = '<div class="sma-empty">아직 올라온 빠른답안·해설지가 없어요</div>'; return; }
       var h = '';
       lock.forEach(function (f) {
         h += '<div class="sma-row lock"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +
           '<span class="sma-title">' + esc(f.title) + '</span></div>' +
-          '<div class="sma-sub"><span class="sma-wait">' + when(f.openAt) + ' 공개</span> · ' + left(f.openAt - now) + '</div></div>';
+          '<div class="sma-sub">' + (f.need ? '<span class="sma-wait">' + esc(needText(f.need)) + '를 내면 열려요</span>' :
+            '<span class="sma-wait">' + when(f.openAt) + ' 공개</span> · ' + left(f.openAt - now)) + '</div></div>';
       });
       var shown = showAll ? open : open.slice(0, 10);
       shown.forEach(function (f) {
         h += '<div class="sma-row"><div class="sma-top"><span class="sma-kind sma-k-' + f.kind + '">' + KINDS[f.kind] + '</span>' +
           '<span class="sma-title">' + esc(f.title) + '</span></div>' +
-          '<div class="sma-sub">' + when(f.openAt) + ' 공개</div>' +
+          '<div class="sma-sub">' + (f.need ? esc(needText(f.need)) + '를 내서 열렸어요' : when(f.openAt) + ' 공개') + '</div>' +
           '<div class="sma-btns"><button type="button" class="sma-btn pri" data-act="open" data-fid="' + esc(f.fid) + '">열기</button>' +
           '<button type="button" class="sma-btn" data-act="down" data-fid="' + esc(f.fid) + '">내려받기</button></div></div>';
       });
@@ -84,11 +92,11 @@
         var d = await smWorkerJson('/ans/list');
         if (stopped) return;
         offset = (Number(d.now) || Date.now()) - Date.now();
-        files = (d.files || []).map(function (f) { return { fid: f.fid, title: f.title, kind: f.kind === 'sol' ? 'sol' : 'quick', openAt: Number(f.openAt) || 0, name: f.name || 'file' }; });
+        files = (d.files || []).map(function (f) { return { fid: f.fid, title: f.title, kind: f.kind === 'sol' ? 'sol' : 'quick', openAt: Number(f.openAt) || 0, open: !!f.open, need: String(f.need || ''), name: f.name || 'file' }; });
         render();
         // 가장 가까운 공개 시각이 지나면 목록을 다시 받는다
         var now = serverNow(), next = Infinity;
-        files.forEach(function (f) { if (f.openAt > now && f.openAt < next) next = f.openAt; });
+        files.forEach(function (f) { if (!f.need && f.openAt > now && f.openAt < next) next = f.openAt; });
         if (next < Infinity) tRefresh = setTimeout(load, Math.min(next - now + 1500, 6 * 3600e3));
       } catch (e) {
         if (!stopped) el.innerHTML = '<div class="sma-empty">목록을 불러오지 못했어요</div>';

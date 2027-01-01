@@ -26,6 +26,7 @@
 <script src="sm-scan-orig.js?v=42e26a24"></script>
 <script src="sm-auth.js?v=ae46f878"></script>
 <script src="sm-notice.js?v=ecaabf64"></script>
+<script src="sm-hwup.js?v=3d7ea84b"></script>
 <script src="sm-push.js?v=02c73f0a"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
@@ -643,6 +644,7 @@ function showApp() {
     renderHomework();
     renderHeaderStats();
   });
+  smHwLink(document.querySelector('#app .app-bar'));   // 숙제 사진 올리기 바로 가기
   smNoticeStart(db, stuId);   // 선생님 전달사항: 맨 위에 보임
   // 상담 요청 (학생 본인 것만)
   db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });

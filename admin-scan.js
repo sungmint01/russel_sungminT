@@ -39,7 +39,7 @@ var _scRegBusy = '';
 var _scTry = {};
 // 같은 반에서 아직 채점 중인 것이 있으면 기다렸다가 한 번에 넣는다 (반 평균을 한 번만 계산하려고. 55명 반은 한 시간이 넘을 수 있어 세 시간까지 기다린다)
 function scClsBusy(cls) {
-  return (_scJobs || []).some(function (x) { return x.cls === cls && /^(uploaded|grading|regrade)$/.test(x.status) && Date.now() - x.upAt < 3 * 3600000; });
+  return (_scJobs || []).some(function (x) { return x.cls === cls && !x.photo && /^(uploaded|grading|regrade)$/.test(x.status) && Date.now() - x.upAt < 3 * 3600000; });
 }
 function scAutoList() {
   var m = scRegMap(), busy = {};
@@ -162,6 +162,7 @@ function scKind(x) { var m = x.parent ? /_(전체|숙제|누테)_/.exec(x.name |
 function scOld(x) {
   var day = new Date(x.upAt).toDateString(), k = scKind(x);
   return (_scJobs || []).some(function (y) {
+    if (x.photo || y.photo) return false;   // 학생이 숙제마다 따로 올린 사진은 서로 가리지 않는다
     if (y.whole || !x.sid || y.sid !== x.sid || y.upAt <= x.upAt || new Date(y.upAt).toDateString() !== day) return false;
     if (x.hasMarks && y.status === 'done') return false;   // 나중 것이 끝났는데도 남아 있으면 다른 시험지다 (Core·Plus·Max를 따로 올린 때)
     var q = scKind(y);
@@ -243,7 +244,7 @@ function showScanView() {
 }
 
 // 목록에서 한 줄 지우기. 수업 기록에 들어간 점수·진단지는 서버가 건드리지 않는다 (_scDel: 새 서버 코드에만 이 기능이 있다)
-var _scDel = false;
+var _scDel = false, _scHw = false;   // _scHw: 서버에 숙제 사진·첨삭 허용 기능이 있다 (admin-hwfb.js, admin-answers.js, admin-xlsx-import.js가 본다)
 function scCanDel(x) { return _scDel && /^(done|check|failed)$/.test(x.status); }
 async function scDel(id, btn) {
   var x = (_scJobs || []).filter(function (y) { return y.id === id; })[0];
@@ -301,7 +302,7 @@ async function scLoad(quiet) {
   var was = JSON.stringify(_scJobs), errWas = _scErr;
   try {
     var d = await smWorkerJson('/scan/list', '{}', { 'Content-Type': 'application/json' });
-    _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scSrv = !!d.reg; _scDel = !!d.del; _scErr = '';
+    _scJobs = d.jobs || []; _scKeep = d.keepDays || 7; _scSrv = !!d.reg; _scDel = !!d.del; _scHw = !!d.hw; _scErr = '';
   } catch (e) {
     _scErr = (e && (e.code === 404 || e.code === 500)) ?
       '로그인 서버에 스캔 채점 기능이 아직 없어요. 로그인 서버(Worker)를 새 코드로 바꾸면 보여요.' :
@@ -312,6 +313,7 @@ async function scLoad(quiet) {
     if (mode === 'scan' && (!quiet || was !== JSON.stringify(_scJobs) || errWas !== _scErr)) scRender();   // 저절로 확인할 때는 바뀐 것이 있을 때만 다시 그린다
   }
   if (!_scErr) await scAuto();
+  if (!_scErr && _scHw && window.hfLoad) hfLoad();   // 학생에게 보내기 전인 숙제 첨삭
 }
 
 // '다시 필요' 건수를 빨간 점으로 표시
@@ -338,7 +340,7 @@ function scRow(x) {
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
   if (scCanDel(x)) acts.push('<button class="btn-sm bo scv-del" onclick="scDel(\'' + scEsc(x.id) + '\',this)"' + (_scRegBusy ? ' disabled' : '') + '>지우기</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
-    '<div class="scv-m">' + scEsc([x.pages ? x.pages + '쪽' : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', !x.whole && Object.keys(typeof students !== 'undefined' && students || {}).length && !scKnown(x) ? '지금은 등록돼 있지 않은 학생' : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? '학생 ' + x.splitN + '명' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체 파일로 올림' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교가 정하면 기록에 넣을 수 있어요)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
+    '<div class="scv-m">' + scEsc([x.photo ? '학생이 올린 사진' : '', x.pages ? x.pages + (x.photo ? '장' : '쪽') : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', !x.whole && Object.keys(typeof students !== 'undefined' && students || {}).length && !scKnown(x) ? '지금은 등록돼 있지 않은 학생' : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? '학생 ' + x.splitN + '명' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체 파일로 올림' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교가 정하면 기록에 넣을 수 있어요)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
     (scMsg(x) ? ' · ' + scEsc(scMsg(x)) : '') + '</div></div>' +
     '<span class="scv-pill ' + (reg ? 'reg' : scEsc(x.status)) + '">' + (reg ? '기록에 넣음' : scEsc(SC_ST[x.status] || x.status)) + '</span>' +
     '<div class="scv-acts">' + acts.join('') + '</div></div>';

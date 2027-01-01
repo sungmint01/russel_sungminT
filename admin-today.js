@@ -223,8 +223,12 @@ function tdRender(t) {
   c[5] = tdCard('새 질문 (최근 36시간)', newQ.reduce(function (a, b) { return a + b.newNums.length; }, 0) + freeNew.reduce(function (a, f) { return a + f.fresh; }, 0),
     'showTextbookMgr()', qBody, '영상 없는 질문 전체 ' + waitAll + '개 · 누르면 교재 관리', true);
 
+  // 보내기를 기다리는 숙제 첨삭 (admin-hwfb.js)
+  var hf = typeof _hf !== 'undefined' && _hf && _hf.length ? _hf : null;
+  var hfC = hf ? tdCard('보낼 숙제 첨삭', hf.length, 'showHfView()', '<div class="td-chips">' + hf.slice(0, 12).map(function (x) { return '<button class="td-chip" onclick="showHfView()">' + tdEsc(x.stu) + '</button>'; }).join('') + '</div>', '확인하고 보내야 학생에게 보여요') : '';
+
   // 왼쪽: 상담·수업 기록·질문 / 오른쪽: 플래너
-  h += '<div class="td-grid"><div class="td-col">' + c[0] + c[4] + c[5] + '</div><div class="td-col">' + c[1] + '<div class="td-two">' + c[3] + c[6] + c[2] + '</div></div></div>';
+  h += '<div class="td-grid"><div class="td-col">' + c[0] + hfC + c[4] + c[5] + '</div><div class="td-col">' + c[1] + '<div class="td-two">' + c[3] + c[6] + c[2] + '</div></div></div>';
   el.innerHTML = h;
 }
 

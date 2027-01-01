@@ -564,6 +564,7 @@ function liveJobs(sid,since){
   const mine=jobs.filter(x=>x.sid===sid&&!x.whole&&x.upAt>=(since||0)).sort((a,b)=>b.upAt-a.upAt);
   return mine.filter((x,i)=>!mine.slice(0,i).some(y=>{
     const k=wkOf(y);
+    if(x.photo||y.photo) return false;   // 학생이 숙제마다 따로 올린 사진은 서로 가리지 않는다
     return (k===''||k==='all'||k===wkOf(x))&&!(x.hasMarks&&y.status==='done');
   }));
 }

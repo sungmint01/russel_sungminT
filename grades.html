@@ -18,7 +18,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="sm-auth.js?v=ae46f878"></script>
 <script src="sm-notice.js?v=ecaabf64"></script>
-<script src="sm-answers.js?v=f4fad079"></script>
+<script src="sm-answers.js?v=ec970dae"></script>
+<script src="sm-hwup.js?v=3d7ea84b"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
 @font-face{font-family:'GmarketSans';font-weight:100 500;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
@@ -136,6 +137,7 @@ html.preauth #splash{display:flex}
     <h1 class="hdr-name" id="hdrName"></h1>
     <div class="hdr-sub" id="hdrSub"></div>
   </div>
+  <div id="hwBox"></div>
   <div class="card">
     <div class="card-title">빠른답안·해설지</div>
     <div id="ansList"><div class="empty-msg">불러오는 중...</div></div>
@@ -143,7 +145,7 @@ html.preauth #splash{display:flex}
 </div>
 
 <script>
-var db=null, currentStuId=null, _stopAns=null;
+var db=null, currentStuId=null, _stopAns=null, _stopHw=null;
 
 function getDB(){
   try{
@@ -171,6 +173,7 @@ async function doLogin(){
 function doLogout(){
   try{ sessionStorage.removeItem('stuId'); sessionStorage.removeItem('stuHash'); }catch(e){}
   if(_stopAns){ _stopAns(); _stopAns=null; }
+  if(_stopHw){ _stopHw(); _stopHw=null; }
   smLogout();
   currentStuId=null;
   document.getElementById('app').style.display='none';
@@ -211,8 +214,13 @@ function loadApp(sid, p){
   document.getElementById('hdrName').textContent=p.name||'';
   document.getElementById('hdrSub').textContent=[p.grade,p.subj||'수학'].filter(Boolean).join(' · ');
   smNoticeStart(db, sid);
-  if(_stopAns) _stopAns();
-  _stopAns=smWatchAnswers(document.getElementById('ansList'));
+  var ans=function(){
+    if(_stopAns) _stopAns();
+    _stopAns=smWatchAnswers(document.getElementById('ansList'));
+  };
+  ans();
+  if(_stopHw) _stopHw();
+  _stopHw=smHwStart(document.getElementById('hwBox'), ans);   // 숙제 채점이 끝나면 답지 목록을 다시 받는다
 }
 </script>
 
