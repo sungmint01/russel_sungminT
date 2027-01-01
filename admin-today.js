@@ -186,7 +186,7 @@ function tdRender(t) {
   // 2. 코멘트 안 단 플래너
   c[1] = tdCard('코멘트 안 단 플래너', t.noComment.length, 'tdGoPlanner(\'' + t.day + '\')',
     tdChipsByStu(t.noComment, 'tdGoNoComment', function (w) { return tdMd(w.date).replace(/\(.\)/, '') + ' ' + (w.type === 'done' ? '완료' : '계획'); }),
-    '어제·오늘 날짜 플래너', true);
+    '3일 전부터 오늘까지 날짜의 플래너', true);
 
   // 3. 어제 완료 플래너 미제출
   c[2] = tdCard('어제 완료 플래너 미제출', t.doneYday.length, 'tdGoPlanner(\'' + t.yday + '\')',

@@ -27,7 +27,7 @@ function smTodayCompute(d, now) {
   function who(sid) { var s = students[sid] || {}; return { sid: sid, name: String(s.name || '?'), cls: String(s.cls || '미지정') }; }
   function byCls(a, b) { return a.cls.localeCompare(b.cls, 'ko') || a.name.localeCompare(b.name, 'ko'); }
 
-  var day = kst(now, 4), yday = kst(now - DAY, 4);
+  var day = kst(now, 4), yday = kst(now - DAY, 4), cmtFrom = kst(now - 3 * DAY, 4);
   var cday = kst(now, 0), cyday = kst(now - DAY, 0);
 
   // ── 반 설정: 수업 요일(days)과 개강 날짜(start) ──
@@ -53,8 +53,8 @@ function smTodayCompute(d, now) {
       if (p.date === day && type === 'plan') hasPlan = true;
       if (p.date === day && type === 'done') hasDoneToday = true;
       if (p.date === yday && type === 'done') hasDone = true;
-      // 어제·오늘 낸 플래너 중 코멘트가 없는 것
-      if ((p.date === day || p.date === yday) && opened(sid, p.date) && !txt(p.comment)) {
+      // 오늘부터 3일 전 날짜까지의 플래너 중 코멘트가 없는 것 (늦게 올린 것도 나오게)
+      if (p.date >= cmtFrom && p.date <= day && opened(sid, p.date) && !txt(p.comment)) {
         var w = who(sid); w.pid = pid; w.date = p.date; w.type = type;
         noComment.push(w);
       }
