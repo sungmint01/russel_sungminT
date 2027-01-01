@@ -10,7 +10,7 @@
   function put() { asked = true; try { localStorage.setItem(LS, '1'); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   var iph = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  var kakao = /KAKAOTALK/i.test(ua), phone = iph || /Android/i.test(ua), sam = /SamsungBrowser/i.test(ua);
+  var phone = iph || /Android/i.test(ua), sam = /SamsungBrowser/i.test(ua);
   function alone() { return navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
   window.smIconHere = alone;      // 이미 아이콘으로 열었으면 메뉴에 단추를 넣지 않는다
 
@@ -55,11 +55,7 @@
   // 만드는 방법: 설치 창을 띄울 수 있으면 단추, 아니면 그 브라우저에서 하는 순서
   function how() {
     var fin = '<button type="button" id="iconEnd" style="' + B2 + 'margin-bottom:0">닫기</button>';
-    if (kakao) {
-      box('카카오톡 밖에서 열어 주세요', p('카카오톡 안에서는 아이콘을 만들 수 없어요. 아래 단추로 ' + (iph ? '사파리' : '폰의 인터넷 앱') + '에서 연 다음 로그인하면 다시 안내해 드려요.') +
-        '<button type="button" id="iconOut" style="' + B1 + '">밖에서 열기</button>' + fin);
-      $('iconOut').onclick = function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname + location.search); };
-    } else if (ev) {
+    if (ev) {
       box('홈 화면에 아이콘 만들기', p('아래 단추를 누르고, 이어서 나오는 창에서 한 번 더 눌러 주세요.') + SCAN + '<button type="button" id="iconGo" style="' + B1 + '">만들기</button>' + fin);
       $('iconGo').onclick = install;
     } else {
@@ -83,7 +79,7 @@
       '<button type="button" id="iconYes" style="' + B1 + '">허용</button><button type="button" id="iconNo" style="' + B2 + 'margin-bottom:0">거절</button>' +
       '<div style="font-size:12px;line-height:1.6;color:#6B6690;margin-top:10px;text-align:center">나중에 오른쪽 위 계정 메뉴에서도 만들 수 있어요</div>');
     $('iconNo').onclick = function () { put(); close(); };
-    $('iconYes').onclick = function () { put(); if (ev && !kakao) install(); else how(); };
+    $('iconYes').onclick = function () { put(); if (ev) install(); else how(); };
   }
   function signedIn() { try { return !!(window.firebase && firebase.auth && firebase.auth().currentUser); } catch (e) { return false; } }
   function start() {
