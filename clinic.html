@@ -19,6 +19,7 @@
 <script src="sm-auth.js?v=8d147c60"></script>
 <script src="sm-notice.js?v=a38aba92"></script>
 <script src="sm-chat.js?v=5de41e4b"></script>
+<script src="sm-push.js?v=5efbd90f"></script>
 <style>
 /* G마켓 산스: 400~500 = Medium, 600~900 = Bold */
 @font-face{font-family:'GmarketSans';font-weight:100 500;font-style:normal;font-display:swap;src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
@@ -155,6 +156,7 @@ html.preauth #splash{display:flex}
 <div id="app">
   <div class="app-bar">
     <span class="app-mark">S</span><span class="app-name">성민T<span>학생</span></span>
+    <button class="sm-acct-btn" style="margin-left:auto" onclick="smPushOpen('student')">알림</button>
     <button class="logout-btn" onclick="doLogout()">로그아웃</button>
   </div>
   <div class="hdr">
