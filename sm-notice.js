@@ -42,7 +42,8 @@
     var app = document.getElementById('app'), bar = app && app.querySelector('.app-bar');
     if (!bar) return;
     var box = document.getElementById('smNotice');
-    if (!box) { style(); box = document.createElement('div'); box.id = 'smNotice'; box.setAttribute('aria-live', 'polite'); bar.parentNode.insertBefore(box, bar.nextSibling); }
+    style();
+    if (!box) { box = document.createElement('div'); box.id = 'smNotice'; box.setAttribute('aria-live', 'polite'); bar.parentNode.insertBefore(box, bar.nextSibling); }
     var t = day(Date.now());
     var list = Object.keys(_data).map(function (k) { return { k: k, v: _data[k] }; })
       .filter(function (x) { return x.v && typeof x.v.text === 'string' && x.v.text && (!x.v.until || x.v.until >= t); })

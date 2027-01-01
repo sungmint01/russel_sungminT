@@ -25,7 +25,7 @@
 <script src="sm-book.js?v=0e029db9"></script>
 <script src="sm-scan-orig.js?v=7ebe088c"></script>
 <script src="sm-auth.js?v=ae46f878"></script>
-<script src="sm-notice.js?v=ecaabf64"></script>
+<script src="sm-notice.js?v=a38aba92"></script>
 <script src="sm-hwup.js?v=e64ba861"></script>
 <script src="sm-push.js?v=02c73f0a"></script>
 <style>
@@ -336,6 +336,7 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
   .hdr{display:grid;grid-template-columns:1fr 520px;column-gap:32px;align-items:start}
   .hdr-top{grid-column:1;grid-row:1 / span 5;height:100%}
   .hdr>:not(.hdr-top){grid-column:2}
+  .hdr>#topBox{grid-column:1 / -1;grid-row:6}
   .hdr-prog{margin-top:4px}
   .tl-wrap{float:left;width:calc(56% - 12px)}
   .planner-card,.cb-card{float:right;clear:right;width:calc(44% - 12px)}
@@ -369,7 +370,7 @@ html.preauth #splash{display:flex}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <link rel="stylesheet" href="sm-ui.css?v=f32c5c1f">
-<script src="sm-ui.js?v=930270a4"></script>
+<script src="sm-ui.js?v=b2e73304"></script>
 </head>
 <body>
 <div id="splash"><i></i></div>
@@ -397,7 +398,6 @@ html.preauth #splash{display:flex}
     <button class="sm-acct-btn" style="margin-left:0" onclick="smOpenPwChange('student')">비밀번호 변경</button>
     <button class="logout-btn" style="margin-left:0" onclick="logout()">로그아웃</button>
   </div>
-  <div id="hwBox"></div>
   <div class="hdr">
     <div class="hdr-top">
       <div>
@@ -411,6 +411,8 @@ html.preauth #splash{display:flex}
         <div class="hdr-temp-txt" id="hTempTxt"></div>
       </div>
     </div>
+    <!-- 이름 바로 아래: 선생님 전달사항(sm-notice.js), 숙제 올리기(sm-hwup.js) -->
+    <div id="topBox"><div id="smNotice" aria-live="polite"></div><div id="hwBox"></div></div>
 
     <div class="hdr-prog">
       <div class="hdr-prog-seg" id="hprogPlan"></div>
@@ -649,7 +651,7 @@ function showApp() {
   // 숙제 올리기: 맨 위에 보임. 그날 수업 기록에 숙제를 적어 두었으면 그 글도 함께 보인다
   if (_hwStop) _hwStop();
   _hwStop = smHwStart(document.getElementById('hwBox'), day => { const r = Object.values(sessions || {}).find(x => x && x.date === day && x.hwC); return r ? String(r.hwC) : ''; });
-  smNoticeStart(db, stuId);   // 선생님 전달사항: 맨 위에 보임
+  smNoticeStart(db, stuId);   // 선생님 전달사항: 이름 바로 아래에 보임
   // 상담 요청 (학생 본인 것만)
   db.ref(`smStuConsults/${stuId}`).on('value', s => { renderStuConsults(s.val() || {}); });
   // Load planners

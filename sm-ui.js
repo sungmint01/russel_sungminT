@@ -121,7 +121,9 @@
     if (!first || !first.nextElementSibling) return;
     var box = document.createElement('div');
     box.className = 'smui-sum';
+    var top = document.getElementById('topBox');   // 전달사항·숙제 올리기: 이름과 요약 상자 사이에 둔다
     while (first.nextSibling) box.appendChild(first.nextSibling);
+    if (top) hdr.appendChild(top);
     hdr.appendChild(box);
     hdr.classList.add('smui-lt');
   }
