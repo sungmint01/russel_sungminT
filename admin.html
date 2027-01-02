@@ -2469,7 +2469,7 @@ function renderClinicSlots(){
       +'<span class="cs-when">'+(sl.title?csEsc(sl.title)+' · ':'')+csWhen(sl)+(isPast?' · 지남':'')+(!isPast&&sl.open>now?'<span class="cs-sub">'+csOpenText(sl.open)+'부터 신청</span>':'')+'</span>'
       +'<div style="display:flex;align-items:center;gap:8px">'
       +'<span class="cs-cnt'+(full?' full':'')+'">'+sids.length+'/'+(Number(sl.cap)||0)+(full?' 마감':'')+'</span>'
-      +(isPast?'':'<button class="lnk le" onclick="csEditCap('+jsArg(id)+')">정원 수정</button>')
+      +(isPast?'':'<button class="lnk le" onclick="csEditTime('+jsArg(id)+')">시간 수정</button><button class="lnk le" onclick="csEditCap('+jsArg(id)+')">정원 수정</button>')
       +'<button class="lnk ld" onclick="csDeleteSlot('+jsArg(id)+')">'+(isPast?'삭제':'닫기')+'</button>'
       +'</div></div>'
       +(sids.length?'<div class="cs-names">'+names+'</div>':'<div class="cs-none">신청자 없음</div>')
@@ -2548,6 +2548,41 @@ function csEditCap(id){
   if(!(cap>=1&&cap<=99)){toast('정원은 1~99명');return;}
   if(cap<n&&!confirm('이미 '+n+'명이 신청했습니다.\n정원을 '+cap+'명으로 줄여도 기존 신청은 유지됩니다.'))return;
   db.ref('smClinicSlots/'+id+'/cap').set(cap).then(function(){toast('정원을 '+cap+'명으로 바꿨습니다');}).catch(function(e){toast('실패: '+e.message);});
+}
+// 시간 수정: 날짜·시작·끝을 바꾼다. 시작(또는 날짜)이 바뀌면 칸 번호(날짜_시작)가 달라지므로
+// 새 칸을 만들고 신청자·인원 수를 옮긴 뒤 옛 칸을 지우는 일을 한 번의 저장으로 한다(중간에 끊겨도 반만 바뀌지 않음)
+async function csEditTime(id){
+  var sl=csSlots[id]; if(!sl) return;
+  var v=prompt(csWhen(sl)+'\n새 날짜와 시간을 이 모양으로 적어 주세요',sl.date+' '+sl.start+'-'+sl.end);
+  if(v===null) return;
+  var m=/^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})\s*[-~–]\s*(\d{1,2}):(\d{2})\s*$/.exec(v);
+  if(!m){toast('2027-01-12 12:30-13:30 모양으로 적어 주세요');return;}
+  var p2=function(x){return String(+x).padStart(2,'0');};
+  var date=m[1]+'-'+p2(m[2])+'-'+p2(m[3]), start=p2(m[4])+':'+m[5], end=p2(m[6])+':'+m[7];
+  var dd=new Date(date+'T00:00:00');
+  if(isNaN(dd)||dd.getMonth()+1!==+m[2]||dd.getDate()!==+m[3]||+m[4]>23||+m[6]>23||+m[5]>59||+m[7]>59){toast('날짜나 시각이 맞지 않습니다');return;}
+  if(end<=start){toast('끝 시각이 시작보다 늦어야 합니다');return;}
+  if(date===sl.date&&start===sl.start&&end===sl.end) return;
+  var ns={date:date,start:start,end:end};
+  if(csStartTs(ns)<=Date.now()){toast('이미 지난 시각입니다');return;}
+  if(sl.open&&sl.open>=csStartTs(ns)){toast('신청 열리는 때('+csOpenText(sl.open)+')보다 늦은 시각이어야 합니다');return;}
+  var nid=date+'_'+start.replace(':','');
+  try{
+    if(nid===id){   // 끝 시각만 바뀜
+      await db.ref('smClinicSlots/'+id+'/end').set(end);
+      toast('시간을 '+csWhen(ns)+' 로 바꿨습니다'); return;
+    }
+    var r=await Promise.all([db.ref('smClinicSlots/'+nid).get(),db.ref('smClinicBookings/'+id).get()]);
+    if(r[0].exists()){toast(csWhen(ns)+' 은 이미 열려 있습니다. 바꾸지 않았어요');return;}
+    var bk=r[1].val()||{}, n=Object.keys(bk).length;
+    if(n&&!confirm(csWhen(sl)+' → '+csWhen(ns)+'\n신청한 '+n+'명은 새 시간으로 그대로 옮겨집니다.\n학생에게 저절로 알리지는 않으니 따로 알려 주세요.'))return;
+    var nsl=Object.assign({},sl,ns), up={};
+    up['smClinicSlots/'+nid]=nsl; up['smClinicBookings/'+nid]=n?bk:null; up['smClinicCount/'+nid]=n;
+    up['smClinicSlots/'+id]=null; up['smClinicBookings/'+id]=null; up['smClinicCount/'+id]=null;
+    await db.ref().update(up);
+    toast('시간을 '+csWhen(ns)+' 로 바꿨습니다'+(n?' (신청 '+n+'명 옮김)':''));
+    syncClinicCounts();
+  }catch(e){toast('실패: '+e.message);}
 }
 function csRemoveBooking(id,sid){
   var sl=csSlots[id]; if(!sl) return;
