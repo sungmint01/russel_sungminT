@@ -377,3 +377,48 @@ html .sb-foot .btn-sv{display:block;width:100%;padding:7px 12px !important}
   html .sb-consult,html .si,.sb-tools summary,html .sb-foot .btn-sv,.sb-foot .btn-out{min-height:44px}
   html .sidebar .btn-add{height:36px}.sidebar .sb-actions{margin-top:-32px}
 }
+
+/* ── 코멘트 적는 칸 (0102) ─────────────────────────────────────────────
+   코멘트·답장·메모를 적는 칸을 한 가지 모양으로 맞춘다: 흰 바탕, 옅은 테두리, 넉넉한 줄 간격,
+   적는 만큼 저절로 늘어나는 높이(admin-cmt.js), 눌렀을 때 은은한 보라 테두리. 글자 크기는 그대로 둔다. */
+textarea.inp:not([style*="monospace"]),
+.ci-reply-form textarea,.rm-pcomment-form textarea,.aiv-edit textarea,.aic-ta,.cdr-ta,.hf-q textarea,.nt-form textarea,#ntcText,.wk-ta{
+  display:block;width:100%;box-sizing:border-box;margin:0;
+  border:1px solid #E3E1EB !important;border-radius:14px !important;background:#fff !important;
+  padding:12px 14px !important;line-height:1.65 !important;font-family:inherit;color:var(--a-ink) !important;
+  outline:none !important;resize:none;overflow-y:auto;max-height:46vh;field-sizing:content;
+  transition:border-color .18s var(--a-ease),box-shadow .18s var(--a-ease)}
+textarea.inp:not([style*="monospace"]),.ci-reply-form textarea,.rm-pcomment-form textarea,.aiv-edit textarea,.nt-form textarea,#ntcText{min-height:84px}
+.wk-ta{max-height:none}
+textarea.inp:not([style*="monospace"]):hover,.ci-reply-form textarea:hover,.rm-pcomment-form textarea:hover,.aiv-edit textarea:hover,.aic-ta:hover,.cdr-ta:hover,.hf-q textarea:hover,.nt-form textarea:hover,#ntcText:hover,.wk-ta:hover{border-color:#CFCBDD !important}
+textarea.inp:not([style*="monospace"]):focus,.ci-reply-form textarea:focus,.rm-pcomment-form textarea:focus,.aiv-edit textarea:focus,.aic-ta:focus,.cdr-ta:focus,.hf-q textarea:focus,.nt-form textarea:focus,#ntcText:focus,.wk-ta:focus{
+  border-color:var(--a-accent-2) !important;box-shadow:0 0 0 4px rgba(106,90,232,.13) !important}
+.ci-reply-form textarea::placeholder,.rm-pcomment-form textarea::placeholder,.aiv-edit textarea::placeholder,.aic-ta::placeholder,.cdr-ta::placeholder,.hf-q textarea::placeholder,.nt-form textarea::placeholder,#ntcText::placeholder{color:#757381}
+.rm-pcomment-form textarea{font-size:14px}
+
+/* 칸 아래 단추 줄: 도움 단추(AI 초안)는 왼쪽, 취소와 저장은 오른쪽 */
+.ci-reply-form-row,.rm-pcomment-form-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ci-reply-form-row{justify-content:flex-end}.ci-reply-form-row .btn-reply-cancel{order:-1}
+.rm-pcomment-form-row .btn-aic{order:-1;margin:0 auto 0 0 !important}
+.rm-pcomment-form-row .btn-rpc-cancel{order:1}.rm-pcomment-form-row .btn-rpc-save{order:2}
+.btn-rpc-save,.btn-reply-save{min-height:36px;padding:0 18px !important;border:none;border-radius:10px !important;background:var(--a-accent) !important;color:#fff;font:inherit;font-size:12.5px !important;font-weight:700;cursor:pointer}
+.btn-rpc-save:hover,.btn-reply-save:hover{background:#4636C2 !important}
+.btn-rpc-save:disabled,.btn-reply-save:disabled{opacity:.55;cursor:default}
+.btn-rpc-cancel,.btn-reply-cancel{min-height:36px;padding:0 14px !important;border:none !important;border-radius:10px !important;background:#F0EFF5 !important;color:var(--a-muted) !important;font:inherit;font-size:12.5px !important;font-weight:600;cursor:pointer}
+.btn-rpc-cancel:hover,.btn-reply-cancel:hover{background:#E8E6F0 !important}
+.rm-pcomment-form-row .btn-aic{min-height:36px}
+
+/* 수업 기록 창의 플래너: 한 장씩 카드로, 달린 코멘트는 말풍선처럼, 적는 칸은 눌렀을 때만 */
+.rm-planner-head{font-size:12.5px;font-weight:700;color:var(--a-muted);margin:6px 0 8px}
+.rm-pitem{background:var(--a-panel);border-radius:16px;padding:12px;margin-bottom:10px}
+.rm-pitem-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.rm-ptype{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+.rm-ptype-plan{background:rgba(84,67,214,.1);color:#4636C2}
+.rm-ptype-done{background:rgba(35,112,90,.11);color:#1F6450}
+.rm-pimg{display:block;width:100%;max-height:300px;object-fit:cover;object-position:top;border-radius:12px;margin-bottom:8px;background:#fff}
+.rm-pcomment{background:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.65;color:var(--a-ink);word-break:break-word}
+.rm-pcomment-head{font-size:12px;font-weight:700;color:var(--a-faint);margin-bottom:2px}
+.rm-pno-comment{font-size:12.5px;color:var(--a-faint);padding:2px 2px 0}
+.rm-pcomment-form{display:none;margin-top:8px}
+.rm-pcomment-form.open{display:block}
+.rm-pitem>div:last-child{padding:8px 2px 0 !important}
