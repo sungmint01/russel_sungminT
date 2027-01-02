@@ -231,7 +231,9 @@ function glyph(c, C, dy) {
   e.style.marginRight = '0.03em';
   return e;
 }
-function space(C, w) { var e = el('span', 'ss-sp'); e.style.width = (w || 0.3).toFixed(2) + 'em'; return e; }
+// 띄어쓰기 한 칸 = 0.5em (2027-01-02: 0.3 은 새 글꼴에서 낱말이 붙어 보였다)
+var SP = 0.5;
+function space(C, w) { var e = el('span', 'ss-sp'); e.style.width = (w || SP).toFixed(2) + 'em'; return e; }
 function hasSup(ns) { return ns.some(function (n) { return n.k === 'sup' || (n.kids && n.k !== 'sub' && hasSup(n.kids)); }); }
 function tick() {
   var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -278,7 +280,7 @@ function put(box, ns, C, lv, marks) {
       // log 바로 뒤(밑이 있으면 밑 뒤)의 한 칸은 좁게: 진수가 log 에서 멀리 떨어져 보이지 않게
       var pi = i - 1; if (ns[pi] && ns[pi].k === 'sub') pi--;
       var aft = !(n.n > 1) && [0, 1, 2].every(function (q) { return ns[pi - q] && ns[pi - q].k === 'ch' && ns[pi - q].c === 'gol'.charAt(q); }) && !isAz(ns[pi - 3]);
-      box.appendChild(space(C, aft ? 0.12 : n.n > 1 ? 0.3 + Math.min(4, n.n - 1) * 0.55 : 0));
+      box.appendChild(space(C, aft ? 0.12 : n.n > 1 ? SP + Math.min(4, n.n - 1) * 0.55 : 0));
     }
     else if (n.k === 'sup' || n.k === 'sub') {
       e = el('span', n.k === 'sup' ? 'ss-sup' : 'ss-sub');
@@ -328,7 +330,10 @@ function mkLine(L, no, C) {
   words.forEach(function (w, i) {
     var e = el('span', 'ss-w' + (hasFr(w) ? ' ss-tall' : ''));
     put(e, w, C, 0, marks);
-    if (i < words.length - 1) e.style.marginRight = (0.3 + Math.min(4, gaps[i] - 1) * 0.55).toFixed(2) + 'em';
+    // log(또는 log 의 밑) 바로 뒤 한 칸은 예전 너비 그대로: 진수가 멀어 보이지 않게
+    var q = w.length - 1; if (w[q] && w[q].k === 'sub') q--;
+    var lg = gaps[i] === 1 && [0, 1, 2].every(function (z) { return w[q - z] && w[q - z].k === 'ch' && w[q - z].c === 'gol'.charAt(z); });
+    if (i < words.length - 1) e.style.marginRight = ((lg ? 0.3 : SP) + Math.min(4, gaps[i] - 1) * 0.55).toFixed(2) + 'em';
     ln.appendChild(e);
   });
   if (L.aside && String(L.aside).trim()) {
