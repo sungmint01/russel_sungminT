@@ -1,5 +1,5 @@
 /* sm-sol.js — 손글씨 풀이지 (admin.html · textbook_q.html 공용)
-   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand9.otf, 2027-01-02 어사이드가 만들고 세 번 고친 글꼴에 아래 PUA 코드만 더한 것)·수식(KaTeX)도 그때 받는다.
+   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand10.otf, 2027-01-02 어사이드가 만들고 세 번 고친 글꼴에 아래 PUA 코드만 더한 것)·수식(KaTeX)도 그때 받는다.
    SmSol.norm(값)                 풀이 JSON을 검사해서 { ok, sol, err } 로 돌려준다
    SmSol.render(칸, 풀이, 정보)    풀이지를 그린다 → Promise<{ pages, warns, missing }>
    SmSol.print(풀이, 정보)         A4 쪽으로 다시 그려 인쇄(PDF로 저장) 창을 연다
@@ -12,7 +12,7 @@ var KX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 var KX_CSS = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+';
 var KX_JS = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
 var GFONT = 'https://fonts.googleapis.com/css2?family=Single+Day&family=Noto+Serif+KR:wght@400;600&display=swap';
-var FONT_URL = 'fonts/SungminHand9.otf';
+var FONT_URL = 'fonts/SungminHand10.otf';
 // 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 7.5pt와 같은 크기로 보이게 12px
 // (손글씨체는 같은 숫자여도 작게 보인다. 한글 높이가 문제 글씨체의 0.83배). 줄 간격 ROW, 선 굵기 LW
 // 2026-12-28 새 글씨체는 한글이 예전보다 1.1배 크게 그려져 있어, 보이는 크기가 그대로이게 11px로 쓴다
@@ -21,14 +21,18 @@ var ROW = 17, FS = 11, LW = 0.9, QFS = 12, FOOT = 56, K = ROW / 36;
 function P(n) { return (Math.round(n * K * 10) / 10) + 'px'; }
 // 선생님 글씨체에 들어 있는 글자 (없는 글자는 다른 손글씨체로 나온다)
 var HAN = "가각간갈감값갔강갖같개객거건걸검것게겠겨격견결겹경계고곡곱곳공과관광괜교구국군굵궁권귀규균그극근글금급기긴길김깊까깔깝꺼꺾께꼭꼴꼼꽤꾸꿀끊끔끝나난날남납났낮내낸낼냈냐너널넓넘넣네넷년념노논높놓누눈눗눠뉴느는늘능늦니닌님다단닫달닮담답당닿대댓더던덜덟덧데도독돌동됐되된될됩두둔둘뒤드득든들듭등디따때떤떨떻또뚜뜻라란랄람랑래램랬량러런럴럼럽렇레려력련렬렴렵렷령례로록론뢰료루룬류률르른를름리린릴림립링마막만많말망맞매머먼멀메며면명몇모목몫무묶문물므미민밀및밑바박밖반받발방배백버번벌범법베벡변별병보복본볼봐봤부북분불브비빠빨빼뺄뽑뾰뿐사산살삼삿상새색생서석선설섯성세센셈셋소속솟송쇄수숙순술숫쉬쉽스습승시식신실심쌍써썼쓰쓴쓸씬아악안않알암았앙앞애야약얇양얕어억언얻얼엄업없엇었에여역연열였영옆예오온올옮옳와완왔왕왜외왼요용우운울움워원월위유육율으은을음응의이인일임입잇있자작잘잡장재쟁저적전절점접정제젠져졌조족존좀좁종좋좌주준줄중줬즉증지직진질짐집짓징짝짧째쪼쪽찍차찮찰참창찾채책챙처천철첫청체쳐초총최추축출충취츠측층치칙친칭카커컴케코크큰클큼키킨타탄탕태택터턴테템토통투트특틀티팁팅파판패퍼페편평폐포폭표풀퓨프플피필하학한할함합항해핵했행향허헌험헷현형호홀홉화확환활황회획효후훨휘히힌";
-var OTH = "!\"%'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]abcdefghijklmnopqrstuvwxyz{|}~°±·×÷ΔΣαβγθπφω…′※←↑→↓↔⇒⇔∈∑−∙√∞∠∣∥∩∪∫∴∵∼≈≠≤≥⊂⊥⋅⋯①②③④⑤△▵○★✓⟶ㄱㄴㄷψ액";
+var OTH = "!\"%'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]abcdefghijklmnopqrstuvwxyz{|}~°±·×÷ΔΣαβγθπφω…′※←↑→↓↔⇒⇔∈∑−∙√∞∠∣∥∩∪∫∴∵∼≈≠≤≥⊂⊥⋅⋯①②③④⑤△▵○★✓⟶ㄱㄴㄷψ액∽띄붙낱옴꿈탭";
 // 같은 글자의 다른 모양 (자주 쓰는 숫자·문자·기호)
 var ALT = {"0":[57344,57345,57346],"1":[57347,57348,57349],"2":[57350,57351,57352],"3":[57353,57354,57355],"4":[57356,57357,57358],"5":[57359,57360,57361],"6":[57362,57363,57364],"7":[57365,57366],"8":[57368,57369,57370],"9":[57371],"y":[57372,57373,57374],"=":[57375,57376,57377],"(":[57378,57379,57380],"−":[57381,57382,57383],"x":[57384,57385,57386],"+":[57387,57388,57389],"a":[57390,57391,57392],")":[57393,57394,57395],"의":[57396,57397],"최":[57398,57399],"대":[57400,57401],"⇒":[57402,57403,57404],"진":[57405,57406],"수":[57407,57408],"가":[57409,57410],">":[57411],"<":[57412,57413,57414],",":[57415,57416,57417],"나":[57418],"밑":[57419,57420],"조":[57421,57422],"건":[57423,57424],":":[57425,57426,57427],".":[57428,57429,57430],"∴":[57431,57432,57433],"일":[57434,57435],"때":[57436,57437],"b":[57438,57439,57440],"⇔":[57441,57442],"축":[57443,57444],"위":[57445],"치":[57446],"에":[57447,57448],"라":[57449,57450],"소":[57451],"①":[57452],"≤":[57453,57454,57455],"M":[57456,57457,57458],"f":[57459,57460,57461],"m":[57462,57463,57464],"②":[57465],"A":[57466,57467,57468],"B":[57469,57470,57471],"t":[57472,57473,57474],"이":[57475,57476],"므":[57477,57478],"로":[57479,57480],"k":[57481,57482,57483],"역":[57484,57485],"함":[57486,57487],"점":[57488,57489],"근":[57490,57491],"o":[57492],"q":[57494,57495,57496],"n":[57497,57498,57499],"c":[57500],"×":[57501,57502],"p":[57503,57504,57505],"불":[57506,57507],"능":[57508],"→":[57509],"평":[57510,57511],"을":[57512],"솟":[57513],"값":[57514,57515],"산":[57516],"술":[57518],"기":[57520,57521],"하":[57522,57523],"균":[57524,57525],"≥":[57526,57527,57528],"⟶":[57529,57530,57531],"는":[57532],"정":[57533],"되":[57534],"어":[57535],"야":[57536,57537],"서":[57538,57539],"양":[57540],"변":[57541,57542],"인":[57543],"시":[57544],"지":[57545,57546],"날":[57547],"개":[57548],"포":[57549,57550],"α":[57551],"K":[57552]};
 var LOG = [57600,57601,57602,57603];   // log 한 낱말로 쓴 모양
 // 첨자용 굵은 글자 (2027-01-02 글꼴 9): 지수·아래첨자는 60%로 줄여 그려서 획이 얇아 보였다. 획을 미리 굵게 그린 글자를 U+E500 부터 넣어 두고 첨자 안에서만 쓴다
 // 순서는 어사이드의 SungminHand_script.json 과 같다 (본문 글자 → U+E500 + 순번). 표에 없는 글자(한글, √ 등)는 본문 글자를 줄여 쓴다
-var SCR = {};
-Array.from('0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+−-=(),./′∞→αβγθπφω').forEach(function (c, i) { SCR[c] = 0xE500 + i; });
+var SCR = {}, TNY = {};
+Array.from('0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+−-=(),./′∞→αβγθπφω×÷·±<>≤≥≠|!°√[]%').forEach(function (c, i) { SCR[c] = 0xE500 + i; });
+// 글꼴 10 (어사이드 5차): 분수용(84%) 글자는 첨자용 번호 + 0x100 (U+E600~), 아주 작은 자리용(48~50%) 24자는 U+E700~
+Array.from('0123456789nkmijxabpq+−-=').forEach(function (c, i) { TNY[c] = 0xE700 + i; });
+// 글자 벌: 0 본문, 1 분수(84%), 2 첨자(55~66%), 3 아주 작은 자리(48~50%). 표에 없는 글자는 한 단계 큰 벌, 그것도 없으면 본문 글자를 쓴다
+function small(c, gs) { return gs === 3 ? (TNY[c] || SCR[c]) : gs === 2 ? SCR[c] : gs === 1 ? (SCR[c] ? SCR[c] + 0x100 : 0) : 0; }
 var COV = {};
 Array.from(HAN + OTH + ' ').forEach(function (c) { COV[c] = 1; });
 // 폰의 '기기 글꼴'이 웹 글씨체를 덮어쓰는 브라우저(삼성 인터넷)가 있다. 글씨체 파일에는 같은 글자가 기기 글꼴에 없는 코드(U+E200~)로도 들어 있어, 그 코드로 그리면 덮어쓰지 못한다
@@ -242,10 +246,11 @@ function plant(t, marks, warn) {
 }
 
 /* ── 글자 하나하나를 손글씨로 ── */
-function glyph(c, C, dy, lv) {
+function glyph(c, C, dy, gs) {
   var out = c, v = c === 'log' ? LOG.slice(1) : ALT[c];
   if (c === 'log') out = String.fromCharCode(LOG[0]);
-  if (lv && C.alt && SCR[c]) { out = String.fromCharCode(SCR[c]); v = null; }   // 첨자 안: 굵은 글자 (변형 글자는 쓰지 않는다)
+  var sm = gs && C.alt ? small(c, gs) : 0;
+  if (sm) { out = String.fromCharCode(sm); v = null; }   // 줄여 그리는 자리: 그 비율에 맞춰 굵게 그린 글자 (변형 글자는 쓰지 않는다)
   if (v && C.alt) { var n = v.length + 1, k = Math.floor(C.R() * n); if (k === C.last[c]) k = (k + 1) % n; C.last[c] = k; if (k) out = String.fromCharCode(v[k - 1]); }
   if (out === c && C.alt && PUA[c]) out = String.fromCharCode(PUA[c]);
   if (!COV[c] && c !== 'log') C.miss[c] = 1;
@@ -279,7 +284,10 @@ function ring(round) {
 // 글자 하나면 동그라미로 두른다 (둘 이상은 네모)
 function isShort(ns) { return ns.length === 1 && ns.every(function (n) { return n.k === 'ch'; }); }
 // lv: 0 = 본문 크기, 1 = 지수·아래첨자 안
-function put(box, ns, C, lv, marks) {
+// gs: 글자 벌 (glyph 위의 설명). 지수·아래첨자·근의 지수 안으로 들어가면 2, 그 안이나 분수 안에서 또 들어가면 3. 분수는 본문에서 1, 분수 안의 분수는 2
+function put(box, ns, C, lv, marks, gs) {
+  gs = gs || 0;
+  var gsub = gs ? 3 : 2, gfr = lv ? gs : gs === 0 ? 1 : gs === 1 ? 2 : gs;
   var lift = lv && ns.some(function (n) { return n.k === 'fr'; }) ? Math.round(-14 * K * 10) / 10 : 0;
   var isAz = function (n) { return !!n && n.k === 'ch' && /[A-Za-z]/.test(n.c); };
   ns.forEach(function (n, i) {
@@ -299,7 +307,7 @@ function put(box, ns, C, lv, marks) {
       if (fn === 2) { e.style.transformOrigin = '50% 72%'; e.style.transform += ' scale(.78)'; }
       box.appendChild(e);
     }
-    else if (n.k === 'ch') box.appendChild(glyph(n.c, C, lift, lv));
+    else if (n.k === 'ch') box.appendChild(glyph(n.c, C, lift, gs));
     else if (n.k === 'sp') {
       // log 바로 뒤(밑이 있으면 밑 뒤)의 한 칸은 좁게: 진수가 log 에서 멀리 떨어져 보이지 않게
       var pi = i - 1; if (ns[pi] && ns[pi].k === 'sub') pi--;
@@ -309,27 +317,27 @@ function put(box, ns, C, lv, marks) {
     else if (n.k === 'sup' || n.k === 'sub') {
       e = el('span', n.k === 'sup' ? 'ss-sup' : 'ss-sub');
       if (n.k === 'sub' && i >= 3 && ns[i - 1].k === 'ch' && ns[i - 1].c === 'g' && ns[i - 2].k === 'ch' && ns[i - 2].c === 'o' && ns[i - 3].k === 'ch' && ns[i - 3].c === 'l' && !isAz(ns[i - 4])) e.className += ' ss-lb';
-      put(e, n.kids, C, 1, marks); box.appendChild(e);
+      put(e, n.kids, C, 1, marks, gsub); box.appendChild(e);
     }
     else if (n.k === 'fr') {
       e = el('span', lv ? 'ss-fr' : 'ss-fr ss-frm'); a = el('span'); b = el('span');
-      put(a, n.num, C, lv, marks); put(b, n.den, C, lv, marks);
+      put(a, n.num, C, lv, marks, gfr); put(b, n.den, C, lv, marks, gfr);
       if (a.querySelector('.ss-fr')) a.className = 'ss-deep';
       if (b.querySelector('.ss-fr')) b.className = 'ss-deep';
       e.appendChild(a); e.appendChild(el('i')); e.appendChild(b); box.appendChild(e);
     }
     else if (n.k === 'sqrt') {
       e = el('span', 'ss-sq');
-      if (n.ix && n.ix.length) { a = el('span', 'ss-ix'); put(a, n.ix, C, 1, marks); e.appendChild(a); }
+      if (n.ix && n.ix.length) { a = el('span', 'ss-ix'); put(a, n.ix, C, 1, marks, 3); e.appendChild(a); }
       var rd = el('span', 'ss-rd' + (hasSup(n.kids) ? ' ss-hi' : '')); rd.appendChild(tick());
-      b = el('span', 'ss-rad'); put(b, n.kids, C, lv, marks); rd.appendChild(b); e.appendChild(rd); box.appendChild(e);
+      b = el('span', 'ss-rad'); put(b, n.kids, C, lv, marks, gs); rd.appendChild(b); e.appendChild(rd); box.appendChild(e);
     }
-    else if (n.k === 'over') { e = el('span', 'ss-ov'); put(e, n.kids, C, lv, marks); box.appendChild(e); }
+    else if (n.k === 'over') { e = el('span', 'ss-ov'); put(e, n.kids, C, lv, marks, gs); box.appendChild(e); }
     else if (n.k === 'mark') {
       var m = marks[n.m] || {};
       e = el('span', m.type === 'circle' ? 'ss-circ' : m.type === 'underline' ? 'ss-ul' : 'ss-an');
       if (m.type === 'note') e.setAttribute('data-m', n.m);
-      put(e, n.kids, C, lv, marks);
+      put(e, n.kids, C, lv, marks, gs);
       // 안에 분수가 있으면 두 줄 높이, 아래첨자·꼬리 긴 글자(g j p q y)가 있으면 조금 더 아래까지
       if (hasFr(n.kids)) e.className += ' ss-hasfr';
       else if (e.querySelector('.ss-sub') || /[gjpqy,]/.test(n.kids.map(function (x) { return x.k === 'ch' ? x.c : ''; }).join(''))) e.className += ' ss-lo';
