@@ -67,6 +67,7 @@ var CSS = [
 '.ss-fr{display:inline-flex;flex-direction:column;align-items:center;margin:0 1px;transform:translateY(' + P(-9) + ')}',
 '.ss-fr>span{display:flex;height:' + P(21) + ';align-items:center}.ss-fr .ss-g{line-height:' + P(21) + '}',
 '.ss-fr>i{display:block;width:120%;height:' + LW + 'px;background:#141414;border-radius:2px;margin:0}',
+'.ss-fr .ss-fr{font-size:.78em;transform:none;margin:0 2px}.ss-fr .ss-fr>span{height:' + P(17) + '}.ss-fr .ss-fr .ss-g{line-height:' + P(17) + '}.ss-fr>span.ss-deep{height:auto;padding:' + P(2) + ' 0}',
 '.ss-frm{font-size:.84em;margin:0 4px;transform:translateY(' + P(6) + ')}.ss-frm>span{height:' + P(25) + '}.ss-frm .ss-g{line-height:' + P(25) + '}',
 '.ss-ul,.ss-circ,.ss-an{position:relative;display:flex;align-items:flex-end}',
 // 밑줄·동그라미가 글자를 가리지 않게: 밑줄은 글자 꼬리(g·y, 아래첨자, 분모)보다 아래에 긋고, 동그라미는 안의 글보다 넉넉하게 두른다(분수가 들어 있으면 두 줄 높이로)
@@ -119,8 +120,10 @@ function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^=
 function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* ── 한 줄 글 읽기: ^{ } _{ } \frac{ }{ } \sqrt{ } 와 기호 이름 ── */
-function parse(src) {
+var FN = { sin: 1, cos: 1, tan: 1, log: 1, ln: 1, lim: 1, max: 1, min: 1, sec: 1, csc: 1, cot: 1, exp: 1, det: 1, gcd: 1, lcm: 1, deg: 1 };
+function parse(src, warn) {
   var S = Array.from(src), i = 0;
+  warn = warn || function () {};
   function ch(c) { return { k: 'ch', c: c === '-' ? '−' : c === '*' ? '×' : c === "'" ? '′' : c }; }
   function chars(s) { return Array.from(s).map(function (c) { return { k: 'ch', c: c }; }); }
   function seq(stop) {
@@ -131,6 +134,13 @@ function parse(src) {
       var a = atom(); for (var j = 0; j < a.length; j++) out.push(a[j]);
     }
     return out;
+  }
+  // 이미 ( ) 한 쌍으로 전체가 묶여 있는가
+  function wrapped(g) {
+    var v = g.filter(function (x) { return x.k !== 'sp'; }), d = 0;
+    if (!(v[0].k === 'ch' && v[0].c === '(' && v[v.length - 1].k === 'ch' && v[v.length - 1].c === ')')) return false;
+    for (var j = 0; j < v.length; j++) { if (v[j].k === 'ch' && v[j].c === '(') d++; else if (v[j].k === 'ch' && v[j].c === ')') { d--; if (d === 0 && j < v.length - 1) return false; } }
+    return true;
   }
   function arg() {
     while (S[i] === ' ') i++;
@@ -149,16 +159,24 @@ function parse(src) {
   function atom() {
     var c = S[i];
     if (c === '\u0001') { var m = S[i + 1].charCodeAt(0) - 48; i += 2; return [{ k: 'mark', m: m, kids: seq('\u0002') }]; }
-    if (c === '{') { i++; return seq('}'); }
+    if (c === '{') {
+      i++; var g = seq('}');
+      // { 여러 글자 }^2 : 종이에는 중괄호가 안 보여 2(k-1)^2 처럼 틀린 식이 된다. 소괄호로 묶어 보인다
+      if (S[i] === '^' && g.filter(function (x) { return x.k !== 'sp'; }).length > 1 && !wrapped(g)) {
+        warn('{ }로 묶은 식에 지수가 붙어 있어 ( )로 묶어 보였어요. 식을 확인해 주세요');
+        return [ch('(')].concat(g, [ch(')')]);
+      }
+      return g;
+    }
     if (c === '$') { i++; return []; }
-    if (c === '^' || c === '_') { i++; return [{ k: c === '^' ? 'sup' : 'sub', kids: slash(script()) }]; }
+    if (c === '^' || c === '_') { i++; var sc = slash(script()); if (!sc.length) { warn((c === '^' ? '지수' : '아래첨자') + '가 비어 있어요'); return []; } return [{ k: c === '^' ? 'sup' : 'sub', kids: sc }]; }
     if (/\s/.test(c)) { var w0 = i; while (i < S.length && /\s/.test(S[i])) i++; return [{ k: 'sp', n: i - w0 }]; }
     if (c === '\\') {
       i++;
       var name = '';
       if (/[A-Za-z]/.test(S[i] || '')) { while (i < S.length && /[A-Za-z]/.test(S[i])) name += S[i++]; }
       else name = S[i++] || '';
-      if (name === 'frac' || name === 'dfrac' || name === 'tfrac') { var n = arg(), d = arg(); return [{ k: 'fr', num: n, den: d }]; }
+      if (name === 'frac' || name === 'dfrac' || name === 'tfrac') { var n = arg(), d = arg(); if (!n.length || !d.length) warn('분수의 분자나 분모가 비어 있어요'); return [{ k: 'fr', num: n, den: d }]; }
       if (name === 'sqrt') { var ix = null; if (S[i] === '[') { i++; ix = seq(']'); } return [{ k: 'sqrt', ix: ix, kids: arg() }]; }
       if (name === 'overline' || name === 'bar' || name === 'vec') return [{ k: 'over', kids: arg() }];
       if (name === 'left' || name === 'right') { if (S[i] === '.') i++; return []; }
@@ -166,6 +184,7 @@ function parse(src) {
       if (name === '\\' || name === ',' || name === ';' || name === ':' || name === ' ') return [{ k: 'sp' }];
       if (name === '!') return [];
       if (SYM.hasOwnProperty(name)) return SYM[name] === ' ' ? [{ k: 'sp' }] : [{ k: 'ch', c: SYM[name] }];
+      if (!FN.hasOwnProperty(name)) warn('모르는 기호 이름이 글자 그대로 보여요: \\' + name);
       return chars(name);
     }
     for (var q = 0; q < DI.length; q++) { var dg = DI[q][0]; if (S.slice(i, i + dg.length).join('') === dg) { i += dg.length; return [{ k: 'ch', c: DI[q][1] }]; } }
@@ -290,6 +309,8 @@ function put(box, ns, C, lv, marks) {
     else if (n.k === 'fr') {
       e = el('span', lv ? 'ss-fr' : 'ss-fr ss-frm'); a = el('span'); b = el('span');
       put(a, n.num, C, lv, marks); put(b, n.den, C, lv, marks);
+      if (a.querySelector('.ss-fr')) a.className = 'ss-deep';
+      if (b.querySelector('.ss-fr')) b.className = 'ss-deep';
       e.appendChild(a); e.appendChild(el('i')); e.appendChild(b); box.appendChild(e);
     }
     else if (n.k === 'sqrt') {
@@ -307,7 +328,7 @@ function put(box, ns, C, lv, marks) {
       // 안에 분수가 있으면 두 줄 높이, 아래첨자·꼬리 긴 글자(g j p q y)가 있으면 조금 더 아래까지
       if (hasFr(n.kids)) e.className += ' ss-hasfr';
       else if (e.querySelector('.ss-sub') || /[gjpqy,]/.test(n.kids.map(function (x) { return x.k === 'ch' ? x.c : ''; }).join(''))) e.className += ' ss-lo';
-      if (m.type === 'circle') { if (isShort(n.kids)) { e.className += ' ss-rnd'; e.appendChild(ring(true)); } else e.appendChild(ring()); }
+      if (m.type === 'circle') { if (isShort(n.kids) && !n.kids.some(function (x) { return x.k === 'ch' && /[①-⑩]/.test(x.c); })) { e.className += ' ss-rnd'; e.appendChild(ring(true)); } else e.appendChild(ring()); }
       box.appendChild(e);
     }
   });
@@ -319,7 +340,8 @@ function mkLine(L, no, C) {
   if (!L || L.blank || !String(L.t == null ? '' : L.t).trim()) return { el: b, blank: true };
   var marks = Array.isArray(L.marks) ? L.marks : [];
   var warn = function (msg) { C.warns.push((no + 1) + '번째 줄: ' + msg); };
-  var ns = parse(marks.length ? plant(String(L.t), marks, warn) : String(L.t));
+  if (!balanced(String(L.t))) warn('중괄호 { } 짝이 맞지 않아요. 식이 다르게 보일 수 있어요');
+  var ns = parse(marks.length ? plant(String(L.t), marks, warn) : String(L.t), warn);
   var notes = marks.map(function (m, i) { return m && m.type === 'note' && String(m.text || '').trim() ? i : -1; }).filter(function (i) { return i >= 0; });
   ln.style.paddingLeft = (IND0 + IND * Math.max(0, Math.min(4, L.indent | 0))) + 'px';
   if (notes.length) ln.className += ' ss-nw';
