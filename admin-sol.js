@@ -27,7 +27,7 @@ function solWhen(ms) { if (!ms) return ''; var d = new Date(ms); return (d.getMo
 function solLib() {
   if (window.SmSol) return Promise.resolve();
   return new Promise(function (res, rej) {
-    var s = document.createElement('script'); s.src = 'sm-sol.js?v=87ece497';
+    var s = document.createElement('script'); s.src = 'sm-sol.js?v=ca4327fa';
     s.onload = function () { res(); }; s.onerror = function () { rej(new Error('풀이지 프로그램(sm-sol.js)을 불러오지 못했어요')); };
     document.head.appendChild(s);
   });

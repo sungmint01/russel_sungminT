@@ -1,5 +1,5 @@
 /* sm-sol.js — 손글씨 풀이지 (admin.html · textbook_q.html 공용)
-   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand11.otf, 2027-01-02 어사이드가 만들고 세 번 고친 글꼴에 아래 PUA 코드만 더한 것)·수식(KaTeX)도 그때 받는다.
+   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand12.otf, 2027-01-02 어사이드가 만들고 세 번 고친 글꼴에 아래 PUA 코드만 더한 것)·수식(KaTeX)도 그때 받는다.
    SmSol.norm(값)                 풀이 JSON을 검사해서 { ok, sol, err } 로 돌려준다
    SmSol.render(칸, 풀이, 정보)    풀이지를 그린다 → Promise<{ pages, warns, missing }>
    SmSol.print(풀이, 정보)         A4 쪽으로 다시 그려 인쇄(PDF로 저장) 창을 연다
@@ -12,7 +12,7 @@ var KX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 var KX_CSS = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+';
 var KX_JS = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
 var GFONT = 'https://fonts.googleapis.com/css2?family=Single+Day&family=Noto+Serif+KR:wght@400;600&display=swap';
-var FONT_URL = 'fonts/SungminHand11.otf';
+var FONT_URL = 'fonts/SungminHand12.otf';
 // 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 7.5pt와 같은 크기로 보이게 12px
 // (손글씨체는 같은 숫자여도 작게 보인다. 한글 높이가 문제 글씨체의 0.83배). 줄 간격 ROW, 선 굵기 LW
 // 2026-12-28 새 글씨체는 한글이 예전보다 1.1배 크게 그려져 있어, 보이는 크기가 그대로이게 11px로 쓴다
@@ -30,9 +30,12 @@ var LOG = [57600,57601,57602,57603];   // log 한 낱말로 쓴 모양
 var SCR = {}, TNY = {};
 Array.from('0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+−-=(),./′∞→αβγθπφω×÷·±<>≤≥≠|!°√[]%').forEach(function (c, i) { SCR[c] = 0xE500 + i; });
 // 글꼴 10 (어사이드 5차): 분수용(84%) 글자는 첨자용 번호 + 0x100 (U+E600~), 아주 작은 자리용(48~50%) 24자는 U+E700~
-Array.from('0123456789nkmijxabpq+−-=').forEach(function (c, i) { TNY[c] = 0xE700 + i; });
-// 글자 벌: 0 본문, 1 분수(84%), 2 첨자(55~66%), 3 아주 작은 자리(48~50%). 표에 없는 글자는 한 단계 큰 벌, 그것도 없으면 본문 글자를 쓴다
-function small(c, gs) { return gs === 3 ? (TNY[c] || SCR[c]) : gs === 2 ? SCR[c] : gs === 1 ? (SCR[c] ? SCR[c] + 0x100 : 0) : 0; }
+Array.from('0123456789nkmijxabpq+−-=cdefghlorstuvwyzABCDEFGHIJKLMNOPQRSTUVWXYZ(),./′∞→αβγθπφω×÷·±<>≤≥≠|!°√[]%').forEach(function (c, i) { TNY[c] = 0xE700 + i; });
+// 글자 벌: 0 본문, 1 분수(84%), 2 첨자(55~66%), 3 아주 작은 자리(48~50%), 4 덧붙임 글(74%). 표에 없는 글자는 한 단계 큰 벌, 그것도 없으면 본문 글자를 쓴다
+// 글꼴 12 (어사이드 7차): 덧붙임 글용 = 영문·숫자·기호는 첨자용 번호 + 0x300 (U+E800~), 한글 548자는 유니코드 순서로 U+E900~
+var NOTE = {};
+Array.from(HAN + OTH).filter(function (c) { return c >= '가' && c <= '힣'; }).sort().forEach(function (c, i) { NOTE[c] = 0xE900 + i; });
+function small(c, gs) { return gs === 4 ? (NOTE[c] || (SCR[c] ? SCR[c] + 0x300 : 0)) : gs === 3 ? (TNY[c] || SCR[c]) : gs === 2 ? SCR[c] : gs === 1 ? (SCR[c] ? SCR[c] + 0x100 : 0) : 0; }
 var COV = {};
 Array.from(HAN + OTH + ' ').forEach(function (c) { COV[c] = 1; });
 // 폰의 '기기 글꼴'이 웹 글씨체를 덮어쓰는 브라우저(삼성 인터넷)가 있다. 글씨체 파일에는 같은 글자가 기기 글꼴에 없는 코드(U+E200~)로도 들어 있어, 그 코드로 그리면 덮어쓰지 못한다
@@ -94,9 +97,11 @@ var CSS = [
 '.ss-sup .ss-fr,.ss-sub .ss-fr{transform:translateY(' + P(-6) + ');font-size:1em;margin:0 1px}',
 '.ss-sup .ss-fr>span,.ss-sub .ss-fr>span{height:' + P(17) + '}.ss-sup .ss-fr .ss-g,.ss-sub .ss-fr .ss-g{line-height:' + P(17) + '}',
 '.ss-sup .ss-sup,.ss-sub .ss-sub,.ss-sup .ss-sub,.ss-sub .ss-sup{font-size:.8em}',
+// 지수 안의 지수·아래첨자 안의 아래첨자는 조금만 더 올리고 내린다(윗줄·아랫줄 글자와 닿지 않게)
+'.ss-sup .ss-sup{transform:translateY(' + P(-4.5) + ')}.ss-sub .ss-sub{transform:translateY(' + P(4.5) + ')}',
 // log: 손글씨체의 l·o·g 는 크고 벌어져 있어 한 낱말로 안 보인다. 붙여 쓰고 o 를 줄인다. 밑은 g 의 꼬리에 겹치지 않게 띄우고, 더 작게 더 아래에 쓴다
 '.ss-fn{margin-right:-.12em}.ss-sub.ss-lb{font-size:.55em;margin-left:2px;transform:translateY(' + P(12) + ')}',
-'.ss-note{display:flex;align-items:flex-end;font-size:.74em;margin-left:1.4em}.ss-note .ss-g{-webkit-text-stroke:0.2px #141414}',
+'.ss-note{display:flex;align-items:flex-end;font-size:.74em;margin-left:1.4em}',
 '.ss-sq{display:flex;align-items:flex-end}',
 '.ss-rd{display:flex;align-items:flex-end;position:relative;padding-left:.5em;margin:0 1px}',
 '.ss-rd>svg{position:absolute;left:0;top:calc(50% - .62em);width:.52em;height:1em;overflow:visible}',
@@ -290,7 +295,7 @@ function isShort(ns) { return ns.length === 1 && ns.every(function (n) { return 
 // gs: 글자 벌 (glyph 위의 설명). 지수·아래첨자·근의 지수 안으로 들어가면 2, 그 안이나 분수 안에서 또 들어가면 3. 분수는 본문에서 1, 분수 안의 분수는 2
 function put(box, ns, C, lv, marks, gs) {
   gs = gs || 0;
-  var gsub = gs ? 3 : 2, gfr = lv ? gs : gs === 0 ? 1 : gs === 1 ? 2 : gs;
+  var gsub = gs && gs !== 4 ? 3 : 2, gfr = lv ? gs : gs === 0 ? 1 : gs === 1 ? 2 : gs;
   var lift = lv && ns.some(function (n) { return n.k === 'fr'; }) ? Math.round(-14 * K * 10) / 10 : 0;
   var isAz = function (n) { return !!n && n.k === 'ch' && /[A-Za-z]/.test(n.c); };
   ns.forEach(function (n, i) {
@@ -377,7 +382,7 @@ function mkLine(L, no, C) {
   });
   if (L.aside && String(L.aside).trim()) {
     var w2 = el('span', 'ss-w'), nt = el('span', 'ss-note');
-    put(nt, parse(String(L.aside)), C, 0, []); w2.appendChild(nt); ln.appendChild(w2);
+    put(nt, parse(String(L.aside)), C, 0, [], 4); w2.appendChild(nt); ln.appendChild(w2);
   }
   // 분수를 두른 네모는 줄 아래로 내려오므로, 그 줄 아래에 한 줄을 비워 다음 줄 글자를 건드리지 않게 한다
   if (ln.querySelector('.ss-circ.ss-hasfr')) ln.style.paddingBottom = ROW + 'px';
