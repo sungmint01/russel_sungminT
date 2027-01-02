@@ -3242,6 +3242,8 @@ function renderPsTable(){
     const doneItems=dayPlanners.filter(function(p){return p.type==='done';});
     const g=groupOf(stu.cls||'미지정');g.n++;if(planItems.length)g.plan++;if(doneItems.length)g.done++;
     const tr=document.createElement('tr');
+    // 개강 날짜 전이면 '미제출' 대신 '개강 전'
+    const psNone='<span class="ps-badge ps-missing">'+(classStarts[stu.cls]&&_psDate<classStarts[stu.cls]?'개강 전':'미제출')+'</span>';
     // Name cell
     const tdName=document.createElement('td');
     tdName.innerHTML='<span class="ps-name">'+csEsc(stu.name||'?')+'</span>';
@@ -3255,7 +3257,7 @@ function renderPsTable(){
       badge.onclick=(function(name,items,sid){return function(){openPlannerPreview(name,'계획 플래너',items,sid);};})(stu.name,planItems,sid);
       tdPlan.appendChild(badge);tdPlan.appendChild(psCmt(planItems));
     }else{
-      tdPlan.innerHTML='<span class="ps-badge ps-missing">미제출</span>';
+      tdPlan.innerHTML=psNone;
     }
     tr.appendChild(tdPlan);
     // Done cell
@@ -3267,7 +3269,7 @@ function renderPsTable(){
       badge.onclick=(function(name,items,sid){return function(){openPlannerPreview(name,'완료 플래너',items,sid);};})(stu.name,doneItems,sid);
       tdDone.appendChild(badge);tdDone.appendChild(psCmt(doneItems));
     }else{
-      tdDone.innerHTML='<span class="ps-badge ps-missing">미제출</span>';
+      tdDone.innerHTML=psNone;
     }
     tr.appendChild(tdDone);
     tbody.appendChild(tr);
@@ -4835,8 +4837,9 @@ function useAicDraft(el){
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
-  // 맨 위에 뜬 창 하나만 닫는다 (사진 → AI 초안 → 플래너 보기 → 나머지)
+  // 맨 위에 뜬 창 하나만 닫는다 (사진 → 진단지 → AI 초안 → 플래너 보기 → 나머지)
   if(document.getElementById('lightbox').classList.contains('open')){closeLightbox();return;}
+  if(document.getElementById('smdOv')&&window.smDiagClose){smDiagClose();return;}
   if(document.getElementById('aicOv').classList.contains('open')){closeAic();return;}
   if(document.getElementById('plannerPreviewOv').classList.contains('open')){closePlannerPreview();return;}
   closeSM();closeRM();closeBM();closeClinicForm();
@@ -4934,7 +4937,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="sm-push.js?v=fbc2454a"></script>
 <script src="admin-level.js?v=cbbb2e93"></script>
 <script src="admin-hwrec.js?v=7a16f82b"></script>
-<script src="admin-scan.js?v=db9199fd"></script>
+<script src="admin-scan.js?v=0fb756c7"></script>
 <script src="admin-hwfb.js?v=c5c40c67"></script>
 </body>
 </html>

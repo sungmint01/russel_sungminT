@@ -342,7 +342,7 @@ function scRow(x) {
   if (x.hasScan) acts.push('<button class="btn-sm bo" onclick="scGet(\'' + scEsc(x.id) + '\',\'scan\',this)">스캔</button>');
   if (scCanDel(x)) acts.push('<button class="btn-sm bo scv-del" onclick="scDel(\'' + scEsc(x.id) + '\',this)"' + (_scRegBusy ? ' disabled' : '') + '>지우기</button>');
   return '<div class="scv-row"><div class="scv-main"><div class="scv-t">' + scEsc((x.whole ? '반 전체' : (x.stu || '')) + (x.cls ? ' · ' + x.cls : '')) + '</div>' +
-    '<div class="scv-m">' + scEsc([x.photo ? '학생이 올린 사진' : '', x.pages ? x.pages + (x.photo ? '장' : '쪽') : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', !x.whole && Object.keys(typeof students !== 'undefined' && students || {}).length && !scKnown(x) ? '지금은 등록돼 있지 않은 학생' : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? '학생 ' + x.splitN + '명' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체 파일로 올림' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교가 정하면 기록에 넣을 수 있어요)' : '', x.taEdit ? '조교가 정오 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
+    '<div class="scv-m">' + scEsc([x.photo ? '학생이 올린 사진' : '', x.pages ? x.pages + (x.photo ? '장' : '쪽') : '', '올림 ' + scWhen(x.upAt), x.doneAt ? '채점완료 ' + scWhen(x.doneAt) : '', !x.whole && Object.keys(typeof students !== 'undefined' && students || {}).length && !scKnown(x) ? '지금은 등록돼 있지 않은 학생' : '', x.origCount ? '시험지 원본 ' + x.origCount + '개' : '', x.whole && x.splitN ? '학생 ' + x.splitN + '명' : '', x.whole && x.unmatched ? '이름 못 읽은 쪽 ' + x.unmatched + '쪽' : '', x.parent ? '반 전체 파일로 올림' : '', x.status === 'check' && x.unsure ? '애매한 문항 ' + x.unsure + '개 (조교가 정하면 기록에 넣을 수 있어요)' : '', x.taEdit ? '정오를 고침' : '', x.guess && !x.taEdit ? '시험 이름 못 읽어 같은 반 시험으로 채점' : '', x.retry ? '같은 반 시험으로 다시 채점 중' : ''].filter(Boolean).join(' · ')) +
     (scMsg(x) ? ' · ' + scEsc(scMsg(x)) : '') + '</div></div>' +
     '<span class="scv-pill ' + (reg ? 'reg' : scEsc(x.status)) + '">' + (reg ? '기록에 넣음' : scEsc(SC_ST[x.status] || x.status)) + '</span>' +
     '<div class="scv-acts">' + acts.join('') + '</div></div>';
@@ -352,8 +352,8 @@ function scRender() {
   var el = document.getElementById('scanView');
   if (!el) return;
   var h = '<div class="scv-wrap"><div class="scv-top"><h2>스캔 채점</h2>' + (scDelAllList().length ? '<button class="btn-sm bo scv-del" id="scDelAll" onclick="scDelAll()"' + (_scRegBusy ? ' disabled' : '') + '>전체 지우기</button>' : '') + '<button class="btn-sm bo" onclick="scLoad()">새로고침</button></div>' +
-    '<div class="scv-lead">조교가 올린 스캔을 노트북이 채점한 결과예요. 채점이 끝나면 점수와 진단지가 자동으로 수업 기록에 들어가요. ' + (_scSrv ? '이 화면이 닫혀 있어도 들어가요.' : '이 관리자 화면이 닫혀 있었다면 다음에 열 때 들어가요.') + ' 정오 확인이 남은 학생은 확인이 끝난 뒤에 들어가요. ' +
-    '스캔은 노트북이 가져가면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 3일 뒤 자동으로 지워져요. 수업 기록에 넣은 점수와 진단지는 계속 남아요.</div>' + scRegBox();
+    '<div class="scv-lead">조교가 올린 스캔과 학생이 올린 숙제 사진을 채점한 결과예요. 채점이 끝나면 점수와 진단지가 자동으로 수업 기록에 들어가요. ' + (_scSrv ? '이 화면이 닫혀 있어도 들어가요.' : '이 관리자 화면이 닫혀 있었다면 다음에 열 때 들어가요.') + ' 정오 확인이 남은 학생은 확인이 끝난 뒤에 들어가요. ' +
+    '올린 파일은 채점이 시작되면 바로 지워지고, 채점 결과·엑셀은 ' + _scKeep + '일, 학생·학부모가 받는 시험지 원본은 3일 뒤 자동으로 지워져요. 수업 기록에 넣은 점수와 진단지는 계속 남아요.</div>' + scRegBox();
   if (_scErr) h += '<div class="scv-empty">' + scEsc(_scErr) + '</div>';
   else if (!_scJobs) h += '<div class="scv-empty">불러오는 중…</div>';
   else if (!_scJobs.length) h += '<div class="scv-empty">아직 올라온 스캔이 없어요</div>';

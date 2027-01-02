@@ -108,6 +108,8 @@
     menu.addEventListener('click', function () { setOpen(false); });
     document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) setOpen(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    // 진단지 창도 Esc 로 닫는다
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('smdOv') && window.smDiagClose && !document.querySelector('.lightbox.open')) window.smDiagClose(); });
   }
 
   function dateLine() {
