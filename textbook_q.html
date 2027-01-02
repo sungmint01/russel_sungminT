@@ -208,6 +208,10 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .yt-close:before,.yt-close:after{width:12px;background:var(--accent-ink)}
 .yt-embed{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;border:none;margin-top:6px;margin-bottom:16px}
 .fq-form{display:flex;flex-direction:column;gap:8px;margin:8px 0 14px}
+.inp.fq-ask{height:auto;min-height:84px;padding:12px 16px;line-height:1.55;resize:vertical}
+.fq-askbox{font-size:14px;line-height:1.6;color:var(--ink);background:var(--fill,#F5F3FB);border-radius:12px;padding:10px 12px;margin:0 0 12px;white-space:pre-wrap;word-break:break-word}
+.fq-askbox b{display:block;font-size:12px;font-weight:700;color:var(--ink-3,#6E6C78);margin-bottom:2px}
+.sheet-more{display:block;width:100%;margin-top:12px}
 .fq-row{display:flex;gap:8px}
 .fq-row .inp{flex:1;min-width:0}
 .fq-photo{flex:1;height:48px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--control);border-radius:var(--r-inner);
@@ -321,13 +325,15 @@ html.preauth #splash{display:flex}
   <div class="yt-overlay"></div>
   <div class="yt-panel">
     <div class="yt-sheet-handle"></div>
-    <h2 class="sheet-title">교재에 없는 문제 질문하기</h2>
+    <h2 class="sheet-title" id="fqSheetTitle">교재에 없는 문제 질문하기</h2>
+    <p class="sheet-sub" id="fqSheetSub" style="display:none"></p>
     <div class="fq-form">
       <input class="inp" id="fqBook" type="text" placeholder="책 이름 (선택)" maxlength="40">
-      <div class="fq-row">
+      <div class="fq-row" id="fqNumRow">
         <input class="inp" id="fqPage" type="number" placeholder="페이지" min="1">
         <input class="inp" id="fqProb" type="text" placeholder="문제 번호" maxlength="10">
       </div>
+      <textarea class="inp fq-ask" id="fqAsk" maxlength="300" placeholder="궁금한 점 (선택)"></textarea>
       <div class="fq-row">
         <label for="fqImg" class="fq-photo">사진 첨부</label>
         <input id="fqImg" type="file" accept="image/*" capture="environment" hidden onchange="onFqImgSelect(event)">
@@ -351,6 +357,7 @@ html.preauth #splash{display:flex}
     </div>
     <p id="ytSheetSub" class="sheet-sub"></p>
     <iframe id="ytSheetFrame" class="yt-embed" allowfullscreen></iframe>
+    <button class="btn-ghost sheet-more" onclick="askFromYtSheet()">영상을 봐도 모르겠어요 · 추가 질문하기</button>
   </div>
 </div>
 
@@ -361,6 +368,7 @@ html.preauth #splash{display:flex}
     <div class="yt-sheet-handle"></div>
     <h2 id="fqDetailTitle" class="sheet-title"></h2>
     <p id="fqDetailInfo" class="sheet-sub"></p>
+    <div id="fqDetailAsk" class="fq-askbox" style="display:none"></div>
     <div id="fqDetailYt" style="display:none">
       <div class="sheet-label">풀이 영상</div>
       <iframe id="fqDetailFrame" class="yt-embed" allowfullscreen></iframe>
@@ -653,7 +661,26 @@ function renderGrid(tb){
 
 function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 var mySeen={}, _myqExpand=false, _freeQAll={};
-function openFreeQSheet(){ document.getElementById('freeQSheet').classList.add('open'); }
+// 질문 창은 두 가지로 쓴다: 교재에 없는 문제(_fqTb = null), 교재 문항에 대한 추가 질문(_fqTb = {tb, num, title, disp})
+var _fqTb=null;
+function fqSheetMode(t){
+  _fqTb=t||null;
+  document.getElementById('fqSheetTitle').textContent=t?(t.disp+'번 추가 질문'):'교재에 없는 문제 질문하기';
+  var sub=document.getElementById('fqSheetSub');
+  sub.textContent=t?(t.title+' · 문제와 내가 푼 곳이 보이게 사진을 찍고, 궁금한 점을 적어 주세요'):'';
+  sub.style.display=t?'':'none';
+  document.getElementById('fqBook').style.display=t?'none':'';
+  document.getElementById('fqNumRow').style.display=t?'none':'';
+  document.getElementById('fqAsk').placeholder=t?'궁금한 점 (예: 셋째 줄에서 왜 밑을 바꾸는지 모르겠어요)':'궁금한 점 (선택)';
+}
+function openFreeQSheet(){ fqSheetMode(null); document.getElementById('freeQSheet').classList.add('open'); }
+// 교재 문항에 대한 추가 질문: 그 문제를 질문으로 표시한 뒤에도, 영상을 본 뒤에도 더 물을 수 있다
+function openTbAsk(num){
+  var tb=tbData[activeTbId]; if(!tb||!currentStuId) return;
+  var p=(tb.problems||{})[num]||{};
+  fqSheetMode({ tb:activeTbId, num:String(num), title:String(tb.title||'교재'), disp:String(p.num||num) });
+  document.getElementById('freeQSheet').classList.add('open');
+}
 function closeFreeQSheet(e){
   if(e && e.target && e.target.closest && e.target.closest('.yt-panel')) return;
   document.getElementById('freeQSheet').classList.remove('open');
@@ -719,12 +746,13 @@ function renderFreeQCard(){
     var lb=escH(q.bookName||'사진 질문');
     if(q.probNum) lb+=' · '+escH(q.probNum)+'번';
     var pg=q.page?escH(q.page)+'p':'';
+    var _ask=String(q.ask||'').replace(/\s+/g,' ').slice(0,60);
     // 손글씨 풀이(solAt)도 영상과 같은 방식으로: 아직 안 본 것은 '도착', 본 것은 다시 볼 수 있게 남긴다
     var vNew=!!(q.youtubeUrl && isNewVideo(q.ytAt, q.seenAt)), sNew=isNewVideo(q.solAt, q.solSeenAt);
     var left=fqLeftText(q);
-    if(vNew || sNew) fresh.push({id:id,lb:lb,pg:pg,left:left,isNew:true,ico:sNew?'✎':'▶',say:sNew?(vNew?'풀이·영상 도착':'풀이 도착'):'영상 도착'});
-    else if(q.youtubeUrl || q.solAt) answered.push({id:id,lb:lb,pg:pg,left:left,ico:'✓',say:q.solAt?(q.youtubeUrl?'풀이·영상 보기':'풀이 보기'):'영상 보기'});
-    else waiting.push({id:id,lb:lb,pg:pg,left:left,ico:q.hasImage?'▣':'?',say:'답변 대기'});
+    if(vNew || sNew) fresh.push({id:id,lb:lb,pg:pg,left:left,isNew:true,ico:sNew?'✎':'▶',say:sNew?(vNew?'풀이·영상 도착':'풀이 도착'):'영상 도착',ask:_ask});
+    else if(q.youtubeUrl || q.solAt) answered.push({id:id,lb:lb,pg:pg,left:left,ico:'✓',say:q.solAt?(q.youtubeUrl?'풀이·영상 보기':'풀이 보기'):'영상 보기',ask:_ask});
+    else waiting.push({id:id,lb:lb,pg:pg,left:left,ico:q.hasImage?'▣':'?',say:'답변 대기',ask:_ask});
   });
   var all=fresh.concat(waiting, answered);
   if(!all.length){ host.style.display='none'; host.innerHTML=''; return; }
@@ -733,7 +761,8 @@ function renderFreeQCard(){
     h+='<div class="myq-row'+(r.isNew?' new':'')+'" data-fq="'+escH(r.id)+'" onclick="openFreeQDetail(this.dataset.fq)">'+
        '<span class="myq-ico'+(r.isNew?'':' q')+'">'+r.ico+'</span><div class="myq-body">'+
        '<div class="myq-t">'+r.lb+'</div>'+
-       '<div class="myq-sub">'+(r.pg?r.pg+' · ':'')+r.say+'<span class="fq-left"> · '+r.left+'</span></div></div></div>';
+       '<div class="myq-sub">'+(r.pg?r.pg+' · ':'')+r.say+'<span class="fq-left"> · '+r.left+'</span></div>'+
+       (r.ask?'<div class="myq-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">“'+escH(r.ask)+'”</div>':'')+'</div></div>';
   });
   if(all.length>5 && !_fqListExpand)
     h+='<button class="myq-more" onclick="_fqListExpand=true;renderFreeQCard()">'+(all.length-5)+'개 더 보기</button>';
@@ -817,7 +846,7 @@ function toggleProb(num){
   var _lockMsg=ytLocked(_pp)?'풀이 영상은 '+fmtOpenAt(_pp.ytOpenAt)+'에 열려요':'';
   if(myQuestions[num]){
     // 저장된 질문은 선생님만 해제할 수 있다
-    tqToast((_lockMsg?_lockMsg+'. ':'')+'질문 해제는 선생님께 말해 주세요');
+    tqToast((_lockMsg?_lockMsg+'. ':'')+'질문으로 표시한 문제예요. 해제는 선생님께 말해 주세요',{ label:'추가 질문', fn:function(){ openTbAsk(num); }, ms:6000 });
     return;
   }
   myQuestions[num]=true;
@@ -1027,6 +1056,11 @@ function updateYtSheetBtn(){
   btn.textContent=isChecked?'질문함':'질문으로 표시';
   btn.className='sheet-toggle'+(isChecked?' done':'');
 }
+function askFromYtSheet(){
+  var n=ytSheetNum; if(n===null) return;
+  closeYtSheet();
+  openTbAsk(n);
+}
 function toggleProbFromSheet(){
   if(ytSheetNum===null) return;
   toggleProb(ytSheetNum);
@@ -1097,9 +1131,18 @@ function submitFreeQ(){
   var book=(document.getElementById('fqBook').value||'').trim();
   var page=(document.getElementById('fqPage').value||'').trim();
   var prob=(document.getElementById('fqProb').value||'').trim();
-  if(!book&&!page&&!prob&&!_fqImgData){alert('내용을 입력하거나 사진을 첨부해 주세요');return;}
+  var ask=(document.getElementById('fqAsk').value||'').trim().slice(0,300);
+  var tbq=_fqTb;
+  if(tbq){
+    // 교재 문항 추가 질문: 사진과 궁금한 점이 모두 있어야 정확한 답을 받을 수 있다
+    if(!_fqImgData){alert('문제와 내가 푼 곳이 보이게 사진을 찍어 첨부해 주세요');return;}
+    if(ask.length<2){alert('궁금한 점을 적어 주세요');return;}
+    book=tbq.title.slice(0,40); page=''; prob=tbq.disp.slice(0,20);
+  } else if(!book&&!page&&!prob&&!_fqImgData&&!ask){alert('내용을 입력하거나 사진을 첨부해 주세요');return;}
   var ref=db.ref('smFreeQuestions/'+currentStuId).push();
   var data={bookName:book,page:page,probNum:prob,stuName:currentStuName,createdAt:Date.now(),hasImage:!!_fqImgData};
+  if(ask) data.ask=ask;
+  if(tbq){ data.tb=tbq.tb; data.num=tbq.num; }
   var btn=document.getElementById('fqSubmitBtn');
   _fqBusy=true; if(btn){ btn.disabled=true; btn._t=btn.textContent; btn.textContent='보내는 중...'; }
   // 사진을 먼저 저장하고, 그다음 질문을 올린다 (사진 없는 '사진 질문'이 생기지 않게)
@@ -1107,15 +1150,20 @@ function submitFreeQ(){
   (img?db.ref('smFreeQImages/'+currentStuId+'/'+ref.key).set(img):Promise.resolve()).then(function(){
     return ref.set(data);
   }).then(function(){
-    if(window.smPushNotify) smPushNotify('freeq');
     _fqBusy=false; if(btn){ btn.disabled=false; btn.textContent=btn._t; }
-    document.getElementById('fqBook').value='';
-    document.getElementById('fqPage').value='';
-    document.getElementById('fqProb').value='';
-    clearFqImg();
-    closeFreeQSheet();
-    loadFreeQList();
-  }).catch(function(){
+    // 여기부터는 이미 보낸 뒤다: 화면 정리에서 오류가 나도 '보내지 못했어요'로 알리거나 사진을 지우지 않는다
+    try{
+      if(window.smPushNotify) smPushNotify('freeq');
+      document.getElementById('fqBook').value='';
+      document.getElementById('fqPage').value='';
+      document.getElementById('fqProb').value='';
+      document.getElementById('fqAsk').value='';
+      clearFqImg();
+      closeFreeQSheet();
+      if(tbq) tqToast('추가 질문을 보냈어요. 답은 "내가 보낸 질문"에 도착해요');
+      loadFreeQList();
+    }catch(e){}
+  },function(){
     _fqBusy=false; if(btn){ btn.disabled=false; btn.textContent=btn._t; }
     if(img) db.ref('smFreeQImages/'+currentStuId+'/'+ref.key).remove().catch(function(){});
     alert('질문을 보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요');
@@ -1149,6 +1197,8 @@ function openFreeQDetail(id){
   if(q.youtubeUrl) markFreeQSeen(id);
   document.getElementById('fqDetailTitle').textContent=q.bookName||'사진 질문';
   document.getElementById('fqDetailInfo').textContent=([q.page?q.page+'p':'',q.probNum?q.probNum+'번':''].filter(Boolean).join(' · ')||(q.solAt?'선생님 풀이가 도착했어요':q.youtubeUrl?'풀이 영상이 도착했어요':'답변 대기 중'))+' · '+fqLeftText(q);
+  var askEl=document.getElementById('fqDetailAsk');
+  if(askEl){ askEl.style.display=q.ask?'':'none'; askEl.innerHTML=q.ask?'<b>내가 적은 질문</b>'+escH(q.ask):''; }
   var ytWrap=document.getElementById('fqDetailYt');
   var ytFrame=document.getElementById('fqDetailFrame');
   if(q.youtubeUrl){

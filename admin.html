@@ -163,6 +163,13 @@ body{font-family:'GmarketSans','Pretendard','Noto Sans KR',-apple-system,sans-se
 .ci-reply-head{font-size:12px;font-weight:600;color:#23705A;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
 .ci-reply-form{margin-top:8px;display:none}
 .ci-reply-form.open{display:block}
+.ci-cl{margin-top:9px;background:#F7F5FE;border-radius:12px;padding:9px 10px 10px}
+.ci-cl.wait{font-size:12.5px;color:#5F5B85;padding:9px 12px}
+.ci-cl-h{font-size:12px;font-weight:700;color:#4534B8;margin:0 2px 7px}
+.ci-cl-h span{font-weight:500;color:#6E6C78;margin-left:6px}
+.ci-cl-d,.cdr-alt{display:block;width:100%;text-align:left;border:1px solid rgba(139,127,217,.18);background:#fff;border-radius:10px;padding:9px 11px;margin-top:6px;font:inherit;font-size:13px;line-height:1.65;color:#3D3860;cursor:pointer;word-break:keep-all;white-space:pre-wrap}
+.ci-cl-d:hover,.cdr-alt:hover{border-color:#A89BEB}
+.cdr-alts{margin-top:2px}
 .ci-reply-form textarea{width:100%;border:1.5px solid #EAE6F5;border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;resize:vertical;min-height:68px;transition:.2s;background:#fff}
 .ci-reply-form textarea:focus{border-color:#A89BEB;box-shadow:0 0 0 3px rgba(139,127,217,.14)}
 .ci-reply-form-row{display:flex;gap:7px;margin-top:7px}
@@ -1260,6 +1267,7 @@ function renderFreeQAdmin(rawFQ){
     var d=new Date(q.createdAt);
     var ds=(d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();
     var hasImg=!!q.hasImage;
+    (window._fqAskMap=window._fqAskMap||{})[q.sid+'/'+q.pid]=q.ask||'';
     var hasSol=!!(q.youtubeUrl||q.solAt);
     var bc=hasSol?'#23705A':'#B03468';
     var bg=hasSol?'rgba(86,160,138,.08)':'rgba(239,68,68,.06)';
@@ -1268,6 +1276,7 @@ function renderFreeQAdmin(rawFQ){
       <div>
         <div style="font-size:13px;font-weight:600;color:#3D3860">${csEsc(q.stuName||q.sid)} · ${csEsc(q.bookName||(hasImg?'사진 질문':'기타 질문'))}</div>
         <div style="font-size:12px;color:#6A6688">${q.page?csEsc(q.page)+'p · ':''}${q.probNum?csEsc(q.probNum)+'번 ':''}<span style="color:#6E6C78;margin-left:6px">${ds} · ${fqLeftDays(q)<=1?'곧 삭제':fqLeftDays(q)+'일 뒤 삭제'}</span></div>
+        ${q.ask?`<div style="font-size:12.5px;color:#3D3860;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw">“${csEsc(String(q.ask).slice(0,80))}”</div>`:''}
       </div>
       <span style="font-size:12px;font-weight:700;color:${bc};background:${bg};padding:2px 8px;border-radius:10px;white-space:nowrap">${hasSol?'완료':'대기'}</span>
     </div>`;
@@ -1278,12 +1287,14 @@ function openFreeQModal(sid,pid,stuName,bookName,page,probNum,ds,hasImg){
   document.getElementById('ytTbId').value='__freeQ__';
   document.getElementById('ytProbNum').value=pid;
   var titleTxt=stuName+' · '+(bookName||(hasImg==='true'?'사진 질문':'기타 질문'));
+  var _fqAsk=String((window._fqAskMap||{})[sid+'/'+pid]||'');   // 학생이 적은 질문 글 (교재 문항 추가 질문 등)
   var subTxt=(page?page+'p · ':'')+(probNum?probNum+'번  ':'')+' ('+ds+')';
   document.getElementById('ytModalProbLabel').textContent=titleTxt;
   var qHtml='<div style="background:rgba(239,68,68,.06);border:1.5px solid rgba(239,68,68,.2);border-radius:12px;padding:10px 12px;margin-bottom:10px">'+
     '<div style="font-size:12px;font-weight:600;color:#B03468;margin-bottom:4px">질문한 학생</div>'+
     '<span style="background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;color:#3D3860">'+csEsc(stuName)+'</span>'+
     '<div style="font-size:12px;color:#6A6688;margin-top:6px">'+csEsc(subTxt)+'</div>'+
+    (_fqAsk?'<div style="font-size:13px;color:#3D3860;line-height:1.6;margin-top:8px;padding-top:8px;border-top:1px solid rgba(176,52,104,.14);white-space:pre-wrap;word-break:break-word"><b style="display:block;font-size:12px;color:#6A6688;margin-bottom:2px">학생이 적은 질문</b>'+csEsc(_fqAsk)+'</div>':'')+
     '</div>';
   if(hasImg==='true'){
     qHtml+='<div id="freeQAdminImg" style="margin-bottom:10px"><div style="font-size:12px;color:#6E6C78">이미지 로딩 중...</div></div>';
@@ -3454,6 +3465,7 @@ function showConsultView(){
   mode='consult';uid_=null;
   smShowPanel('consultView');
   renderConsultView();renderSidebar();
+  if(typeof clLoad==='function') clLoad();   // Claude 답장 초안을 새로 받아 온다
 }
 // 한 학생의 상담 요청(학부모 smConsultations + 학생 smStuConsults) 목록 HTML.
 // pfx: 같은 요청이 '상담 요청 전체'와 학생 화면에 동시에 그려지므로 id가 겹치지 않게 붙이는 앞말
@@ -3476,6 +3488,7 @@ function consultItemsHtml(sid,stu,ca,pfx){
               ${csEsc(c.reply).replace(/\n/g,'<br>')}
             </div>`:''
           }
+          ${!c.reply&&typeof clConsultDrafts==='function'?clConsultDrafts(sid,cid,node,pfx):''}
           <div class="ci-reply-form" id="rf_${pfx}${csEsc(sid)}_${csEsc(cid)}">
             <textarea id="rt_${pfx}${csEsc(sid)}_${csEsc(cid)}" placeholder="답변을 입력하세요">${csEsc(c.reply||'')}</textarea>
             <div class="ci-reply-form-row">
@@ -4335,6 +4348,7 @@ async function saveReply(sid,cid,node,pfx){
   const form=document.getElementById(`rf_${pfx}${sid}_${cid}`);
   if(form)form.classList.remove('open'); // 학생 화면이 다시 그려지도록 먼저 닫는다
   await db.ref(`${cNode(node)}/${sid}/${cid}`).update({reply,replyAt:Date.now(),isRead:true});
+  if(reply&&typeof clConsultDone==='function') clConsultDone(sid,cid,cNode(node));
   toast('답변이 저장되었습니다');
 }
 
@@ -4947,7 +4961,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-xlsx-import.js?v=4ad0b19a"></script>
 <script src="sm-today.js?v=aa00e8b2"></script>
 <script src="admin-today.js?v=1ce3cb1f"></script>
-<script src="admin-claude.js?v=233ee6e2"></script>
+<script src="admin-claude.js?v=c471852f"></script>
 <script src="admin-aic.js?v=fae165e3"></script>
 <script src="admin-voice.js?v=b8597c9c"></script>
 <script src="admin-roster.js?v=0d13dee7"></script>
@@ -4956,7 +4970,7 @@ document.getElementById('rm').addEventListener('click',e=>{if(e.target.id==='rm'
 <script src="admin-notice.js?v=0e19163e"></script>
 <script src="sm-chat.js?v=5de41e4b"></script>
 <script src="admin-chat.js?v=dcce6427"></script>
-<script src="admin-sol.js?v=cde68435"></script>
+<script src="admin-sol.js?v=f9d21cfb"></script>
 <script src="sm-push.js?v=fbc2454a"></script>
 <script src="admin-level.js?v=cbbb2e93"></script>
 <script src="admin-hwrec.js?v=7a16f82b"></script>

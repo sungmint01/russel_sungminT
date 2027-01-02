@@ -116,7 +116,52 @@ async function clLoad(force) {
     _clBusy = false;
     clBadge();
     if (mode === 'claude') clRender();
+    clConsultRefresh();
   }
+}
+
+/* ── 상담 요청 칸의 Claude 답장 초안 ──
+   학생·학부모가 상담을 요청하면 서버가 바로 초안을 부탁해 둔다. 상담 요청 목록의 그 요청 아래에 초안을 보여 주고,
+   누르면 답변 칸에 들어간다. 선생님이 '저장'을 눌러야 보내진다 (여기서는 아무것도 보내지 않는다) */
+function clConsultId(sid, cid, node) { return 'consult:' + (node === 'smStuConsults' ? 's' : 'p') + ':' + sid + ':' + cid; }
+function clConsultFill(t, sid) { return typeof aicFillName === 'function' ? aicFillName(t, sid) : String(t); }
+function clConsultDrafts(sid, cid, node, pfx) {
+  var x = clFind(clConsultId(sid, cid, node));
+  if (!x) return '';
+  if (x.status !== 'drafted' || !x.draft) {
+    if (x.status !== 'open' || !_clNb) return '';
+    return '<div class="ci-cl wait">' + (/^실패/.test(x.note || '') ? 'Claude가 답장 초안을 쓰지 못했어요' : 'Claude가 답장 초안을 쓰고 있어요. 오면 여기에 보여요') + '</div>';
+  }
+  var list = [x.draft].concat((x.input && Array.isArray(x.input.alts)) ? x.input.alts : []).slice(0, 3);
+  return '<div class="ci-cl"><div class="ci-cl-h">Claude 답장 초안 <span>누르면 답변 칸에 들어가요. 저장을 눌러야 보내져요</span></div>' +
+    list.map(function (t) {
+      return '<button type="button" class="ci-cl-d" data-sid="' + clEsc(sid) + '" data-cid="' + clEsc(cid) + '" data-pfx="' + clEsc(pfx || '') + '" onclick="clConsultUse(this)">' + clEsc(clConsultFill(t, sid)) + '</button>';
+    }).join('') + '</div>';
+}
+function clConsultUse(el) {
+  var k = el.getAttribute('data-pfx') + el.getAttribute('data-sid') + '_' + el.getAttribute('data-cid');
+  var ta = document.getElementById('rt_' + k), form = document.getElementById('rf_' + k);
+  if (!ta) return;
+  if (ta.value.trim() && ta.value.trim() !== el.textContent && !confirm('쓰던 답변을 이 초안으로 바꿀까요?')) return;
+  ta.value = el.textContent;
+  if (form) form.classList.add('open');
+  ta.focus();
+}
+// 초안 목록이 새로 오면 상담 요청 화면을 다시 그린다 (답변을 쓰는 중이면 건드리지 않는다)
+function clConsultRefresh() {
+  if (document.querySelector('.ci-reply-form.open')) return;
+  try {
+    if (mode === 'consult' && typeof renderConsultView === 'function') renderConsultView();
+    else if (mode === 'student' && typeof renderStuConsults === 'function') renderStuConsults(true);
+  } catch (e) {}
+}
+// 선생님이 답변을 저장했다: 그 초안은 끝난 것으로 표시한다
+function clConsultDone(sid, cid, node) {
+  var id = clConsultId(sid, cid, node);
+  if (!clFind(id)) return;
+  _clItems = _clItems.filter(function (x) { return x.id !== id; });
+  clBadge();
+  smWorkerJson('/claude/mark', JSON.stringify({ id: id, status: 'done' }), { 'Content-Type': 'application/json' }).catch(function () {});
 }
 
 function clBadge() {
@@ -173,7 +218,9 @@ function clCard(x) {
     '<div class="cdr-h">' + clEsc(x.who || '') + '<small>초안 ' + clEsc(clWhen(x.drafted_at)) + '</small></div>' +
     clSource(x) +
     (brief ? '<div class="cdr-sol">' + brief + '</div>' : '') +
-    '<textarea class="cdr-ta" id="' + k + '_ta" spellcheck="false"' + (brief ? ' style="display:none"' : '') + '>' + clEsc(x.draft || '') + '</textarea>' +
+    '<textarea class="cdr-ta" id="' + k + '_ta" spellcheck="false"' + (brief ? ' style="display:none"' : '') + '>' + clEsc(x.kind === 'consult' ? clConsultFill(x.draft || '', x.sid) : (x.draft || '')) + '</textarea>' +
+    (x.kind === 'consult' && x.input && Array.isArray(x.input.alts) && x.input.alts.length ? '<div class="cdr-alts">' + x.input.alts.slice(0, 2).map(function (t) {
+      return '<button type="button" class="cdr-alt" title="누르면 위 칸이 이 초안으로 바뀌어요" onclick="document.getElementById(\'' + k + '_ta\').value=this.textContent">' + clEsc(clConsultFill(t, x.sid)) + '</button>'; }).join('') + '</div>' : '') +
     (x.note ? '<div class="cdr-note">Claude 메모: ' + clEsc(x.note) + '</div>' : '') +
     '<div class="cdr-acts">' + acts.join('') + '</div></div>';
 }

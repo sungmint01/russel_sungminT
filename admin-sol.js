@@ -168,7 +168,7 @@ async function solOpen(sid, pid, text, ask) {
   var start = showDraft ? (text || it.draft) : (_sol.up || text || '');
   $('solJson').value = _sol.orig = solPretty(start);
   $('solTitle').textContent = (_sol.q.stuName || '') + ' · ' + (_sol.q.bookName || (_sol.q.hasImage ? '사진 질문' : '기타 질문'));
-  $('solSub').textContent = [_sol.q.page ? _sol.q.page + 'p' : '', _sol.q.probNum ? _sol.q.probNum + '번' : '', '질문 ' + solWhen(_sol.q.createdAt)].filter(Boolean).join(' · ');
+  $('solSub').textContent = [_sol.q.page ? _sol.q.page + 'p' : '', _sol.q.probNum ? _sol.q.probNum + '번' : '', '질문 ' + solWhen(_sol.q.createdAt)].filter(Boolean).join(' · ') + (_sol.q.ask ? ' · 학생 질문: “' + String(_sol.q.ask).slice(0, 300) + '”' : '');
   if (_sol.photo) {
     var im = document.createElement('img'); im.className = 'solm-photo'; im.alt = '학생이 올린 문제 사진'; im.title = '누르면 크게'; im.src = _sol.photo;
     im.onclick = function () { im.classList.toggle('big'); };
