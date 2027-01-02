@@ -219,8 +219,19 @@
       }
     };
   }
+  // 앱으로 열린 창이라고 알림 담당(sw.js)에게 알린다: 알림을 누르면 브라우저 탭이 아니라 이 창으로 온다
+  async function tellApp() {
+    try {
+      if (!inApp() || !('serviceWorker' in navigator)) return;
+      var r = await navigator.serviceWorker.getRegistration(); if (!r) return;
+      try { await r.update(); } catch (e) {}
+      var w = r.installing || r.waiting || r.active; if (!w) return;
+      if (w.state !== 'activated') await new Promise(function (ok) { w.addEventListener('statechange', function () { if (w.state === 'activated' || w.state === 'redundant') ok(); }); });
+      (r.active || w).postMessage({ smApp: 1 });
+    } catch (e) {}
+  }
   function firstRun() {
-    mark(); settle();
+    mark(); settle(); tellApp();
     if (!inApp()) return;      // 브라우저에서는 묻지 않는다
     var who = whoHere();
     if ((who !== 'student' && who !== 'parent') || !supported()) return;
