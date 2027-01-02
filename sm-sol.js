@@ -99,10 +99,13 @@ var CSS = [
 '.ss-note{display:flex;align-items:flex-end;font-size:.74em;margin-left:1.4em}.ss-note .ss-g{-webkit-text-stroke:0.2px #141414}',
 '.ss-sq{display:flex;align-items:flex-end}',
 '.ss-rd{display:flex;align-items:flex-end;position:relative;padding-left:.5em;margin:0 1px}',
-'.ss-rd>svg{position:absolute;left:0;top:calc(50% - .42em);width:.52em;height:.8em;overflow:visible}',
+'.ss-rd>svg{position:absolute;left:0;top:calc(50% - .62em);width:.52em;height:1em;overflow:visible}',
 '.ss-rad{display:flex;align-items:flex-end;position:relative;padding:0 3px 0 2px}',
-'.ss-rad:before{content:"";position:absolute;left:-1px;right:0;top:calc(50% - .42em);height:' + LW + 'px;border-radius:2px;background:#141414}',
-'.ss-rd.ss-hi>svg{top:calc(50% - .6em);height:.98em}.ss-rd.ss-hi>.ss-rad:before{top:calc(50% - .6em)}',
+'.ss-rad:before{content:"";position:absolute;left:-1px;right:0;top:calc(50% - .62em);height:' + LW + 'px;border-radius:2px;background:#141414}',
+// 루트 안에 지수가 있으면 지수를 조금 낮추고 윗줄을 그 위로 올린다. 분수가 있으면 윗줄을 분자 위에, 꺾인 획을 분모 아래까지
+'.ss-rd.ss-hi>svg{top:calc(50% - .86em);height:1.24em}.ss-rd.ss-hi>.ss-rad:before{top:calc(50% - .86em)}.ss-rad .ss-sup{transform:translateY(-.68em)}',
+'.ss-sqhi>.ss-ix{transform:translateY(-1.45em)}.ss-fr>span.ss-rtden{padding-top:' + P(5) + '}',
+'.ss-rd.ss-tall>svg{top:' + P(4) + ';height:calc(100% - ' + P(4) + ')}.ss-rd.ss-tall>.ss-rad:before{top:' + P(4) + '}',
 '.ss-ix{display:flex;align-items:flex-end;font-size:.5em;transform:translateY(-.95em);margin-right:-.5em}.ss-ix .ss-g{-webkit-text-stroke:0.3px #141414;paint-order:stroke fill}',
 '.ss-ov{display:flex;align-items:flex-end;position:relative}',
 '.ss-ov:before{content:"";position:absolute;left:1px;right:1px;top:calc(50% - .44em);height:' + LW + 'px;border-radius:2px;background:#141414}',
@@ -324,12 +327,13 @@ function put(box, ns, C, lv, marks, gs) {
       put(a, n.num, C, lv, marks, gfr); put(b, n.den, C, lv, marks, gfr);
       if (a.querySelector('.ss-fr')) a.className = 'ss-deep';
       if (b.querySelector('.ss-fr')) b.className = 'ss-deep';
+      else if (b.querySelector('.ss-rd')) b.className = 'ss-rtden';
       e.appendChild(a); e.appendChild(el('i')); e.appendChild(b); box.appendChild(e);
     }
     else if (n.k === 'sqrt') {
-      e = el('span', 'ss-sq');
+      e = el('span', hasSup(n.kids) && !hasFr(n.kids) ? 'ss-sq ss-sqhi' : 'ss-sq');
       if (n.ix && n.ix.length) { a = el('span', 'ss-ix'); put(a, n.ix, C, 1, marks, 3); e.appendChild(a); }
-      var rd = el('span', 'ss-rd' + (hasSup(n.kids) ? ' ss-hi' : '')); rd.appendChild(tick());
+      var rd = el('span', 'ss-rd' + (hasFr(n.kids) ? ' ss-tall' : hasSup(n.kids) ? ' ss-hi' : '')); rd.appendChild(tick());
       b = el('span', 'ss-rad'); put(b, n.kids, C, lv, marks, gs); rd.appendChild(b); e.appendChild(rd); box.appendChild(e);
     }
     else if (n.k === 'over') { e = el('span', 'ss-ov'); put(e, n.kids, C, lv, marks, gs); box.appendChild(e); }
