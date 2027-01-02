@@ -110,6 +110,11 @@ button:focus-visible,a:focus-visible,.inp:focus-visible{outline:2px solid var(--
 .cb-left{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--panel-2);border-radius:99px;padding:4px 11px}
 .cb-row.full .cb-left{color:var(--rose);background:var(--rose-tint)}
 .cb-sub:last-child{margin-bottom:6px}
+.cb-grp{font-size:14px;font-weight:700;color:var(--ink);margin:14px 0 8px}.cb-grp:first-child{margin-top:0}
+.cb-wait{background:var(--panel);border-radius:var(--r-inner);padding:12px 14px;margin-bottom:8px;font-size:13px;color:var(--muted);line-height:1.6}.cb-wait b{color:var(--accent-ink)}
+.cb-wait span{display:block;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.cb-note{font-size:13px;color:var(--muted);margin-bottom:8px}
+.cb-row.off{cursor:default;opacity:.62}.cb-row.off:hover{border-color:var(--border)}.cb-row.off:active{transform:none}.cb-row[disabled]{color:inherit}
 
 /* ── 하단 탭바 (student.html / textbook_q.html 동일 · 수정 시 양쪽 함께 교체) ── */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:800;display:flex;
@@ -183,85 +188,149 @@ html.preauth #splash{display:flex}
 var db=null, currentStuId=null, stuId=null;
 function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 // ── 클리닉 신청 ──
-// smClinicSlots/{날짜_시작}  date, start, end, cap / smClinicBookings/{slotId}/{stuId} = 신청 시각
-var _cbSlots = {}, _cbBooks = {}, _cbBusy = false, _cbReady = false;
+// smClinicSlots/{날짜_시작}  date, start, end, cap, title(묶음 제목), open(신청이 열리는 때) / smClinicBookings/{slotId}/{stuId} = 신청 시각
+// 같은 제목 안에서는 한 시간만 신청할 수 있다. 신청이 열리기 전에는 시간표만 보인다
+var _cbSlots = {}, _cbBooks = {}, _cbBusy = false, _cbReady = false, _cbOff = 0, _cbTick = null, _cbMsg = '';
 var CB_DOW = ['일','월','화','수','목','금','토'];
+function cbNow() { return Date.now() + _cbOff; }   // 서버 시계 기준(폰 시계가 틀려도 같은 때 열린다)
 function loadClinicBooking() {
   var from = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);   // 오늘(한국 날짜)부터
-  db.ref('smClinicSlots').orderByKey().startAt(from).on('value', function (s) { _cbSlots = s.val() || {}; _cbReady = true; renderClinicBooking(); }, function () { document.getElementById('cbSub').textContent = '불러오지 못했어요. 잠시 뒤 다시 열어 주세요'; });
+  try { db.ref('.info/serverTimeOffset').on('value', function (s) { _cbOff = Number(s.val()) || 0; renderClinicBooking(); }); } catch (e) {}
+  db.ref('smClinicSlots').orderByKey().startAt(from).on('value', function (s) { _cbSlots = s.val() || {}; _cbReady = true; renderClinicBooking(); }, function () { document.getElementById('cbSub').textContent = '불러오지 못했어요. 새로고침해 주세요.'; });
   db.ref('smClinicBookings').orderByKey().startAt(from).on('value', function (s) { _cbBooks = s.val() || {}; renderClinicBooking(); });
 }
-function cbStartTs(sl) { return new Date(sl.date + 'T' + sl.start + ':00').getTime(); }
+function cbStartTs(sl) { return new Date(sl.date + 'T' + sl.start + ':00+09:00').getTime(); }
 function cbDay(sl) {
   var d = new Date(sl.date + 'T00:00:00');
   return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + CB_DOW[d.getDay()] + ')';
 }
 function cbTime(sl) { return esc(sl.start) + '–' + esc(sl.end); }
-function renderClinicBooking() {
-  var card = document.getElementById('cbCard');
-  if (!card) return;
-  var now = Date.now();
-  var ids = Object.keys(_cbSlots || {}).filter(function (id) {
+function cbTitle(sl) { return String((sl && sl.title) || '').trim(); }
+function cbOpenTs(sl) { return Number(sl && sl.open) || 0; }
+// 열리는 때를 한국 시각으로: "1월 5일(화) 오후 11시"
+function cbOpenText(ts) {
+  var d = new Date(ts + 9 * 3600000), h = d.getUTCHours(), m = d.getUTCMinutes();
+  return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일(' + CB_DOW[d.getUTCDay()] + ') ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시' + (m ? ' ' + m + '분' : '');
+}
+function cbLeftText(ms) {
+  var s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  if (d) return d + '일 ' + h + '시간 뒤';
+  if (h) return h + '시간 ' + m + '분 뒤';
+  if (m) return m + '분 ' + (s % 60) + '초 뒤';
+  return s + '초 뒤';
+}
+function cbUpIds() {
+  var now = cbNow();
+  return Object.keys(_cbSlots || {}).filter(function (id) {
     var sl = _cbSlots[id];
     return sl && sl.date && sl.start && sl.end && sl.cap > 0 && cbStartTs(sl) > now;
   }).sort();
-  var mine = '', list = '';
+}
+// 같은 제목에서 내가 이미 신청한 시간 (없으면 '')
+function cbMineIn(title, books) {
+  if (!title) return '';
+  var hit = '';
+  cbUpIds().forEach(function (id) { if (!hit && cbTitle(_cbSlots[id]) === title && ((books || _cbBooks || {})[id] || {})[stuId]) hit = id; });
+  return hit;
+}
+function renderClinicBooking() {
+  var card = document.getElementById('cbCard');
+  if (!card || !_cbReady) return;
+  var now = cbNow(), ids = cbUpIds();
+  var mine = '', list = '', groups = [], byT = {}, next = 0;
   ids.forEach(function (id) {
-    var sl = _cbSlots[id], bk = (_cbBooks || {})[id] || {};
+    var sl = _cbSlots[id], bk = (_cbBooks || {})[id] || {}, t = cbTitle(sl);
     if (bk[stuId]) {
-      mine += '<div class="cb-mine"><div><div class="cb-mine-lb">신청 완료</div>'
+      mine += '<div class="cb-mine"><div><div class="cb-mine-lb">신청 완료' + (t ? ' · ' + esc(t) : '') + '</div>'
         + '<div class="cb-mine-v">' + cbDay(sl) + ' ' + cbTime(sl) + '</div></div>'
         + '<button class="cb-cancel" data-sid="' + esc(id) + '" onclick="cbCancel(this.dataset.sid)">취소</button></div>';
       return;
     }
-    var left = sl.cap - Object.keys(bk).length;
-    list += '<button class="cb-row' + (left > 0 ? '' : ' full') + '"' + (left > 0 ? ' data-sid="' + esc(id) + '" onclick="cbBook(this.dataset.sid)"' : '') + '>'
-      + '<div><div class="cb-d">' + cbDay(sl) + '</div><div class="cb-t">' + cbTime(sl) + '</div></div>'
-      + '<span class="cb-left">' + (left > 0 ? left + '자리 남음' : '마감') + '</span></button>';
+    if (!byT[t]) { byT[t] = []; groups.push(t); }
+    byT[t].push(id);
   });
-  if (!_cbReady) return;
-  document.getElementById('cbSub').textContent = !ids.length ? '지금 열린 클리닉이 없어요. 선생님이 날짜를 열면 여기에서 신청할 수 있어요.' : list ? '자리가 남은 시간을 누르면 바로 신청돼요' : '신청한 클리닉이에요';
+  groups.forEach(function (t) {
+    var got = cbMineIn(t), wait = 0;
+    byT[t].forEach(function (id) { var o = cbOpenTs(_cbSlots[id]); if (o > now && (!wait || o < wait)) wait = o; });
+    if (wait && (!next || wait < next)) next = wait;
+    if (t) list += '<div class="cb-grp">' + esc(t) + '</div>';
+    if (wait) list += '<div class="cb-wait"><b>' + cbOpenText(wait) + '</b>에 신청이 열려요<span id="cbLeft" data-open="' + wait + '">' + cbLeftText(wait - now) + '</span></div>';
+    else if (got) list += '<div class="cb-note">이미 한 시간을 신청했어요. 바꾸려면 위에서 취소한 뒤 다시 골라 주세요.</div>';
+    byT[t].forEach(function (id) {
+      var sl = _cbSlots[id], bk = (_cbBooks || {})[id] || {}, left = sl.cap - Object.keys(bk).length, shut = cbOpenTs(sl) > now;
+      var can = left > 0 && !shut && !got;
+      list += '<button class="cb-row' + (left > 0 ? '' : ' full') + (can || left <= 0 ? '' : ' off') + '"' + (can ? ' data-sid="' + esc(id) + '" onclick="cbBook(this.dataset.sid)"' : ' disabled') + '>'
+        + '<div><div class="cb-d">' + cbDay(sl) + '</div><div class="cb-t">' + cbTime(sl) + '</div></div>'
+        + '<span class="cb-left">' + (left <= 0 ? '마감' : shut ? '정원 ' + (Number(sl.cap) || 0) + '명' : left + '자리 남음') + '</span></button>';
+    });
+  });
+  document.getElementById('cbSub').textContent = _cbMsg ? _cbMsg : !ids.length ? '지금 열린 클리닉이 없어요. 선생님이 날짜를 열면 여기에서 신청할 수 있어요.' : list.indexOf('onclick=') >= 0 ? '자리가 남은 시간을 누르면 바로 신청돼요.' : next ? '신청이 열리면 이 화면에서 바로 누를 수 있어요. 새로고침하지 않아도 돼요.' : mine ? '신청한 시간에 맞춰 오면 돼요.' : '남은 자리가 없어요.';
   document.getElementById('cbMine').innerHTML = mine;
   document.getElementById('cbList').innerHTML = list;
+  // 열리기를 기다리는 동안: 남은 시간을 1초마다 고치고, 열리는 순간 화면을 다시 그린다(새로고침 필요 없음)
+  if (_cbTick) { clearInterval(_cbTick); _cbTick = null; }
+  if (next) _cbTick = setInterval(function () {
+    var el = document.getElementById('cbLeft'), o = el ? Number(el.getAttribute('data-open')) : 0;
+    if (!el || cbNow() >= o) { renderClinicBooking(); return; }
+    el.textContent = cbLeftText(o - cbNow());
+  }, 1000);
 }
+function cbSay(msg) { _cbMsg = msg || ''; renderClinicBooking(); }
 function cbBook(id) {
   var sl = _cbSlots[id];
   if (_cbBusy || !sl || !stuId) return;
-  if (cbStartTs(sl) <= Date.now()) { alert('이미 시작한 클리닉이에요'); renderClinicBooking(); return; }
+  if (cbStartTs(sl) <= cbNow()) { alert('이미 시작한 클리닉이에요'); renderClinicBooking(); return; }
+  if (cbOpenTs(sl) > cbNow()) { alert(cbOpenText(cbOpenTs(sl)) + '에 신청이 열려요'); renderClinicBooking(); return; }
+  var got = cbMineIn(cbTitle(sl));
+  if (got) { alert('이미 ' + cbDay(_cbSlots[got]) + ' ' + _cbSlots[got].start + ' 시간을 신청했어요.\n바꾸려면 먼저 취소해 주세요.'); return; }
   if (!confirm(cbDay(sl) + ' ' + cbTime(sl) + '\n클리닉을 신청할까요?')) return;
   // 신청 = 내 칸 + 신청 인원 수(smClinicCount)를 한 번에 저장. 정원·본인 칸은 서버 규칙이 확인한다
-  _cbBusy = true;
+  _cbBusy = true; cbSay('신청하는 중이에요. 잠시만 기다려 주세요...');
   cbWrite(id, sl, true, 0);
 }
-// add=true 신청, false 취소. 동시에 누른 사람과 겹치면 인원 수를 다시 읽어 최대 3번 시도
+// add=true 신청, false 취소. 여러 명이 같은 순간에 누르면 서버가 한 명씩만 받아 준다.
+// 밀린 사람은 인원 수를 다시 읽어 자리가 남아 있는 동안 계속 다시 시도한다(최대 CB_TRY번, 사이사이 조금씩 쉬며)
+var CB_TRY = 40;
 function cbWrite(id, sl, add, tries) {
-  var done = function (msg) { _cbBusy = false; if (msg) alert(msg); };
+  var done = function (msg) { _cbBusy = false; cbSay(''); if (msg) alert(msg); };
+  var fail = add ? '신청하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요' : '취소하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요';
+  var again = function () {
+    if (tries + 1 >= CB_TRY) return done(fail);
+    setTimeout(function () { cbWrite(id, sl, add, tries + 1); }, 40 + Math.floor(Math.random() * (tries < 4 ? 160 : 320)));
+  };
+  var timer = setTimeout(function () { timer = null; again(); }, 8000);   // 답이 8초 넘게 없으면 다시
+  var live = function () { if (!timer) return false; clearTimeout(timer); timer = null; return true; };
   // 인원 수를 못 읽으면(규칙 게시 전 등) 내 칸만 저장한다
   var cntP = db.ref('smClinicCount/' + id).get().then(function (sn) { return sn.val(); }, function () { return null; });
-  Promise.all([cntP, db.ref('smClinicBookings/' + id).get()]).then(function (r) {
+  // 같은 제목의 다른 시간에 내 신청이 있는지도 서버에서 바로 읽어 확인한다(화면에 아직 안 보이는 방금 신청까지)
+  var ttl = cbTitle(sl), sibs = add && ttl ? cbUpIds().filter(function (x) { return x !== id && cbTitle(_cbSlots[x]) === ttl; }) : [];
+  var sibP = Promise.all(sibs.map(function (x) { return db.ref('smClinicBookings/' + x + '/' + stuId).get().then(function (sn) { return sn.exists() ? x : ''; }, function () { return ''; }); }));
+  Promise.all([cntP, db.ref('smClinicBookings/' + id).get(), sibP]).then(function (r) {
+    if (!timer) return;
+    var other = r[2].filter(Boolean)[0];
+    if (other) { live(); (_cbBooks[other] = _cbBooks[other] || {})[stuId] = 1; return done('이미 ' + cbDay(_cbSlots[other]) + ' ' + _cbSlots[other].start + ' 시간을 신청했어요.\n바꾸려면 먼저 취소해 주세요.'); }
     var cnt = (typeof r[0] === 'number') ? r[0] : null, bk = r[1].val() || {};
-    if (add && bk[stuId]) return done('이미 신청했어요');
-    if (!add && !bk[stuId]) return done();
-    if (add && (cnt !== null ? cnt : Object.keys(bk).length) >= sl.cap) { renderClinicBooking(); return done('방금 자리가 모두 찼어요'); }
+    if (add && bk[stuId]) { live(); return done(tries ? '' : '이미 신청했어요'); }
+    if (!add && !bk[stuId]) { live(); return done(); }
+    if (add && (cnt !== null ? cnt : Object.keys(bk).length) >= sl.cap) { live(); return done('방금 자리가 모두 찼어요. 다른 시간을 골라 주세요'); }
     var up = {};
     up['smClinicBookings/' + id + '/' + stuId] = add ? firebase.database.ServerValue.TIMESTAMP : null;
     if (cnt !== null) up['smClinicCount/' + id] = cnt + (add ? 1 : -1);
-    return db.ref().update(up).then(function () { done(); }, function () {
-      if (tries < 2) return cbWrite(id, sl, add, tries + 1);
-      done(add ? '신청하지 못했어요. 잠시 후 다시 시도해 주세요' : '취소하지 못했어요. 잠시 후 다시 시도해 주세요');
-    });
-  }).catch(function () { done(add ? '신청하지 못했어요. 잠시 후 다시 시도해 주세요' : '취소하지 못했어요. 잠시 후 다시 시도해 주세요'); });
+    return db.ref().update(up).then(function () {
+      // 화면에 곧바로 반영(서버 소식이 오기 전에 다른 시간을 또 누르지 못하게)
+      if (add) (_cbBooks[id] = _cbBooks[id] || {})[stuId] = Date.now(); else if (_cbBooks[id]) delete _cbBooks[id][stuId];
+      if (live()) done(); else renderClinicBooking();
+    }, function () { if (live()) again(); });
+  }).catch(function () { if (live()) again(); });
 }
 function cbCancel(id) {
   var sl = _cbSlots[id];
   if (_cbBusy || !sl || !stuId) return;
-  if (cbStartTs(sl) <= Date.now()) { alert('이미 시작한 클리닉은 취소할 수 없어요'); renderClinicBooking(); return; }
+  if (cbStartTs(sl) <= cbNow()) { alert('이미 시작한 클리닉은 취소할 수 없어요'); renderClinicBooking(); return; }
   if (!confirm(cbDay(sl) + ' ' + cbTime(sl) + '\n신청을 취소할까요?')) return;
-  _cbBusy = true;
+  _cbBusy = true; cbSay('취소하는 중이에요...');
   cbWrite(id, sl, false, 0);
 }
-
-
 function getDB(){
   try{
     if(typeof firebase==='undefined') return null;
