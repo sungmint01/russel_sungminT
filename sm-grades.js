@@ -1,5 +1,6 @@
 /* sm-grades.js — 수업 기록(smSessions)에 같이 저장한 시험·숙제 결과를 보여 주는 공용 함수.
-   데이터: smSessions/{학생 id}/{기록 id}/tests/{결과 id} = { type, title, total, score, wrong, absent, at, code, n, dk }
+   데이터: smSessions/{학생 id}/{기록 id}/tests/{결과 id} = { type, title, total, score, wrong, absent, at, code, n, dk, pt, pf, ok }
+   score/total 은 누적테스트면 점수, 숙제면 맞은 개수. 채점 프로그램이 넣은 결과에는 배점 점수(pt)·만점(pf)·맞은 개수(ok)도 있다
    dk가 있으면 smDiag/{학생 id}/{dk}에 진단지가 있다 (sm-diag.js)
    type: cumul(누적테스트) · print(숙제프린트) · book(교재 숙제)
    admin.html(입력), student.html(학습 현황), view.html(학부모 그날 기록)에서 쓴다. */
@@ -11,6 +12,14 @@
     return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function num(v) { return (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v; }
+
+  // 점수와 맞은 개수. 둘 다 알면 { pt, pf, ok, n }, 모르면(손으로 적은 결과·교재 숙제) 적힌 점수 그대로
+  window.smScore = function (g) {
+    var s = num(g && g.score), t = num(g && g.total), cu = !!g && g.type === 'cumul', pt = num(g && g.pt), pf = num(g && g.pf), ok = num(g && g.ok), n = cu ? num(g && g.n) : t;
+    if (s === null) return { main: '', sub: '', text: '' };
+    if (pt !== null && pf && ok !== null && n) return { both: true, pt: pt, pf: pf, ok: ok, n: n, main: pt + '점', sub: ok + '/' + n + '개', text: pt + '점 (' + ok + '/' + n + '개)' };
+    return { main: String(s), sub: t ? '/ ' + t : '', text: s + (t ? ' / ' + t : '') };
+  };
 
   function ensureStyle() {
     if (document.getElementById('smtStyle')) return;
@@ -47,9 +56,9 @@
     ensureStyle();
     return '<div class="smt-list">' + arr.map(function (g) {
       var type = TYPES[g.type] ? g.type : 'cumul';
-      var score = num(g.score), total = num(g.total);
+      var sv = window.smScore(g);
       var sc = g.absent ? '<span class="smt-sc abs">미응시</span>'
-        : score !== null ? '<span class="smt-sc">' + esc(score) + (total ? '<small> / ' + esc(total) + '</small>' : '') + '</span>' : '';
+        : sv.main ? '<span class="smt-sc">' + esc(sv.main) + (sv.sub ? '<small> ' + esc(sv.sub) + '</small>' : '') + '</span>' : '';
       var wrong = (!g.absent && g.wrong && String(g.wrong).trim()) ? '<div class="smt-w">틀린 문제: ' + esc(String(g.wrong).trim()) + '</div>' : '';
       // 진단지가 있는 결과(엑셀로 원인까지 불러온 쪽지시험)는 '진단지 보기' 단추 (sm-diag.js)
       var diag = g.absent ? '' : (g.dk && window.smDiagBtn) ? window.smDiagBtn(g.dk) : (type === 'book' && date && window.smBookBtn) ? window.smBookBtn(g, date) : '';

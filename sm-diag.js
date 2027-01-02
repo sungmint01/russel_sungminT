@@ -230,7 +230,8 @@
       (dp.length === 3 ? +dp[1] + '월 ' + +dp[2] + '일 · ' : '') + esc(T[d.type] || '') + (d.name ? ' · ' + esc(d.name) : '') + '</span></div>' +
       '<button class="smd-pr" onclick="window.print()">인쇄</button><button class="smd-x" onclick="smDiagClose()" aria-label="닫기">×</button></div>';
     // 지난 점수는 보여 주지 않는다: 떨어진 것이 바로 보이지 않게 (성민 2026-12-28). 지난 진단지는 그날 기록에서 연다
-    h += '<div class="smd-sum"><div class="smd-box"><div class="l">점수</div><div class="v">' + esc(d.score) + (d.total != null ? '<small> / ' + esc(d.total) + '</small>' : '') + '</div></div></div>';
+    var sv = window.smScore ? smScore(d) : {}, box = function (l, v, t) { return '<div class="smd-box"><div class="l">' + l + '</div><div class="v">' + esc(v) + (t != null ? '<small> / ' + esc(t) + '</small>' : '') + '</div></div>'; };
+    h += '<div class="smd-sum">' + (sv.both ? box('점수', sv.pt, sv.pf) + box('맞은 개수', sv.ok, sv.n) : box('점수', d.score, d.total)) + '</div>';
     // 결론부터: 선생님 한 줄이 점수 바로 아래 (2026-12-28)
     if (d.good || d.weak) {
       h += '<div class="smd-sec">선생님 한 줄</div><div class="smd-two">' +

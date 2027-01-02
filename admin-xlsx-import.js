@@ -31,7 +31,8 @@
     '잘한점': 'good', '강점': 'good',
     '약한점': 'weak', '보완할점': 'weak', '보완점': 'weak', '약점': 'weak',
     '난이도': 'diff',
-    '문항피드백': 'fb', '풀이피드백': 'fb', '피드백': 'fb'
+    '문항피드백': 'fb', '풀이피드백': 'fb', '피드백': 'fb',
+    '배점점수': 'pt', '배점만점': 'pf', '맞은개수': 'ok'   // 점수와 맞은 개수를 함께 보이게 (sm-grades.js 의 smScore)
   };
   var ABSENT_YES = ['.', 'o', '○', '●', 'v', '✓', '✔', 'y', 'yes', '예', '미응시', '결시', 'true', '1'];
 
@@ -237,6 +238,7 @@
       if (absent) e.absent = true; else { e.score = score; if (w.text) e.wrong = w.text; }
       var code = String(g('code') == null ? '' : g('code')).trim().slice(0, 60);
       if (code) e.code = code;
+      if (!absent) ['pt', 'pf', 'ok'].forEach(function (k) { var v = parseNum(g(k)); if (v !== null && v >= 0) e[k] = v; });
       // 진단지: 문항 수가 있으면 만든다
       var nRaw = parseNum(g('n'));
       if (nRaw !== null) {
@@ -416,6 +418,7 @@
     };
     if (e.code) rec.code = e.code;
     if (e.total != null) rec.total = e.total;
+    ['pt', 'pf', 'ok'].forEach(function (k) { if (e[k] != null) rec[k] = e[k]; });
     if (e.wrong) rec.wrong = e.wrong;
     if (d.good) rec.good = d.good;
     if (d.weak) rec.weak = d.weak;
@@ -663,7 +666,7 @@
   function scoreText(e) {
     if (!e) return '';
     if (e.absent) return '미응시';
-    return esc(e.score) + (e.total != null ? ' / ' + esc(e.total) : '');
+    return esc(window.smScore(e).text);
   }
   var ST = { new: ['새로 저장', 'xp-new'], exists: ['이미 있음', 'xp-exists'], pick: ['확인 필요', 'xp-pick'], err: ['오류', 'xp-err'], dupfile: ['파일 안 중복', 'xp-dupfile'] };
 

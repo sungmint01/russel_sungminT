@@ -130,6 +130,9 @@
       if (res.err) return { err: res.err };
       if (res.entry) {
         ['code', 'n', 'dk', 'su', 'sa'].forEach(function (k) { if (r._g && r._g[k] != null) res.entry[k] = r._g[k]; });
+        // 배점 점수·맞은 개수는 이 창에서 점수나 틀린 번호를 고치지 않았을 때만 그대로 둔다
+        if (r._g && ['type', 'score', 'total', 'wrong'].every(function (k) { return String(res.entry[k] == null ? '' : res.entry[k]) === String(r._g[k] == null ? '' : r._g[k]); }))
+          ['pt', 'pf', 'ok'].forEach(function (k) { if (r._g[k] != null) res.entry[k] = r._g[k]; });
         out[r.dataset.key] = res.entry; n++;
       }
     }

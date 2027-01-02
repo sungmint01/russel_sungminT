@@ -318,7 +318,7 @@ function wkText(s, ses, pls, start, end) {
     var tests = window.smTestsList ? smTestsList(r.tests) : [];
     tests.forEach(function (g) {
       var t = (TY[g.type] || '시험') + (wkTxt(g.title) ? ' ' + String(g.title).trim() : '');
-      var sc = g.absent ? '미응시' : (g.score != null && g.score !== '' ? g.score + (g.total ? '/' + g.total : '') + '점' : '');
+      var sc = g.absent ? '미응시' : (g.score != null && g.score !== '' ? (window.smScore && smScore(g).both ? smScore(g).text : g.score + (g.total ? '/' + g.total : '') + (g.type === 'cumul' ? '점' : '개')) : '');
       var wr = !g.absent && wkTxt(g.wrong) ? ' (틀린 문제 ' + String(g.wrong).trim() + ')' : '';
       L.push('- ' + t + (sc ? ': ' + sc : '') + wr);
     });
