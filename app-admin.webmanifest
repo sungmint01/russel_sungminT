@@ -1,7 +1,7 @@
 {
  "id": "/russel_sungminT/admin.html",
- "name": "성민T 관리자",
- "short_name": "성민T 관리자",
+ "name": "러셀성민T 관리자",
+ "short_name": "러셀성민T 관리자",
  "lang": "ko",
  "start_url": "admin.html",
  "scope": "./",

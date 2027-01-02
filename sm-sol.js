@@ -1,5 +1,5 @@
 /* sm-sol.js — 손글씨 풀이지 (admin.html · textbook_q.html 공용)
-   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand4.otf, 2026-12-28 새 글씨를 크기·기울기·굵기만 고르게 맞춘 것)·수식(KaTeX)도 그때 받는다.
+   풀이를 열 때만 불러온다. 글씨체 파일(fonts/SungminHand5.otf, 2027-01-02 실제 손풀이의 펜 획으로 숫자·영문·기호·log 를 다시 만들고 한글은 획을 반듯하게·키와 너비와 굵기를 고르게 맞춘 것)·수식(KaTeX)도 그때 받는다.
    SmSol.norm(값)                 풀이 JSON을 검사해서 { ok, sol, err } 로 돌려준다
    SmSol.render(칸, 풀이, 정보)    풀이지를 그린다 → Promise<{ pages, warns, missing }>
    SmSol.print(풀이, 정보)         A4 쪽으로 다시 그려 인쇄(PDF로 저장) 창을 연다
@@ -12,7 +12,7 @@ var KX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
 var KX_CSS = 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+';
 var KX_JS = 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg';
 var GFONT = 'https://fonts.googleapis.com/css2?family=Single+Day&family=Noto+Serif+KR:wght@400;600&display=swap';
-var FONT_URL = 'fonts/SungminHand4.otf';
+var FONT_URL = 'fonts/SungminHand5.otf';
 // 크기 (선생님이 정함): 문제 9pt = 12px. 풀이 손글씨는 인쇄 글씨 7.5pt와 같은 크기로 보이게 12px
 // (손글씨체는 같은 숫자여도 작게 보인다. 한글 높이가 문제 글씨체의 0.83배). 줄 간격 ROW, 선 굵기 LW
 // 2026-12-28 새 글씨체는 한글이 예전보다 1.1배 크게 그려져 있어, 보이는 크기가 그대로이게 11px로 쓴다
@@ -273,7 +273,12 @@ function put(box, ns, C, lv, marks) {
       box.appendChild(e);
     }
     else if (n.k === 'ch') box.appendChild(glyph(n.c, C, lift));
-    else if (n.k === 'sp') box.appendChild(space(C, n.n > 1 ? 0.3 + Math.min(4, n.n - 1) * 0.55 : 0));
+    else if (n.k === 'sp') {
+      // log 바로 뒤(밑이 있으면 밑 뒤)의 한 칸은 좁게: 진수가 log 에서 멀리 떨어져 보이지 않게
+      var pi = i - 1; if (ns[pi] && ns[pi].k === 'sub') pi--;
+      var aft = !(n.n > 1) && [0, 1, 2].every(function (q) { return ns[pi - q] && ns[pi - q].k === 'ch' && ns[pi - q].c === 'gol'.charAt(q); }) && !isAz(ns[pi - 3]);
+      box.appendChild(space(C, aft ? 0.12 : n.n > 1 ? 0.3 + Math.min(4, n.n - 1) * 0.55 : 0));
+    }
     else if (n.k === 'sup' || n.k === 'sub') {
       e = el('span', n.k === 'sup' ? 'ss-sup' : 'ss-sub');
       if (n.k === 'sub' && i >= 3 && ns[i - 1].k === 'ch' && ns[i - 1].c === 'g' && ns[i - 2].k === 'ch' && ns[i - 2].c === 'o' && ns[i - 3].k === 'ch' && ns[i - 3].c === 'l' && !isAz(ns[i - 4])) e.className += ' ss-lb';
