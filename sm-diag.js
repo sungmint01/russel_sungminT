@@ -172,7 +172,7 @@
       '.smd-sec{font-size:13px;font-weight:800;color:#5B4FA8;margin:14px 0 8px}' +
       '.smd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}' +
       '.smd-q{border-radius:10px;padding:5px 2px;text-align:center;border:1px solid #EFECF9}' +
-      '.smd-q .n{font-size:11px;color:#7B76A8}.smd-q .m{font-size:16px;font-weight:800;line-height:1.2}.smd-q .c{font-size:10.5px;font-weight:700;min-height:14px}.smd-q .p{font-size:9.5px;color:#A09BC0}' +
+      '.smd-q .n{font-size:11px;color:#7B76A8}.smd-q .m{font-size:16px;font-weight:800;line-height:1.2}.smd-q .c{font-size:10.5px;font-weight:700;min-height:14px}.smd-q .p{font-size:9.5px;color:#A09BC0}.smd-q .pt{font-size:10.5px;font-weight:700;color:#5F5B85}' +
       '.smd-q.o .m{color:#2A6352}.smd-q.x{background:#FDF0F5;border-color:#F5D3E2}.smd-q.x .m,.smd-q.x .c{color:#B0497A}' +
       '.smd-mid{display:flex;gap:14px;align-items:center;flex-wrap:wrap}' +
       '.smd-hex{flex:0 0 260px;max-width:100%}' +
@@ -244,6 +244,7 @@
         var x = wrong.indexOf(q) >= 0, c = causes[q];
         h += '<div class="smd-q ' + (x ? 'x' : 'o') + '"><div class="n">' + q + '번</div><div class="m">' + (x ? '✕' : '○') + '</div>' +
           '<div class="c">' + (x && c && ELK[c] ? ELK[c].s : '') + '</div>' +
+          (x && d.part && d.part[q] ? '<div class="pt">' + esc(d.part[q].g) + '/' + esc(d.part[q].p) + '점</div>' : '') +
           '</div>';
       }
       h += '</div>';

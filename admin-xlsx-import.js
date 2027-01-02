@@ -32,7 +32,7 @@
     '약한점': 'weak', '보완할점': 'weak', '보완점': 'weak', '약점': 'weak',
     '난이도': 'diff',
     '문항피드백': 'fb', '풀이피드백': 'fb', '피드백': 'fb',
-    '배점점수': 'pt', '배점만점': 'pf', '맞은개수': 'ok'   // 점수와 맞은 개수를 함께 보이게 (sm-grades.js 의 smScore)
+    '배점점수': 'pt', '배점만점': 'pf', '맞은개수': 'ok', '부분점수': 'part'   // 점수와 맞은 개수를 함께 보이게 (sm-grades.js 의 smScore)
   };
   var ABSENT_YES = ['.', 'o', '○', '●', 'v', '✓', '✔', 'y', 'yes', '예', '미응시', '결시', 'true', '1'];
 
@@ -254,6 +254,7 @@
             good: String(g('good') == null ? '' : g('good')).trim().slice(0, 300),
             weak: String(g('weak') == null ? '' : g('weak')).trim().slice(0, 300),
             diff: SM_DIAG.parseDiff(g('diff')),
+            part: String(g('part') == null ? '' : g('part')).trim(),
             fb: SM_DIAG.parseFb ? SM_DIAG.parseFb(g('fb')) : {}
           };
           dgParse(it);
@@ -423,6 +424,8 @@
     if (d.good) rec.good = d.good;
     if (d.weak) rec.weak = d.weak;
     if (d.diff && Object.keys(d.diff).length) rec.diff = d.diff;
+    // 서술형 부분점수: '17:8/9, 19:5/11' → 지금도 틀린 번호로 남아 있는 것만
+    String(d.part || '').split(',').forEach(function (x) { var m = /^\s*(\d+):(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\s*$/.exec(x); if (m && (d.wrongList || []).indexOf(+m[1]) >= 0) (rec.part = rec.part || {})[m[1]] = { g: +m[2], p: +m[3] }; });
     Object.keys(d.fb || {}).forEach(function (q) { var f = d.fb[q]; if (f.t && q <= d.n) (rec.fb = rec.fb || {})[q] = { c: f.c, t: f.t }; });
     if (dk) rec.dk = dk;
     var pv = it.sid ? prevResult(it.sid, it) : null;
