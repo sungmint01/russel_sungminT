@@ -274,7 +274,9 @@
   //    기기마다 15분에 한 번만 받아 적어 둔다. 관측을 못 받거나 2시간 넘게 낡았으면 아무것도 하지 않고 10분 뒤에 다시 본다.
   //    미리 보기: 주소 끝에 ?wx=snow 또는 ?wx=rain (주소에 이미 ? 가 있으면 &wx=snow)
   var WX_ON = true, WX_KEY = 'smui-wx';
-  var WX_OBS = 'https://mesonet.agron.iastate.edu/json/current.py?network=KR__ASOS&station=RKSM';
+  // 2027-01-02: 옛 주소(mesonet.agron.iastate.edu)가 새 주소로 넘기기만 해서 브라우저가 막았다. 새 주소를 먼저 쓰고, 안 되면 옛 주소를 본다
+  var WX_OBS = 'https://iem.weather.im/json/current.py?network=KR__ASOS&station=RKSM';
+  var WX_OBS2 = 'https://mesonet.agron.iastate.edu/json/current.py?network=KR__ASOS&station=RKSM';
   function wxObs(j) { // 관측(공항 기상 보고의 현재 날씨 기호: -SN, RA, SHSN …) → snow | rain | none. 믿을 수 없으면 null
     var o = j && (j.last_ob || j), t = o && Date.parse(o.utc_valid), w = o && o.presentwx, now = Date.now(), snow = false, rain = false, i, c;
     if (!t || !w || typeof w.length !== 'number' || typeof w === 'string') return null;
@@ -345,7 +347,7 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) { clearTimeout(tm); return j; }, function () { clearTimeout(tm); return null; });
     }
-    get(WX_OBS).then(function (j) {
+    get(WX_OBS).then(function (j) { return wxObs(j) ? j : get(WX_OBS2); }).then(function (j) {
       var k = wxObs(j);
       if (k) { keep(k, 'obs', 15); wxShow(k); }
       else keep('none', '', 10);
